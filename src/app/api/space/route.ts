@@ -16,7 +16,9 @@ const SPACE = process.env.HQ_SPACE_ID || "honeymoon";
 const TABLE = "honeymoon_space";
 
 function headers(extra: Record<string, string> = {}) {
-  return { apikey: KEY!, authorization: `Bearer ${KEY}`, "content-type": "application/json", ...extra };
+  // New-style secret keys (sb_secret_…) go in apikey only; legacy JWT keys also need the Bearer header.
+  const auth: Record<string, string> = KEY!.startsWith("eyJ") ? { authorization: `Bearer ${KEY}` } : {};
+  return { apikey: KEY!, ...auth, "content-type": "application/json", ...extra };
 }
 
 export async function GET() {
