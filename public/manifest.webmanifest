@@ -1,0 +1,12 @@
+{
+  "name": "Sarah & Cédric's Honeymoon HQ",
+  "short_name": "Honeymoon HQ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf8f2",
+  "theme_color": "#859e54",
+  "icons": [
+    { "src": "/apple-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

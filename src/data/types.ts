@@ -1,0 +1,90 @@
+export const VIBES = [
+  "beach",
+  "mountain",
+  "city",
+  "culture",
+  "food",
+  "adventure",
+  "wellness",
+  "nightlife",
+  "nature",
+  "wildlife",
+  "remote",
+  "romance",
+] as const;
+export type Vibe = (typeof VIBES)[number];
+
+export const VIBE_LABELS: Record<Vibe, string> = {
+  beach: "Beach & islands",
+  mountain: "Mountains & lakes",
+  city: "Cities",
+  culture: "Culture & history",
+  food: "Food & wine",
+  adventure: "Adventure",
+  wellness: "Wellness & spa",
+  nightlife: "Nightlife",
+  nature: "Nature",
+  wildlife: "Wildlife & safari",
+  remote: "Off-grid & remote",
+  romance: "Pure romance",
+};
+
+export const REGIONS = [
+  "Mediterranean",
+  "Western Europe",
+  "Alps",
+  "Atlantic islands",
+  "Nordics",
+  "Indian Ocean",
+  "Southeast Asia",
+  "East Asia",
+  "Africa & Middle East",
+  "Americas",
+  "Pacific",
+] as const;
+export type Region = (typeof REGIONS)[number];
+
+export type Level = "budget" | "mid" | "luxury";
+
+export interface Destination {
+  id: string;
+  name: string;
+  country: string;
+  /** ISO 3166-1 alpha-2, used for live visa and country data */
+  countryCode: string;
+  region: Region;
+  europe: boolean;
+  lat: number;
+  lon: number;
+  tagline: string;
+  description: string;
+  vibes: Partial<Record<Vibe, number>>; // 0 to 5
+  /** months (1-12) that are ideal */
+  bestMonths: number[];
+  /** months that are fine but not ideal; the rest are "avoid" */
+  okMonths: number[];
+  /** typical door-to-door flight hours from Paris */
+  flightHours: number;
+  direct: boolean;
+  /** hours ahead of (+) or behind (-) Paris in July */
+  timeDiff: number;
+  /** typical spend per day for the couple, excluding flights, in EUR */
+  dailyCost: Record<Level, number>;
+  /** typical economy return fare per person from Paris, in EUR */
+  flightCost: [number, number];
+  idealNights: [number, number];
+  currency: string;
+  highlights: string[];
+  activities: string[];
+  stayTypes: string[];
+  foods: string[];
+  shopping: string[];
+  romance: string;
+  events: { month: number; name: string }[];
+  /** Wikivoyage pages used for live see, do, eat, drink, buy and sleep listings */
+  guidePages: string[];
+  /** Wikipedia page used for the live photo and summary */
+  wiki: string;
+  /** honest warnings */
+  watchOut: string[];
+}
