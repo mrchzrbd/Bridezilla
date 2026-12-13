@@ -33,7 +33,7 @@ function GiftReveal() {
   const tr = (en: string, fr: string) => (lang === "fr" ? fr : en);
 
   return (
-    <div className="bg-grain-sage relative grid min-h-dvh place-items-center overflow-hidden px-5 py-10 text-ivory">
+    <div className="bg-grain-sage relative grid min-h-svh place-items-center overflow-hidden px-5 py-10 text-ivory">
       <div className="absolute top-5 right-5">
         <Segmented
           size="sm"
@@ -89,10 +89,14 @@ function GiftReveal() {
                 <p className="mt-1 text-[12.5px] text-ink-3">{tr("Your honeymoon headquarters", "Le QG de votre lune de miel")}</p>
               </div>
             </div>
-            <p className="display text-[19px] leading-relaxed text-ink-2 italic md:text-[21px]">{lang === "fr" ? `« ${GIFT.note.fr} »` : `“${GIFT.note.en}”`}</p>
+            <blockquote className="display hang text-[19px] leading-relaxed text-ink-2 italic md:text-[21px]">
+              {/* The opening mark hangs in the margin so the text block stays aligned (polish tip 17). */}
+              <span aria-hidden className="-ml-[0.62em] inline-block w-[0.62em]">{lang === "fr" ? "«\u00a0" : "“"}</span>
+              {lang === "fr" ? `${GIFT.note.fr}\u00a0»` : `${GIFT.note.en}”`}
+            </blockquote>
             <div className="mt-8 grid grid-cols-3 gap-3 text-center">
               {[
-                { icon: "compass" as const, t: tr("Discover", "Découvrir"), d: tr("100+ places", "100+ destinations") },
+                { icon: "compass" as const, t: tr("Explore", "Explorer"), d: tr("100+ places", "100+ destinations") },
                 { icon: "heart" as const, t: tr("Decide", "Décider"), d: tr("together", "ensemble") },
                 { icon: "board" as const, t: tr("Plan", "Organiser"), d: tr("every detail", "chaque détail") },
               ].map((x, i) => (
@@ -120,7 +124,7 @@ function WhoIsHere() {
   const { s, setLocal } = useStore();
   const { tr, L } = useT();
   return (
-    <div className="bg-paper grid min-h-dvh place-items-center px-5">
+    <div className="bg-paper grid min-h-svh place-items-center px-5">
       <div className="w-full max-w-md text-center" style={{ animation: "fade-up 400ms both" }}>
         <Logo size={40} />
         <h1 className="display mt-5 text-[34px] leading-tight">{tr("Who's here?", "Qui est là ?")}</h1>
@@ -155,7 +159,7 @@ function Review() {
   };
 
   return (
-    <div className="bg-paper min-h-dvh">
+    <div className="bg-paper min-h-svh">
       <div className="mx-auto max-w-[640px] px-5 pt-8 pb-28">
         <div className="mb-8 flex items-center justify-between gap-4">
           <Logo />

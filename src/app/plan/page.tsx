@@ -12,7 +12,7 @@ import { ITEM_KINDS, ITEM_STATUSES, uid, type ItemKind, type ItemStatus, type Pl
 import { Icon, type IconName } from "@/components/Icon";
 import { AvatarGroup, Confirm, Empty, Field, Sheet, Tabs, Tip, cx } from "@/components/ui";
 import { Budget, Documents, Itinerary, Packing, Route } from "./PlanExtras";
-import { ItemSheet, KIND_META, STATUS_META } from "@/components/PlanItem";
+import { GooeyAdd, ItemSheet, KIND_META, STATUS_META } from "@/components/PlanItem";
 
 type Tab = "board" | "itinerary" | "route" | "budget" | "documents" | "packing";
 
@@ -35,6 +35,7 @@ function Plan() {
     router.replace(`/plan?tab=${t}`, { scroll: false });
   };
   const [editing, setEditing] = useState<PlanItem | "new" | null>(null);
+  const [kind, setKind] = useState<ItemKind | undefined>(undefined);
   const chosen = s.choice.destIds.map((id) => BY_ID[id]).filter(Boolean);
 
   return (
@@ -84,7 +85,8 @@ function Plan() {
         {tab === "documents" && <Documents />}
         {tab === "packing" && <Packing />}
       </div>
-      <ItemSheet item={editing} onClose={() => setEditing(null)} />
+      <ItemSheet item={editing} kind={kind} onClose={() => { setEditing(null); setKind(undefined); }} />
+      <GooeyAdd onPick={(k) => { setKind(k); setEditing("new"); }} />
     </div>
   );
 }

@@ -30,10 +30,10 @@ export const STATUS_META: Record<ItemStatus, { en: string; fr: string; dot: stri
 /* ------------------------------------------------------------------ */
 /*  Add / edit an item                                                 */
 /* ------------------------------------------------------------------ */
-export function ItemSheet({ item, onClose }: { item: PlanItem | "new" | null; onClose: () => void }) {
+export function ItemSheet({ item, onClose, kind }: { item: PlanItem | "new" | null; onClose: () => void; kind?: ItemKind }) {
   const { s, me, update, toast } = useStore();
   const { tr, L, lang } = useT();
-  const blank = (): PlanItem => ({ id: uid(), kind: "stay", title: "", status: "idea", destId: s.choice.destIds[0], likes: me ? [me.id] : [], createdBy: me?.id ?? "", updatedAt: "" });
+  const blank = (): PlanItem => ({ id: uid(), kind: kind ?? "stay", title: "", status: "idea", destId: s.choice.destIds[0], likes: me ? [me.id] : [], createdBy: me?.id ?? "", updatedAt: "" });
   const [draft, setDraft] = useState<PlanItem | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [del, setDel] = useState(false);
@@ -197,6 +197,60 @@ function QuickLinks({ kind, destId }: { kind: "flight" | "stay"; destId?: string
           </a>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Gooey "+" (transition 5): the plus melts into four quick-add bubbles.
+ * An SVG blur + alpha-threshold filter makes the bubbles look like they pour out of the button.
+ */
+export function GooeyAdd({ onPick }: { onPick: (k: ItemKind) => void }) {
+  const { tr, L } = useT();
+  const [open, setOpen] = useState(false);
+  const kinds: ItemKind[] = ["flight", "stay", "activity", "food"];
+  return (
+    <div className="fixed right-5 bottom-24 z-30 md:right-8 md:bottom-8">
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <filter id="goo">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b" />
+          <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g" />
+          <feComposite in="SourceGraphic" in2="g" operator="atop" />
+        </filter>
+      </svg>
+      <div className="relative h-14 w-14" style={{ filter: "url(#goo)" }}>
+        {kinds.map((k, i) => (
+          <span
+            key={k}
+            aria-hidden
+            className="absolute inset-1 rounded-full bg-clay-500 transition-transform duration-500 ease-[var(--ease-spring)]"
+            style={{ transform: open ? `translateY(${-(i + 1) * 60}px)` : "none", transitionDelay: `${open ? i * 45 : (3 - i) * 30}ms` }}
+          />
+        ))}
+        <span aria-hidden className="absolute inset-0 rounded-full bg-clay-500" />
+      </div>
+      {/* Real, accessible buttons sit on top of the goo */}
+      {kinds.map((k, i) => (
+        <button
+          key={k}
+          onClick={() => { setOpen(false); onPick(k); }}
+          tabIndex={open ? 0 : -1}
+          aria-hidden={!open}
+          className="absolute right-1 bottom-1 flex h-12 items-center gap-2 transition-[transform,opacity] duration-500 ease-[var(--ease-spring)]"
+          style={{ transform: open ? `translateY(${-(i + 1) * 60}px)` : "none", opacity: open ? 1 : 0, transitionDelay: `${open ? i * 45 : 0}ms`, pointerEvents: open ? "auto" : "none" }}
+        >
+          <span className="rounded-full bg-ink px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap text-ivory shadow-[var(--shadow-2)]">{L(KIND_META[k])}</span>
+          <span className="grid h-12 w-12 place-items-center text-white"><Icon name={KIND_META[k].icon} size={20} /></span>
+        </button>
+      ))}
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label={open ? tr("Close", "Fermer") : tr("Add to the plan", "Ajouter au plan")}
+        className="absolute inset-0 grid place-items-center rounded-full text-white shadow-[0_12px_28px_-10px_rgb(184_92_56/0.8)] transition-transform active:scale-90"
+      >
+        <Icon name="plus" size={26} className="transition-transform duration-300 ease-[var(--ease-spring)]" style={{ transform: open ? "rotate(135deg)" : "none" }} />
+      </button>
     </div>
   );
 }

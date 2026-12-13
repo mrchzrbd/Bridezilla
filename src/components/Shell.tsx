@@ -15,10 +15,9 @@ import { currentStage, STAGE_LABEL } from "@/lib/model";
 
 const NAV: { href: string; icon: IconName; en: string; fr: string }[] = [
   { href: "/", icon: "home", en: "Home", fr: "Accueil" },
-  { href: "/discover", icon: "compass", en: "Discover", fr: "Découvrir" },
-  { href: "/shortlist", icon: "heart", en: "Shortlist", fr: "Favoris" },
-  { href: "/plan", icon: "board", en: "Plan", fr: "Organiser" },
-  { href: "/guides", icon: "book", en: "Guides", fr: "Guides" },
+  { href: "/discover", icon: "compass", en: "Explore", fr: "Explorer" },
+  { href: "/shortlist", icon: "heart", en: "Together", fr: "À deux" },
+  { href: "/plan", icon: "suitcase", en: "Our trip", fr: "Notre voyage" },
 ];
 
 function active(path: string, href: string) {
@@ -41,7 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  if (!ready) return <div className="min-h-dvh bg-ivory" />;
+  if (!ready) return <div className="min-h-svh bg-ivory" />;
   if (!s.giftOpenedAt || !local.me || !s.reviewedAt) return (
     <>
       <Welcome />
@@ -50,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-svh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory">
         Skip to content
       </a>
@@ -102,7 +101,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
                 )}
               >
                 {tr(n.en, n.fr)}
-                {n.href === "/shortlist" && <ShortlistCount />}
+                {n.href === "/shortlist" && <MatchCount />}
               </Link>
             ),
           )}
@@ -114,7 +113,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
         >
           <Icon name="search" size={16} />
           <span className="pr-6">{tr("Search everything", "Tout rechercher")}</span>
-          <kbd className="rounded-md bg-linen px-1.5 py-0.5 font-sans text-[11px] font-semibold text-ink-3">Ctrl K</kbd>
+          <kbd className="rounded-md bg-linen px-1.5 py-0.5 font-sans text-[12px] font-semibold text-ink-3">Ctrl K</kbd>
         </button>
         <button className="icon-btn lg:hidden" onClick={onSearch} aria-label={tr("Search", "Rechercher")}>
           <Icon name="search" />
@@ -126,10 +125,12 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
   );
 }
 
-function ShortlistCount() {
+/** Matches (both hearted) are the number that matters to a couple. */
+function MatchCount() {
   const { s } = useStore();
-  if (!s.shortlist.length) return null;
-  return <span className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[10.5px] font-bold text-white">{s.shortlist.length}</span>;
+  const n = Object.values(s.hearts).filter((w) => w.length >= 2).length;
+  if (!n) return null;
+  return <span key={n} className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[11.5px] font-bold text-white" style={{ animation: "pop 400ms var(--ease-spring) both" }}>{n}</span>;
 }
 
 /** Mega menu: every way into the catalogue, one hover away. */
@@ -156,7 +157,7 @@ function DiscoverMega({ on }: { on: boolean }) {
         onFocus={show}
         className={cx("flex items-center gap-1 rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors", on ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:text-ink")}
       >
-        {tr("Discover", "Découvrir")}
+        {tr("Explore", "Explorer")}
         <Icon name="chevronDown" size={14} className={cx("transition-transform duration-200", open && "rotate-180")} />
       </Link>
       {open && (
@@ -192,6 +193,10 @@ function DiscoverMega({ on }: { on: boolean }) {
               <Link href="/discover?compare=seasons" className="rounded-[var(--radius-md)] bg-sage-50 p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
                 <Icon name="sun" className="mb-1.5 text-sage-700" />
                 {tr("Where's good in July?", "Où partir en juillet ?")}
+              </Link>
+              <Link href="/guides" className="rounded-[var(--radius-md)] bg-linen p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
+                <Icon name="book" className="mb-1.5 text-ink-2" />
+                {tr("Guides: visas, budget, timing", "Guides : visas, budget, calendrier")}
               </Link>
             </div>
           </div>
@@ -272,6 +277,7 @@ function AccountMenu() {
             <div className="border-t border-line pt-1.5">
               <MenuItem icon="settings" href="/account" onClick={close}>{tr("Account center", "Centre du compte")}</MenuItem>
               <MenuItem icon="users" href="/account#travellers" onClick={close}>{tr("Traveller profiles", "Profils voyageurs")}</MenuItem>
+              <MenuItem icon="book" href="/guides" onClick={close}>{tr("Guides", "Guides")}</MenuItem>
               {partner && (
                 <MenuItem icon="undo" onClick={() => { close(); setWho(true); }}>
                   {tr(`Switch to ${partner.name}`, `Passer à ${partner.name}`)}
@@ -313,6 +319,8 @@ function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => voi
   const stage = STAGE_LABEL[currentStage(s)];
   const links: { href: string; icon: IconName; label: string }[] = [
     ...NAV.map((n) => ({ href: n.href, icon: n.icon, label: tr(n.en, n.fr) })),
+    { href: "/shortlist?tab=swipe", icon: "sparkle", label: tr("Swipe together", "Swiper à deux") },
+    { href: "/guides", icon: "book", label: tr("Guides", "Guides") },
     { href: "/plan?tab=itinerary", icon: "calendar", label: tr("Day by day", "Jour par jour") },
     { href: "/plan?tab=budget", icon: "wallet", label: tr("Budget", "Budget") },
     { href: "/plan?tab=documents", icon: "passport", label: tr("Documents & visas", "Documents et visas") },
@@ -338,11 +346,11 @@ function BottomTabs({ path }: { path: string }) {
   const { tr } = useT();
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/90 backdrop-blur-xl md:hidden" aria-label={tr("Main", "Principal")}>
-      <div className="mx-auto grid max-w-md grid-cols-5">
+      <div className="mx-auto grid max-w-md grid-cols-4">
         {NAV.map((n) => {
           const on = active(path, n.href);
           return (
-            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium">
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[12px] font-medium">
               <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", on ? "bg-sage-100 text-sage-800" : "text-ink-3")}>
                 <Icon name={n.icon} size={20} fill={on && n.icon === "heart" ? "currentColor" : "none"} />
               </span>

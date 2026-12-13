@@ -85,6 +85,7 @@ export interface SharedState {
   travellers: Traveller[];
   trip: TripSettings;
   hearts: Record<string, string[]>; // destId -> traveller ids
+  passes: Record<string, string[]>; // destId -> traveller ids who swiped "not for us"
   shortlist: string[];
   rankings: Record<string, string[]>; // traveller id -> destIds best first
   vetoes: Record<string, string[]>; // traveller id -> destIds
@@ -141,6 +142,7 @@ export function giftSetup(): Pick<SharedState, "wedding" | "travellers" | "trip"
 export function emptyPlanning(): Omit<SharedState, "v" | "giftOpenedAt" | "reviewedAt" | "wedding" | "travellers" | "trip"> {
   return {
     hearts: {},
+    passes: {},
     shortlist: [],
     rankings: {},
     vetoes: {},

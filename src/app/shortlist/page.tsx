@@ -16,8 +16,9 @@ import { Icon } from "@/components/Icon";
 import { AvatarGroup, Confetti, Confirm, Empty, Photo, SectionHead, Tabs, Tip, cx } from "@/components/ui";
 import { DestinationCard, usePhoto } from "@/components/DestinationCard";
 import { VisaBadge, useCoupleVisa } from "@/components/Visa";
+import { Swipe } from "./Swipe";
 
-type Tab = "hearts" | "rank" | "compare" | "decide";
+type Tab = "swipe" | "hearts" | "rank" | "compare" | "decide";
 
 export default function Page() {
   return (
@@ -32,7 +33,7 @@ function Shortlist() {
   const { tr } = useT();
   const sp = useSearchParams();
   const router = useRouter();
-  const [tab, setTabState] = useState<Tab>((sp.get("tab") as Tab) || (s.shortlist.length ? "rank" : "hearts"));
+  const [tab, setTabState] = useState<Tab>((sp.get("tab") as Tab) || (s.shortlist.length ? "rank" : "swipe"));
   const setTab = (t: Tab) => {
     setTabState(t);
     router.replace(`/shortlist?tab=${t}`, { scroll: false });
@@ -42,23 +43,25 @@ function Shortlist() {
   return (
     <div>
       <header className="mb-6">
-        <p className="eyebrow mb-1.5">{tr("Steps 2 and 3 · Narrow down, then choose", "Étapes 2 et 3 · Affiner, puis choisir")}</p>
-        <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Our shortlist", "Notre sélection")}</h1>
+        <p className="eyebrow mb-1.5">{tr("Swipe, match, rank, decide", "Swiper, matcher, classer, décider")}</p>
+        <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Together", "À deux")}</h1>
         <p className="mt-1.5 max-w-2xl text-[15px] text-ink-3">
-          {tr("Hearts are quick crushes. The shortlist is the serious list. Rank it on your own, then see where you agree.", "Les cœurs sont des coups de cœur. La sélection, c'est du sérieux. Classez-la chacun de votre côté, puis voyez où vous êtes d'accord.")}
+          {tr("Say yes or no to places on your own phone. Where you both say yes, it's a match. Then rank your matches and pick one.", "Dites oui ou non aux destinations, chacun sur son téléphone. Quand vous dites oui tous les deux, c'est un match. Ensuite, classez vos matchs et choisissez.")}
         </p>
       </header>
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "hearts", label: tr("Hearts", "Cœurs"), count: hearted.length },
+          { value: "swipe", label: tr("Swipe", "Swiper") },
+          { value: "hearts", label: tr("Hearts & matches", "Cœurs et matchs"), count: hearted.length },
           { value: "rank", label: tr("Shortlist & rank", "Sélection et classement"), count: s.shortlist.length },
           { value: "compare", label: tr("Compare", "Comparer") },
           { value: "decide", label: tr("Decide", "Décider") },
         ]}
       />
       <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
+        {tab === "swipe" && <Swipe onSeeMatches={() => setTab("hearts")} />}
         {tab === "hearts" && <Hearts ids={hearted} />}
         {tab === "rank" && <Rank onCompare={() => setTab("compare")} />}
         {tab === "compare" && <Compare />}

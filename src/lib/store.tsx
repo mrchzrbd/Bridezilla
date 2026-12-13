@@ -304,6 +304,7 @@ function mergeShared(remote: SharedState, mine: SharedState): SharedState {
     ...remote,
     ...mine,
     hearts: unionLists(remote.hearts, mine.hearts),
+    passes: unionLists(remote.passes ?? {}, mine.passes ?? {}),
     items: byId(remote.items, mine.items),
     packing: byId(remote.packing, mine.packing),
     activity: [...new Map([...mine.activity, ...remote.activity].map((a) => [a.at + a.who, a])).values()]

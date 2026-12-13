@@ -60,7 +60,7 @@ export function DestinationCard({ d, visa, month, priority }: { d: Destination; 
     <Link href={`/destinations/${d.id}`} className="group card card-hover relative flex flex-col overflow-hidden press" style={{ borderRadius: "var(--radius-lg)" }}>
       <div className="relative">
         <Photo src={data?.src} alt={d.name} className="aspect-[4/3] w-full" priority={priority} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
+        <div className="absolute inset-0 scrim-b-soft opacity-80 transition-opacity group-hover:opacity-100" />
         <div className="absolute top-3 right-3 flex gap-2">
           <HeartButton
             size="sm"

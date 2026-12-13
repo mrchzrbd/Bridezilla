@@ -13,8 +13,9 @@ import { useFetch } from "@/lib/useFetch";
 import { uid, type ItemKind } from "@/lib/model";
 import { LISTING_KINDS, type Listing, type ListingKind } from "@/lib/wikivoyage";
 import { Icon, type IconName } from "@/components/Icon";
-import { Accordion, Carousel, Crumbs, Empty, HeartButton, Photo, Range, Segmented, Skeleton, SuccessCheck, Tabs, Tip, cx } from "@/components/ui";
+import { Accordion, Carousel, Crumbs, Empty, HeartButton, IconSwap, Modal, Photo, PopNumber, SwapText, Range, Segmented, Skeleton, SuccessCheck, Tabs, Tip, cx } from "@/components/ui";
 import { DestinationCard, useHeart, usePhoto } from "@/components/DestinationCard";
+import { LiveDot, WeekStrip, localTime, useForecast, useNow, wmo } from "@/components/Live";
 import { MapView, type MapPoint } from "@/components/MapView";
 import { VisaBadge, VisaDetail, useCoupleVisa } from "@/components/Visa";
 
@@ -51,7 +52,7 @@ export function DestinationGuide({ id }: { id: string }) {
     <article>
       <Crumbs
         items={[
-          { label: tr("Discover", "Découvrir"), href: "/discover" },
+          { label: tr("Explore", "Explorer"), href: "/discover" },
           { label: lang === "fr" ? REGION_FR[d.region] : d.region, href: `/discover?region=${encodeURIComponent(d.region)}` },
           { label: d.name },
         ]}
@@ -59,8 +60,8 @@ export function DestinationGuide({ id }: { id: string }) {
 
       {/* Hero */}
       <div className="relative -mx-4 overflow-hidden md:mx-0 md:rounded-[var(--radius-xl)]">
-        <Photo src={photo.loading ? undefined : hero?.src ?? null} alt={dname(d, lang)} credit={hero?.credit} creditLink={hero?.link} className="h-[46dvh] min-h-[320px] w-full md:h-[480px]" priority />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+        <Photo src={photo.loading ? undefined : hero?.src ?? null} alt={dname(d, lang)} credit={hero?.credit} creditLink={hero?.link} className="h-[46svh] min-h-[320px] w-full md:h-[480px]" priority />
+        <div className="pointer-events-none absolute inset-0 scrim-b" />
         <div className="absolute right-0 bottom-0 left-0 p-5 text-white md:p-9">
           <p className="mb-2 text-[13.5px] font-medium opacity-90">
             {flag(d.countryCode)} {countryName(d.countryCode, lang)}
@@ -71,6 +72,9 @@ export function DestinationGuide({ id }: { id: string }) {
           <p className="mt-2 max-w-xl text-[15.5px] opacity-90 md:text-[17px]">{tagline(d, lang)}</p>
         </div>
       </div>
+
+      {/* Live right now */}
+      <LiveNow d={d} gallery={gallery} />
 
       {/* Action and facts bar */}
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
@@ -98,8 +102,8 @@ export function DestinationGuide({ id }: { id: string }) {
             </div>
           </div>
           <button className={cx("btn btn-lg mt-3 w-full", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
-            {justAdded ? <SuccessCheck size={20} /> : <Icon name={inShort ? "check" : "plus"} />}
-            {inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}
+            {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
+            <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
           </button>
           <label className="mt-4 block">
             <span className="label">{tr("Our notes", "Nos notes")}</span>
@@ -300,13 +304,13 @@ function Weather({ d }: { d: Destination }) {
             const r = monthRating(d, x.month);
             return (
               <button key={x.month} role="listitem" onClick={() => setSel(x.month)} className={cx("group flex flex-col items-center gap-1 rounded-lg py-2 transition-colors", sel === x.month ? "bg-sage-50 ring-1 ring-sage-300" : "hover:bg-linen")}>
-                <span className="num text-[11px] font-semibold">{x.high != null ? Math.round(x.high) : "–"}°</span>
+                <span className="num text-[12px] font-semibold">{x.high != null ? Math.round(x.high) : "–"}°</span>
                 <span className="relative flex h-[120px] w-full items-end justify-center gap-0.5">
                   <span className="w-[38%] rounded-t-sm bg-clay-300 transition-[height] duration-500" style={{ height: `${((x.high ?? 0) / max) * 100}%` }} />
                   <span className="w-[38%] rounded-t-sm bg-sage-300/80 transition-[height] duration-500" style={{ height: `${(x.rainMm / rainMax) * 100}%` }} />
                 </span>
                 <span className={cx("h-1 w-4 rounded-full", r === "great" ? "bg-sage-600" : r === "fine" ? "bg-sage-200" : "bg-sand")} />
-                <span className="text-[10.5px] text-ink-3 capitalize">{MONTHS[lang][x.month - 1]}</span>
+                <span className="text-[11.5px] text-ink-3 capitalize">{MONTHS[lang][x.month - 1]}</span>
               </button>
             );
           })}
@@ -336,9 +340,9 @@ function Weather({ d }: { d: Destination }) {
             <div className="grid grid-cols-7 gap-1 text-center">
               {fc.data.daily.time.map((t, i) => (
                 <div key={t} className="rounded-lg bg-ivory py-2">
-                  <p className="text-[10.5px] text-ink-3 capitalize">{new Date(t + "T12:00").toLocaleDateString(lang, { weekday: "short" })}</p>
+                  <p className="text-[11.5px] text-ink-3 capitalize">{new Date(t + "T12:00").toLocaleDateString(lang, { weekday: "short" })}</p>
                   <p className="num mt-1 text-[13px] font-semibold">{Math.round(fc.data!.daily.temperature_2m_max[i])}°</p>
-                  <p className="num text-[11px] text-ink-3">{Math.round(fc.data!.daily.temperature_2m_min[i])}°</p>
+                  <p className="num text-[12px] text-ink-3">{Math.round(fc.data!.daily.temperature_2m_min[i])}°</p>
                 </div>
               ))}
             </div>
@@ -541,5 +545,62 @@ function Similar({ d }: { d: Destination }) {
         <Empty title={tr("Nothing fits that twist", "Rien ne correspond")} />
       )}
     </div>
+  );
+}
+
+/** What it's like there today: weather, local time, the week ahead, and more photos. */
+function LiveNow({ d, gallery }: { d: Destination; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[] }) {
+  const { tr, lang } = useT();
+  const fc = useForecast(d);
+  const now = useNow();
+  const c = fc.data?.current;
+  const w = wmo(c?.weather_code);
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <section className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <LiveDot label={tr("Right now", "En ce moment")} />
+            {c ? (
+              <p className="mt-2 flex items-center gap-3">
+                <Icon name={w.icon} size={30} className={w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
+                <span className="display num text-[44px] leading-none"><PopNumber value={`${Math.round(c.temperature_2m)}°`} /></span>
+                <span className="text-[14px] text-ink-2">{lang === "fr" ? w.fr : w.en}</span>
+              </p>
+            ) : (
+              <p className="shimmer-text mt-3 text-[15px] font-medium">{tr("Fetching today's weather…", "Météo du jour en cours…")}</p>
+            )}
+          </div>
+          {fc.data && (
+            <div className="text-right">
+              <p className="text-[12px] text-ink-3">{tr("Local time", "Heure locale")}</p>
+              <p className="display num text-[26px] leading-tight">{localTime(fc.data.utc_offset_seconds, now, lang)}</p>
+            </div>
+          )}
+        </div>
+        <WeekStrip d={d} className="mt-4 border-t border-line pt-3" />
+        <p className="mt-2 text-[12px] text-ink-3">{tr("Today's forecast from Open-Meteo. For July itself, see the Weather tab.", "Prévisions du jour par Open-Meteo. Pour juillet, voir l'onglet Météo.")}</p>
+      </div>
+      <div className="grid grid-cols-3 grid-rows-2 gap-2">
+        {(gallery.length ? gallery.slice(1, 7) : Array.from({ length: 6 }, () => null)).map((g, i) =>
+          g ? (
+            <button key={g.src} onClick={() => setOpen(i + 1)} className="group relative overflow-hidden rounded-[var(--radius-md)]" aria-label={g.alt}>
+              <Photo src={g.thumb} alt={g.alt} className="h-full min-h-[90px] w-full transition-transform duration-500 group-hover:scale-105" />
+            </button>
+          ) : (
+            <Skeleton key={i} className="min-h-[90px] rounded-[var(--radius-md)]" />
+          ),
+        )}
+      </div>
+      <Modal open={open != null} onClose={() => setOpen(null)} size="lg" bare>
+        {open != null && gallery[open] && (
+          <figure className="overflow-hidden rounded-[var(--radius-xl)] bg-ink">
+            <Photo src={gallery[open].src} alt={gallery[open].alt} credit={gallery[open].credit} creditLink={gallery[open].link} className="aspect-[3/2] w-full" />
+            <figcaption className="p-4 text-[13px] text-ivory/80">{gallery[open].alt}</figcaption>
+          </figure>
+        )}
+      </Modal>
+    </section>
   );
 }

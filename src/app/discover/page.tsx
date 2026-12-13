@@ -115,7 +115,7 @@ function Discover() {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-1.5">{tr("Step 1 · Dream", "Étape 1 · Rêver")}</p>
-          <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Discover", "Découvrir")}</h1>
+          <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Explore", "Explorer")}</h1>
           <p className="mt-1.5 text-[15px] text-ink-3">
             {tr(`${ALL.length} honeymoon destinations. Heart anything that makes you smile.`, `${ALL.length} destinations de lune de miel. Mettez un cœur à tout ce qui vous fait envie.`)}
           </p>
@@ -157,7 +157,7 @@ function Discover() {
           <button className="btn btn-secondary h-11 rounded-full" onClick={() => setSheet(true)}>
             <Icon name="sliders" size={16} />
             {tr("Filters", "Filtres")}
-            {active > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[11px] text-ivory">{active}</span>}
+            {active > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[12px] text-ivory">{active}</span>}
           </button>
         </div>
       </div>
@@ -224,8 +224,8 @@ function Discover() {
         </>
       ) : view === "map" ? (
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <MapView points={points} className="h-[62dvh] min-h-[420px]" onSelect={setSelected} selected={selected} />
-          <div className="max-h-[62dvh] overflow-y-auto">
+          <MapView points={points} className="h-[62svh] min-h-[420px]" onSelect={setSelected} selected={selected} />
+          <div className="max-h-[62svh] overflow-y-auto">
             {selected && BY_ID[selected] ? (
               <DestinationCard d={BY_ID[selected]} month={ctxMonth} />
             ) : (

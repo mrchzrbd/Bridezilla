@@ -98,7 +98,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
           }}
         />
       </div>
-      <div ref={list} className="max-h-[60dvh] overflow-y-auto px-2 pb-2" role="listbox">
+      <div ref={list} className="max-h-[60svh] overflow-y-auto px-2 pb-2" role="listbox">
         {!hits.length && (
           <p className="px-4 py-10 text-center text-[14px] text-ink-3">
             {tr(`Nothing for “${q}”. Try a country, a mood or an activity.`, `Rien pour « ${q} ». Essayez un pays, une envie ou une activité.`)}

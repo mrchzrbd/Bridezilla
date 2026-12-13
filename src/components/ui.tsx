@@ -166,7 +166,7 @@ export function Sheet({
             "absolute flex flex-col bg-ivory shadow-[var(--shadow-3)] outline-none",
             desktop
               ? cx("inset-y-2 right-2 rounded-[var(--radius-xl)]", wide ? "w-[min(720px,calc(100vw-16px))]" : "w-[min(480px,calc(100vw-16px))]")
-              : "inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[var(--radius-xl)]",
+              : "inset-x-0 bottom-0 max-h-[92svh] rounded-t-[var(--radius-xl)]",
           )}
         >
           {!desktop && (
@@ -238,7 +238,7 @@ export function Modal({
           role="dialog"
           aria-modal="true"
           tabIndex={-1}
-          className={cx("relative max-h-[92dvh] w-full overflow-y-auto rounded-[var(--radius-xl)] bg-ivory shadow-[var(--shadow-3)] outline-none", w)}
+          className={cx("relative max-h-[92svh] w-full overflow-y-auto rounded-[var(--radius-xl)] bg-ivory shadow-[var(--shadow-3)] outline-none", w)}
           style={{ animation: closing ? "modal-in 160ms var(--ease-in-out) reverse both" : "modal-in 260ms var(--ease-out) both" }}
         >
           {bare ? (
@@ -663,7 +663,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
         <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === current ? "step" : undefined}>
           <span
             className={cx(
-              "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold transition-colors duration-300",
+              "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-300",
               i < current ? "bg-sage-600 text-white" : i === current ? "bg-ink text-ivory" : "bg-linen text-ink-3",
             )}
           >
@@ -792,6 +792,16 @@ export function SwapText({ children }: { children: string }) {
   return (
     <span key={children} className="inline-block" style={{ animation: "text-reveal 280ms var(--ease-out) both" }}>
       {children}
+    </span>
+  );
+}
+
+/** Icon swap (transition 6): the old icon spins out while the new one spins in. */
+export function IconSwap({ on, a, b, size = 18 }: { on: boolean; a: IconName; b: IconName; size?: number }) {
+  return (
+    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+      <Icon name={a} size={size} className="absolute transition-[transform,opacity] duration-300 ease-[var(--ease-spring)]" style={{ opacity: on ? 0 : 1, transform: on ? "rotate(-90deg) scale(.4)" : "none" }} />
+      <Icon name={b} size={size} className="absolute transition-[transform,opacity] duration-300 ease-[var(--ease-spring)]" style={{ opacity: on ? 1 : 0, transform: on ? "none" : "rotate(90deg) scale(.4)" }} />
     </span>
   );
 }
@@ -955,7 +965,7 @@ export function Photo({ src, alt, className, credit, creditLink, priority, sizes
           href={creditLink || undefined}
           target="_blank"
           rel="noreferrer"
-          className="absolute right-2 bottom-2 z-10 rounded-full bg-black/35 px-2 py-0.5 text-[10.5px] text-white/90 backdrop-blur-sm hover:bg-black/55"
+          className="absolute right-2 bottom-2 z-10 rounded-full bg-black/35 px-2 py-0.5 text-[11.5px] text-white/90 backdrop-blur-sm hover:bg-black/55"
           onClick={(e) => e.stopPropagation()}
         >
           {credit}
@@ -1048,7 +1058,7 @@ export function Ring({ value, size = 44, stroke = 4, children, tone = "sage" }: 
           style={{ transition: "stroke-dashoffset 800ms var(--ease-out)" }}
         />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{children}</span>
+      <span className="absolute inset-0 grid place-items-center text-[12px] font-semibold">{children}</span>
     </span>
   );
 }
