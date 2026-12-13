@@ -239,7 +239,9 @@ function HeroBackdrop({ d }: { d: Destination }) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={data.src} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full scale-110 object-cover opacity-60 blur-2xl" style={{ animation: "fade-up 900ms var(--ease-out) both" }} />
+      <div aria-hidden className="absolute inset-0 -z-20" style={{ animation: "fade-in 900ms var(--ease-out) both" }}>
+        <img src={data.src} alt="" className="h-full w-full scale-125 object-cover opacity-70" style={{ filter: "blur(32px) saturate(1.1)" }} />
+      </div>
       <div className="absolute inset-0 -z-10 bg-gradient-to-br from-sage-900/80 via-sage-800/55 to-clay-700/40" />
     </>
   );
