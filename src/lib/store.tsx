@@ -1,200 +1,319 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Level } from "@/data/types";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  INITIAL_LOCAL,
+  emptyPlanning,
+  giftSetup,
+  initialShared,
+  type ActivityEntry,
+  type Lang,
+  type LocalState,
+  type Localized,
+  type SharedState,
+  type Traveller,
+} from "./model";
 
-export type Who = "sarah" | "cedric";
-export type Vote = "yes" | "maybe" | "no";
+const SHARED_KEY = "hq-shared-v2";
+const LOCAL_KEY = "hq-local-v2";
+const SNAPSHOT_KEY = "hq-snapshots-v2";
 
-export interface Profile {
-  name: string;
-  title: string;
-  passports: string[]; // ISO2
-  titre: { has: boolean; expiry: string };
-  homeAirport: string;
-  must: string;
-  never: string;
+export type SyncStatus = "local" | "loading" | "synced" | "saving" | "offline" | "error";
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone?: "default" | "success" | "error";
+  action?: { label: string; run: () => void };
 }
 
-export interface Trip {
-  budget: number | null;
-  startDate: string | null; // YYYY-MM-DD
-  nights: number | null;
-  level: Level;
-}
+type Updater = (s: SharedState) => SharedState;
 
-export interface SavedItem {
-  label: string;
-  kind: string; // destination, see, eat, sleep, ...
-  href: string;
-  note?: string;
-}
-
-export interface State {
-  active: Who;
-  profiles: Record<Who, Profile>;
-  trip: Trip;
-  /** pages where the trip chips are switched off */
-  chipsOff: Record<string, boolean>;
-  hearts: Record<string, Partial<Record<Who, boolean>>>;
-  saved: Record<string, SavedItem>;
-  votes: Record<string, Partial<Record<Who, Vote>>>;
-  vetoes: Record<string, boolean>;
-  finalChoice: string | null;
-  quizResult: string | null;
-  checklist: Record<string, boolean>;
-}
-
-export const DEFAULT_STATE: State = {
-  active: "sarah",
-  profiles: {
-    sarah: {
-      name: "Sarah",
-      title: "Bridezilla, Queen of the Honeymoon",
-      passports: [],
-      titre: { has: false, expiry: "" },
-      homeAirport: "Paris (CDG / ORY)",
-      must: "",
-      never: "",
-    },
-    cedric: {
-      name: "Cédric",
-      title: "Chief Yes Officer",
-      passports: [],
-      titre: { has: false, expiry: "" },
-      homeAirport: "Paris (CDG / ORY)",
-      must: "",
-      never: "",
-    },
-  },
-  trip: { budget: null, startDate: null, nights: null, level: "mid" },
-  chipsOff: {},
-  hearts: {},
-  saved: {},
-  votes: {},
-  vetoes: {},
-  finalChoice: null,
-  quizResult: null,
-  checklist: {},
-};
-
-const KEY = "honeymoon-hub-v1";
-
-interface Ctx {
-  state: State;
+interface Store {
   ready: boolean;
-  set: (fn: (s: State) => State) => void;
-  toggleHeart: (key: string, item: SavedItem) => boolean;
-  isHearted: (key: string, who?: Who | "any") => boolean;
-  vote: (destId: string, v: Vote) => void;
-  toast: (msg: string) => void;
-  toasts: { id: number; msg: string }[];
-  /** trip values for a page, respecting its chip switch */
-  tripFor: (page: string) => Trip & { on: boolean };
+  s: SharedState;
+  local: LocalState;
+  me: Traveller | null;
+  partner: Traveller | null;
+  lang: Lang;
+  sync: SyncStatus;
+  update: (fn: Updater, log?: Localized) => void;
+  setLocal: (patch: Partial<LocalState>) => void;
+  setLang: (l: Lang) => void;
+  toast: (t: Omit<Toast, "id">) => void;
+  toasts: Toast[];
+  dismissToast: (id: number) => void;
+  snapshot: (label: string) => void;
+  snapshots: () => { at: string; label: string; data: SharedState }[];
+  restoreGift: () => void;
+  clearPlanning: () => void;
+  restoreSnapshot: (at: string) => void;
 }
 
-const StoreContext = createContext<Ctx | null>(null);
+const Ctx = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<State>(DEFAULT_STATE);
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Fill in fields added in later versions so older saves never crash. */
+function normalise(s: Partial<SharedState>): SharedState {
+  const base = initialShared();
+  return {
+    ...base,
+    ...s,
+    trip: { ...base.trip, ...(s.trip ?? {}) },
+    choice: { ...base.choice, ...(s.choice ?? {}) },
+    travellers: (s.travellers ?? base.travellers).map((t, i) => ({ ...base.travellers[i % base.travellers.length], ...t })),
+  } as SharedState;
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [toasts, setToasts] = useState<{ id: number; msg: string }[]>([]);
-  const idRef = useRef(0);
+  const [s, setS] = useState<SharedState>(initialShared);
+  const [local, setLocalState] = useState<LocalState>(INITIAL_LOCAL);
+  const [sync, setSync] = useState<SyncStatus>("loading");
+  const [toasts, setToasts] = useState<Toast[]>([]);
 
+  const rev = useRef<number | null>(null);
+  const remoteEnabled = useRef(false);
+  const dirty = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(s);
+  latest.current = s;
+
+  /* ---------- load ---------- */
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<State>;
-        setState({
-          ...DEFAULT_STATE,
-          ...saved,
-          profiles: {
-            sarah: { ...DEFAULT_STATE.profiles.sarah, ...saved.profiles?.sarah },
-            cedric: { ...DEFAULT_STATE.profiles.cedric, ...saved.profiles?.cedric },
-          },
-          trip: { ...DEFAULT_STATE.trip, ...saved.trip },
-        });
-      }
-    } catch {
-      /* first visit or private mode */
-    }
+    const cached = normalise(read<Partial<SharedState>>(SHARED_KEY, initialShared()));
+    setS(cached);
+    setLocalState(read(LOCAL_KEY, INITIAL_LOCAL));
     setReady(true);
+
+    fetch("/api/space", { cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 501) {
+          setSync("local");
+          return;
+        }
+        if (!r.ok) throw new Error(String(r.status));
+        const body = (await r.json()) as { data: SharedState | null; rev: number };
+        remoteEnabled.current = true;
+        rev.current = body.rev;
+        if (body.data) {
+          const remote = normalise(body.data);
+          setS(remote);
+          localStorage.setItem(SHARED_KEY, JSON.stringify(remote));
+        } else {
+          // first ever open: push the gift setup (or whatever this device has)
+          dirty.current = true;
+          scheduleSave(0);
+        }
+        setSync("synced");
+      })
+      .catch(() => setSync(navigator.onLine ? "error" : "offline"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* ---------- save ---------- */
+  const push = useCallback(async () => {
+    if (!remoteEnabled.current || !dirty.current) return;
+    dirty.current = false;
+    setSync("saving");
+    try {
+      const r = await fetch("/api/space", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ data: latest.current, baseRev: rev.current }),
+      });
+      if (r.status === 409) {
+        // the partner saved in between: keep their version, re-apply ours on top
+        const body = (await r.json()) as { data: SharedState; rev: number };
+        rev.current = body.rev;
+        const merged = mergeShared(normalise(body.data), latest.current);
+        setS(merged);
+        dirty.current = true;
+        scheduleSave(200);
+        return;
+      }
+      if (!r.ok) throw new Error(String(r.status));
+      const body = (await r.json()) as { rev: number };
+      rev.current = body.rev;
+      setSync(dirty.current ? "saving" : "synced");
+    } catch {
+      dirty.current = true;
+      setSync(navigator.onLine ? "error" : "offline");
+      scheduleSave(8000);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const scheduleSave = useCallback(
+    (ms = 900) => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(push, ms);
+    },
+    [push],
+  );
+
+  /* ---------- poll for the partner's changes ---------- */
+  useEffect(() => {
+    const pull = async () => {
+      if (!remoteEnabled.current || dirty.current || document.hidden) return;
+      try {
+        const r = await fetch("/api/space", { cache: "no-store" });
+        if (!r.ok) return;
+        const body = (await r.json()) as { data: SharedState | null; rev: number };
+        if (body.data && body.rev !== rev.current && !dirty.current) {
+          rev.current = body.rev;
+          const remote = normalise(body.data);
+          setS(remote);
+          localStorage.setItem(SHARED_KEY, JSON.stringify(remote));
+        }
+      } catch {
+        /* offline: try again later */
+      }
+    };
+    const id = setInterval(pull, 20000);
+    const onVis = () => !document.hidden && pull();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("online", () => scheduleSave(0));
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [scheduleSave]);
+
+  /* ---------- api ---------- */
+  const setLocal = useCallback((patch: Partial<LocalState>) => {
+    setLocalState((prev) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const meId = local.me;
+  const update = useCallback(
+    (fn: Updater, log?: Localized) => {
+      setS((prev) => {
+        let next = fn(prev);
+        if (log) {
+          const entry: ActivityEntry = { at: new Date().toISOString(), who: meId ?? "", text: log };
+          next = { ...next, activity: [entry, ...next.activity].slice(0, 60) };
+        }
+        localStorage.setItem(SHARED_KEY, JSON.stringify(next));
+        return next;
+      });
+      dirty.current = true;
+      scheduleSave();
+    },
+    [meId, scheduleSave],
+  );
+
+  const toastId = useRef(0);
+  const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const toast = useCallback(
+    (t: Omit<Toast, "id">) => {
+      const id = ++toastId.current;
+      setToasts((list) => [...list.slice(-2), { ...t, id }]);
+      setTimeout(() => dismissToast(id), t.action ? 6000 : 3500);
+    },
+    [dismissToast],
+  );
+
+  const snapshots = useCallback((): { at: string; label: string; data: SharedState }[] => {
+    try {
+      return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  }, []);
+  const snapshot = useCallback(
+    (label: string) => {
+      const list = [{ at: new Date().toISOString(), label, data: latest.current }, ...snapshots()].slice(0, 8);
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(list));
+    },
+    [snapshots],
+  );
+  const restoreSnapshot = useCallback(
+    (at: string) => {
+      const snap = snapshots().find((x) => x.at === at);
+      if (snap) update(() => normalise(snap.data));
+    },
+    [snapshots, update],
+  );
+  const restoreGift = useCallback(() => {
+    snapshot("Before restoring Marc's setup");
+    update((p) => ({ ...p, ...giftSetup(), reviewedAt: null }));
+  }, [snapshot, update]);
+  const clearPlanning = useCallback(() => {
+    snapshot("Before clearing our planning");
+    update((p) => ({ ...p, ...emptyPlanning() }));
+  }, [snapshot, update]);
+
+  const me = s.travellers.find((t) => t.id === meId) ?? null;
+  const partner = me ? s.travellers.find((t) => t.id !== me.id) ?? null : null;
+  const lang: Lang = me?.language ?? (local.ui.lang as Lang | undefined) ?? "fr";
+
+  const setLang = useCallback(
+    (l: Lang) => {
+      if (meId) update((p) => ({ ...p, travellers: p.travellers.map((t) => (t.id === meId ? { ...t, language: l } : t)) }));
+      setLocal({ ui: { ...local.ui, lang: l } });
+    },
+    [meId, update, setLocal, local.ui],
+  );
 
   useEffect(() => {
-    if (ready) {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(state));
-      } catch {
-        /* storage full or blocked */
-      }
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const value = useMemo<Store>(
+    () => ({
+      ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast,
+      snapshot, snapshots, restoreGift, clearPlanning, restoreSnapshot,
+    }),
+    [ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, clearPlanning, restoreSnapshot],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/**
+ * Merge after a conflict. Collections are merged so neither partner loses an
+ * addition; for single values, the local (most recent) edit wins.
+ */
+function mergeShared(remote: SharedState, mine: SharedState): SharedState {
+  const byId = <T extends { id: string; updatedAt?: string }>(a: T[], b: T[]) => {
+    const map = new Map(a.map((x) => [x.id, x]));
+    for (const x of b) {
+      const r = map.get(x.id);
+      if (!r || (x.updatedAt ?? "") >= (r.updatedAt ?? "")) map.set(x.id, x);
     }
-  }, [state, ready]);
-
-  const set = useCallback((fn: (s: State) => State) => setState(fn), []);
-
-  const toast = useCallback((msg: string) => {
-    const id = ++idRef.current;
-    setToasts((t) => [...t, { id, msg }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
-  }, []);
-
-  const isHearted = useCallback(
-    (key: string, who: Who | "any" = "any") => {
-      const h = state.hearts[key];
-      if (!h) return false;
-      return who === "any" ? !!(h.sarah || h.cedric) : !!h[who];
-    },
-    [state.hearts],
-  );
-
-  const toggleHeart = useCallback(
-    (key: string, item: SavedItem) => {
-      const nowOn = !state.hearts[key]?.[state.active];
-      setState((s) => {
-        const who = s.active;
-        const cur = s.hearts[key] ?? {};
-        const next = { ...cur, [who]: nowOn };
-        const hearts = { ...s.hearts, [key]: next };
-        const saved = { ...s.saved, [key]: item };
-        if (!next.sarah && !next.cedric) {
-          delete hearts[key];
-          delete saved[key];
-        }
-        return { ...s, hearts, saved };
-      });
-      return nowOn;
-    },
-    [state.hearts, state.active],
-  );
-
-  const vote = useCallback((destId: string, v: Vote) => {
-    setState((s) => ({
-      ...s,
-      votes: { ...s.votes, [destId]: { ...s.votes[destId], [s.active]: v } },
-    }));
-  }, []);
-
-  const tripFor = useCallback(
-    (page: string) => ({ ...state.trip, on: !state.chipsOff[page] }),
-    [state.trip, state.chipsOff],
-  );
-
-  const value = useMemo(
-    () => ({ state, ready, set, toggleHeart, isHearted, vote, toast, toasts, tripFor }),
-    [state, ready, set, toggleHeart, isHearted, vote, toast, toasts, tripFor],
-  );
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+    return [...map.values()];
+  };
+  const unionLists = (a: Record<string, string[]>, b: Record<string, string[]>) => {
+    const out: Record<string, string[]> = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = [...new Set([...(a[k] ?? []), ...v])];
+    return out;
+  };
+  return {
+    ...remote,
+    ...mine,
+    hearts: unionLists(remote.hearts, mine.hearts),
+    items: byId(remote.items, mine.items),
+    packing: byId(remote.packing, mine.packing),
+    activity: [...new Map([...mine.activity, ...remote.activity].map((a) => [a.at + a.who, a])).values()]
+      .sort((x, y) => y.at.localeCompare(x.at))
+      .slice(0, 60),
+  };
 }
 
 export function useStore() {
-  const c = useContext(StoreContext);
-  if (!c) throw new Error("useStore outside StoreProvider");
-  return c;
-}
-
-/** month (1-12) of the trip start, if set */
-export function tripMonth(t: Trip) {
-  return t.startDate ? Number(t.startDate.slice(5, 7)) : null;
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useStore outside StoreProvider");
+  return v;
 }

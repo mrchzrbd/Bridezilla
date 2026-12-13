@@ -1,45 +1,125 @@
 "use client";
 
 import Link from "next/link";
-import type { Destination, Level } from "@/data/types";
-import { estimateTotal, eur, hoursLabel, monthRating, MONTHS_LONG } from "@/lib/logic";
-import { Heart, Photo, Tilt, WhoLoves } from "./ui";
+import type { Destination } from "@/data/types";
+import { useStore } from "@/lib/store";
+import { fmtMoney, useT, MONTHS } from "@/lib/i18n";
+import { estimateTotal, hoursLabel, monthRating, tagline, signals, SIGNAL_LABEL, dname } from "@/lib/logic";
+import { countryName, flag } from "@/lib/countries";
+import { useFetch } from "@/lib/useFetch";
+import { HeartButton, Photo, Tip, cx } from "./ui";
+import { Icon } from "./Icon";
+import { VisaBadge, type CoupleVisa } from "./Visa";
 
-export function DestinationCard({
-  d, nights = 10, level = "mid", month = null, score, compact = false,
-}: { d: Destination; nights?: number; level?: Level; month?: number | null; score?: number; compact?: boolean }) {
-  const total = estimateTotal(d, nights, level);
-  const rating = month ? monthRating(d, month) : null;
-  const key = `dest:${d.id}`;
+export function usePhoto(d: Destination, opts: { n?: number; q?: string } = {}) {
+  const { lang } = useT();
+  const params = new URLSearchParams({ title: d.wiki, lang });
+  if (opts.n) params.set("n", String(opts.n));
+  if (opts.q) params.set("q", opts.q);
+  return useFetch<{ src: string | null; credit?: string; creditLink?: string; extract?: string; page?: string; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[] }>(
+    `/api/photo?${params}`,
+  );
+}
+
+export function useHeart(id: string) {
+  const { s, me, partner, update, toast } = useStore();
+  const { tr } = useT();
+  const who = s.hearts[id] ?? [];
+  const mine = !!me && who.includes(me.id);
+  const theirs = !!partner && who.includes(partner.id);
+  const toggle = (name: string) => {
+    if (!me) return;
+    update(
+      (p) => {
+        const list = p.hearts[id] ?? [];
+        const next = mine ? list.filter((x) => x !== me.id) : [...list, me.id];
+        const hearts = { ...p.hearts };
+        if (next.length) hearts[id] = next;
+        else delete hearts[id];
+        return { ...p, hearts };
+      },
+      mine ? undefined : { en: `hearted ${name}`, fr: `a aimé ${name}` },
+    );
+    if (!mine && theirs) toast({ text: tr(`It's a match: you both love ${name}!`, `C'est un match : vous aimez tous les deux ${name} !`), tone: "success" });
+  };
+  return { mine, theirs, toggle };
+}
+
+export function DestinationCard({ d, visa, month, priority }: { d: Destination; visa?: CoupleVisa | null; month?: number | null; priority?: boolean }) {
+  const { s, partner } = useStore();
+  const { tr, lang } = useT();
+  const { data } = usePhoto(d);
+  const heart = useHeart(d.id);
+  const m = month ?? (s.trip.start ? Number(s.trip.start.slice(5, 7)) : null);
+  const rating = m ? monthRating(d, m) : null;
+  const total = estimateTotal(d, s.trip.nights, s.trip.level);
+  const inShortlist = s.shortlist.includes(d.id);
+  const sig = signals(d).slice(0, 2);
+
   return (
-    <Tilt>
-      <Link href={`/destinations/${d.id}`} className="card group block overflow-hidden">
-        <div className="relative">
-          <Photo title={d.wiki} alt={d.name} className={compact ? "h-36" : "h-48"} />
-          <div className="fade-bottom absolute inset-x-0 bottom-0 h-24 opacity-70" />
-          <div className="absolute right-3 top-3"><Heart id={key} item={{ label: d.name, kind: "destination", href: `/destinations/${d.id}` }} /></div>
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {rating === "great" && <span className="badge bg-sage-600 text-white">Ideal in {MONTHS_LONG[month! - 1]}</span>}
-            {rating === "avoid" && <span className="badge bg-terra-100 text-terra-700">Not ideal in {MONTHS_LONG[month! - 1]}</span>}
-            {score != null && <span className="badge bg-white/90 text-sage-800">{score}% match</span>}
-          </div>
-          <div className="absolute bottom-3 left-3 right-3 text-white">
-            <p className="label !text-white/85">{d.country}</p>
-            <h3 className="text-xl font-medium leading-tight">{d.name}</h3>
-          </div>
+    <Link href={`/destinations/${d.id}`} className="group card card-hover relative flex flex-col overflow-hidden press" style={{ borderRadius: "var(--radius-lg)" }}>
+      <div className="relative">
+        <Photo src={data?.src} alt={d.name} className="aspect-[4/3] w-full" priority={priority} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-100" />
+        <div className="absolute top-3 right-3 flex gap-2">
+          <HeartButton
+            size="sm"
+            on={heart.mine}
+            partnerOn={heart.theirs}
+            onToggle={() => heart.toggle(dname(d, lang))}
+            label={heart.mine ? tr(`Remove ${d.name} from hearts`, `Retirer ${d.name} des cœurs`) : tr(`Heart ${d.name}`, `Aimer ${d.name}`)}
+          />
         </div>
-        <div className="space-y-2 p-4">
-          {!compact && <p className="text-sm text-muted">{d.tagline}</p>}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <span className="tabular" title="Estimate for two, flights included">{eur(total)} <span className="text-muted">for {nights} nights</span></span>
-            <span className="text-muted">{hoursLabel(d.flightHours)} {d.direct ? "direct" : "with a stop"}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-sage-700 group-hover:underline">Open the guide</span>
-            <WhoLoves id={key} />
-          </div>
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          {inShortlist && <span className="badge badge-ink">{tr("Shortlisted", "Sélectionné")}</span>}
+          {heart.theirs && partner && !inShortlist && (
+            <span className="badge bg-white/90 text-sage-800 backdrop-blur">
+              {tr(`${partner.name} likes it`, `${partner.name} aime`)}
+            </span>
+          )}
         </div>
-      </Link>
-    </Tilt>
+        <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2 text-white">
+          <span className="text-[12.5px] font-medium opacity-90">
+            {flag(d.countryCode)} {countryName(d.countryCode, lang)}
+          </span>
+          {rating && (
+            <span className={cx("badge backdrop-blur-md", rating === "great" ? "bg-sage-600/90 text-white" : rating === "fine" ? "bg-white/85 text-ink" : "bg-black/45 text-white")}>
+              {rating === "great" ? tr("Great in", "Idéal en") : rating === "fine" ? tr("OK in", "Correct en") : tr("Off-season in", "Hors saison en")} {MONTHS[lang][m! - 1]}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-4">
+        <h3 className="display text-[20px] leading-snug">{dname(d, lang)}</h3>
+        <p className="mt-1 line-clamp-2 text-[13.5px] text-ink-3">{tagline(d, lang)}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3.5">
+          <span className="badge badge-plain num">
+            <Icon name="plane" size={12} /> {hoursLabel(d.flightHours)}
+          </span>
+          <Tip text={tr(`${s.trip.nights} nights, flights for two included`, `${s.trip.nights} nuits, vols pour deux compris`)}>
+            <span className="badge badge-plain num">≈ {fmtMoney(Math.round(total / 100) * 100, lang)}</span>
+          </Tip>
+          {visa && <VisaBadge level={visa.level} lang={lang} />}
+          {sig.map((x) => (
+            <span key={x} className="badge badge-sage hidden sm:inline-flex">
+              {SIGNAL_LABEL[x][lang]}
+            </span>
+          ))}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function CardSkeleton() {
+  return (
+    <div className="card overflow-hidden">
+      <div className="skeleton aspect-[4/3] rounded-none" />
+      <div className="space-y-2 p-4">
+        <div className="skeleton h-5 w-2/3" />
+        <div className="skeleton h-4 w-full" />
+        <div className="skeleton h-6 w-1/2" />
+      </div>
+    </div>
   );
 }

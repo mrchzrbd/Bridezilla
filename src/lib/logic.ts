@@ -1,13 +1,6 @@
-import { DESTINATIONS } from "@/data/destinations";
+import { ALL } from "@/data/destinations";
 import { VIBES, type Destination, type Level, type Region, type Vibe } from "@/data/types";
-
-export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-export const WEDDING_DATE = "2027-07-17";
+import type { Lang } from "./model";
 
 export type MonthRating = "great" | "fine" | "avoid";
 
@@ -31,12 +24,49 @@ export function estimateTotal(d: Destination, nights: number, level: Level) {
 
 /** The most comfortable level that fits the budget, or null. */
 export function bestLevelFor(d: Destination, nights: number, budget: number): Level | null {
-  for (const l of ["luxury", "mid", "budget"] as Level[]) {
-    if (estimateTotal(d, nights, l) <= budget) return l;
-  }
+  for (const l of ["luxury", "mid", "budget"] as Level[]) if (estimateTotal(d, nights, l) <= budget) return l;
   return null;
 }
 
+import { NAME_FR } from "@/data/fr";
+
+export function dname(d: Destination, lang: Lang) {
+  return (lang === "fr" && NAME_FR[d.id]) || d.name;
+}
+
+export function tagline(d: Destination, lang: Lang) {
+  return (lang === "fr" && d.fr?.tagline) || d.tagline;
+}
+export function description(d: Destination, lang: Lang) {
+  return (lang === "fr" && d.fr?.description) || d.description || "";
+}
+
+/* ------------------------------------------------------------------ */
+/*  "Easy from France" signals: shown as badges, never used to hide    */
+/* ------------------------------------------------------------------ */
+export type Signal = "direct" | "jetlag" | "euro" | "french" | "short";
+export const FRENCH_SPEAKING = new Set(["FR", "RE", "GP", "MQ", "PF", "MU", "SC", "MA", "BE", "CH", "LU", "MC", "SN", "MG", "TN", "NC"]);
+
+export function signals(d: Destination): Signal[] {
+  const out: Signal[] = [];
+  if (d.flightHours <= 4) out.push("short");
+  if (d.direct) out.push("direct");
+  if (Math.abs(d.timeDiff) <= 2) out.push("jetlag");
+  if (d.currency === "EUR") out.push("euro");
+  if (FRENCH_SPEAKING.has(d.countryCode)) out.push("french");
+  return out;
+}
+export const SIGNAL_LABEL: Record<Signal, { en: string; fr: string }> = {
+  short: { en: "Under 4h away", fr: "À moins de 4 h" },
+  direct: { en: "Direct from Paris", fr: "Vol direct depuis Paris" },
+  jetlag: { en: "Little jet lag", fr: "Peu de décalage" },
+  euro: { en: "Pays in euros", fr: "Paiement en euros" },
+  french: { en: "French spoken", fr: "On y parle français" },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Filters                                                            */
+/* ------------------------------------------------------------------ */
 export interface Filters {
   q: string;
   vibes: Vibe[];
@@ -48,9 +78,7 @@ export interface Filters {
   nights: number;
   maxFlight: number | null;
   directOnly: boolean;
-  activity: string;
-  stayType: string;
-  sort: "match" | "cost" | "flight" | "name";
+  sort: "fit" | "cost" | "flight" | "name";
 }
 
 export const DEFAULT_FILTERS: Filters = {
@@ -61,24 +89,28 @@ export const DEFAULT_FILTERS: Filters = {
   budget: null,
   level: "mid",
   month: null,
-  nights: 10,
+  nights: 12,
   maxFlight: null,
   directOnly: false,
-  activity: "",
-  stayType: "",
-  sort: "match",
+  sort: "fit",
 };
 
-const norm = (s: string) =>
-  s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+const HAY = new Map<string, string>();
 export function haystack(d: Destination) {
-  return norm(
-    [
-      d.name, d.country, d.region, d.tagline, d.description,
-      ...d.highlights, ...d.activities, ...d.stayTypes, ...d.foods, ...d.shopping,
-    ].join(" "),
-  );
+  let h = HAY.get(d.id);
+  if (!h) {
+    h = norm(
+      [
+        d.name, NAME_FR[d.id] ?? "", d.country, d.region, d.tagline, d.fr?.tagline ?? "", d.description ?? "", d.fr?.description ?? "",
+        ...(d.highlights ?? []), ...(d.activities ?? []), ...(d.stayTypes ?? []), ...(d.foods ?? []),
+        ...Object.keys(d.vibes),
+      ].join(" "),
+    );
+    HAY.set(d.id, h);
+  }
+  return h;
 }
 
 export function passes(d: Destination, f: Filters) {
@@ -90,12 +122,12 @@ export function passes(d: Destination, f: Filters) {
   if (f.maxFlight != null && d.flightHours > f.maxFlight) return false;
   if (f.directOnly && !d.direct) return false;
   if (f.budget != null && estimateTotal(d, f.nights, "budget") > f.budget) return false;
-  if (f.activity && !norm(d.activities.join(" ")).includes(norm(f.activity))) return false;
-  if (f.stayType && !norm(d.stayTypes.join(" ")).includes(norm(f.stayType))) return false;
+  if (f.month && monthRating(d, f.month) === "avoid") return false;
   return true;
 }
 
-export function matchScore(d: Destination, f: Partial<Filters>) {
+/** 0 to 100: how well a destination fits what they asked for. */
+export function fitScore(d: Destination, f: Partial<Filters>) {
   let s = 50;
   const vibes = f.vibes ?? [];
   if (vibes.length) s += (vibes.reduce((a, v) => a + (d.vibes[v] ?? 0), 0) / vibes.length) * 8 - 20;
@@ -113,13 +145,14 @@ export function matchScore(d: Destination, f: Partial<Filters>) {
     if (f.nights < a) s -= (a - f.nights) * 2;
     if (f.nights > b + 4) s -= 4;
   }
+  if (d.tier === "flagship") s += 3;
   return Math.max(0, Math.min(100, Math.round(s)));
 }
 
 export function search(f: Filters) {
-  const list = DESTINATIONS.filter((d) => passes(d, f)).map((d) => ({
+  const list = ALL.filter((d) => passes(d, f)).map((d) => ({
     d,
-    score: matchScore(d, f),
+    score: fitScore(d, f),
     total: estimateTotal(d, f.nights, f.level),
   }));
   switch (f.sort) {
@@ -130,7 +163,7 @@ export function search(f: Filters) {
     case "name":
       return list.sort((a, b) => a.d.name.localeCompare(b.d.name));
     default:
-      return list.sort((a, b) => b.score - a.score);
+      return list.sort((a, b) => b.score - a.score || a.d.flightHours - b.d.flightHours);
   }
 }
 
@@ -148,7 +181,7 @@ export function similarity(a: Destination, b: Destination) {
 export type LikeBut = "cheaper" | "closer" | "quieter" | "any";
 
 export function similar(d: Destination, mode: LikeBut = "any", n = 4) {
-  return DESTINATIONS.filter((o) => o.id !== d.id)
+  return ALL.filter((o) => o.id !== d.id)
     .filter((o) => {
       if (mode === "cheaper") return o.dailyCost.mid < d.dailyCost.mid * 0.85;
       if (mode === "closer") return o.flightHours < d.flightHours - 1;
@@ -160,30 +193,22 @@ export function similar(d: Destination, mode: LikeBut = "any", n = 4) {
     .slice(0, n);
 }
 
-export const eur = (n: number) =>
-  new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
-
-export function daysUntil(iso: string) {
-  const ms = new Date(iso + "T00:00:00").getTime() - Date.now();
-  return Math.ceil(ms / 86400000);
-}
-
 export function hoursLabel(h: number) {
   const whole = Math.floor(h);
   const mins = Math.round((h - whole) * 60);
-  return mins ? `${whole}h${String(mins).padStart(2, "0")}` : `${whole}h`;
+  return mins ? `${whole} h ${String(mins).padStart(2, "0")}` : `${whole} h`;
 }
 
-export function timeDiffLabel(t: number) {
-  if (t === 0) return "Same time as Paris";
+export function timeDiffLabel(t: number, lang: Lang) {
   const abs = Math.abs(t);
-  const txt = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h30`;
+  const txt = Number.isInteger(abs) ? `${abs} h` : `${Math.floor(abs)} h 30`;
+  if (t === 0) return lang === "fr" ? "Même heure qu'à Paris" : "Same time as Paris";
+  if (lang === "fr") return t > 0 ? `+${txt} par rapport à Paris` : `−${txt} par rapport à Paris`;
   return t > 0 ? `${txt} ahead of Paris` : `${txt} behind Paris`;
 }
 
-export const ALL_ACTIVITIES = Array.from(
-  new Set(DESTINATIONS.flatMap((d) => d.activities)),
-).sort();
-export const ALL_STAY_TYPES = Array.from(
-  new Set(DESTINATIONS.flatMap((d) => d.stayTypes)),
-).sort();
+export const LEVEL_LABEL: Record<Level, { en: string; fr: string }> = {
+  budget: { en: "Smart", fr: "Malin" },
+  mid: { en: "Comfort", fr: "Confort" },
+  luxury: { en: "Treat yourselves", fr: "Grand luxe" },
+};

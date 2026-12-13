@@ -1,215 +1,446 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { byId } from "@/data/destinations";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { BY_ID } from "@/data/destinations";
 import type { Destination } from "@/data/types";
-import { estimateTotal, eur, hoursLabel, monthRating, MONTHS, MONTHS_LONG, timeDiffLabel } from "@/lib/logic";
-import { tripMonth, useStore, type Vote, type Who } from "@/lib/store";
-import { Avatar, Confetti, Empty, Heart, Modal, Photo, Segmented, Title } from "@/components/ui";
+import { useStore } from "@/lib/store";
+import { MONTHS, fmtDate, fmtMoney, useT } from "@/lib/i18n";
+import { estimateTotal, hoursLabel, monthRating, tagline, timeDiffLabel, dname } from "@/lib/logic";
+import { flag } from "@/lib/countries";
+import { Icon } from "@/components/Icon";
+import { AvatarGroup, Confetti, Confirm, Empty, Photo, SectionHead, Tabs, Tip, cx } from "@/components/ui";
+import { DestinationCard, usePhoto } from "@/components/DestinationCard";
+import { VisaBadge, useCoupleVisa } from "@/components/Visa";
 
-const VOTE_LABEL: Record<Vote, string> = { yes: "Yes please", maybe: "Maybe", no: "Not for us" };
-const CHECKS = [
-  { id: "passports", t: "Passports valid 6 months after return, names match tickets" },
-  { id: "visas", t: "Visas or travel authorisations done" },
-  { id: "booked-flights", t: "Flights booked" },
-  { id: "booked-stays", t: "Stays booked (and mentioned it's a honeymoon)" },
-  { id: "insurance", t: "Travel insurance" },
-  { id: "health", t: "Vaccines and meds checked" },
-  { id: "money", t: "Cards that work abroad, a little local cash" },
-  { id: "esim", t: "eSIM or roaming sorted" },
-];
+type Tab = "hearts" | "rank" | "compare" | "decide";
 
-export default function Shortlist() {
-  const { state, set, vote, toast, tripFor } = useStore();
-  const [view, setView] = useState<"list" | "board" | "spots">("list");
-  const [compare, setCompare] = useState<string[]>([]);
-  const [open, setOpen] = useState(false);
-  const [fire, setFire] = useState(0);
-  const trip = tripFor("shortlist");
-  const nights = (trip.on && trip.nights) || 10;
-  const level = trip.on ? trip.level : "mid";
-  const month = (trip.on && tripMonth(trip)) || 7;
+export default function Page() {
+  return (
+    <Suspense>
+      <Shortlist />
+    </Suspense>
+  );
+}
 
-  const dests = Object.keys(state.hearts)
-    .filter((k) => k.startsWith("dest:"))
-    .map((k) => byId(k.slice(5)))
-    .filter((d): d is Destination => !!d);
-  const spots = Object.entries(state.saved).filter(([k]) => !k.startsWith("dest:"));
-
-  const score = (id: string) => {
-    const v = state.votes[id] ?? {};
-    const pts = { yes: 2, maybe: 1, no: -2 };
-    return (v.sarah ? pts[v.sarah] * 1.5 : 0) + (v.cedric ? pts[v.cedric] : 0) - (state.vetoes[id] ? 100 : 0);
+function Shortlist() {
+  const { s } = useStore();
+  const { tr } = useT();
+  const sp = useSearchParams();
+  const router = useRouter();
+  const [tab, setTabState] = useState<Tab>((sp.get("tab") as Tab) || (s.shortlist.length ? "rank" : "hearts"));
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    router.replace(`/shortlist?tab=${t}`, { scroll: false });
   };
-  const ranked = [...dests].sort((a, b) => score(b.id) - score(a.id));
+  const hearted = Object.keys(s.hearts).filter((id) => BY_ID[id]);
 
-  const choose = (d: Destination) => {
-    set((s) => ({ ...s, finalChoice: d.id }));
-    setFire((f) => f + 1);
-    toast(`${d.name} it is! Bridezilla approved.`);
-  };
+  return (
+    <div>
+      <header className="mb-6">
+        <p className="eyebrow mb-1.5">{tr("Steps 2 and 3 · Narrow down, then choose", "Étapes 2 et 3 · Affiner, puis choisir")}</p>
+        <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Our shortlist", "Notre sélection")}</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] text-ink-3">
+          {tr("Hearts are quick crushes. The shortlist is the serious list. Rank it on your own, then see where you agree.", "Les cœurs sont des coups de cœur. La sélection, c'est du sérieux. Classez-la chacun de votre côté, puis voyez où vous êtes d'accord.")}
+        </p>
+      </header>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "hearts", label: tr("Hearts", "Cœurs"), count: hearted.length },
+          { value: "rank", label: tr("Shortlist & rank", "Sélection et classement"), count: s.shortlist.length },
+          { value: "compare", label: tr("Compare", "Comparer") },
+          { value: "decide", label: tr("Decide", "Décider") },
+        ]}
+      />
+      <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
+        {tab === "hearts" && <Hearts ids={hearted} />}
+        {tab === "rank" && <Rank onCompare={() => setTab("compare")} />}
+        {tab === "compare" && <Compare />}
+        {tab === "decide" && <Decide />}
+      </div>
+    </div>
+  );
+}
 
-  if (!dests.length && !spots.length) {
+/* ------------------------------------------------------------------ */
+function Hearts({ ids }: { ids: string[] }) {
+  const { s, me, partner, update, toast } = useStore();
+  const { tr } = useT();
+  const [who, setWho] = useState<"all" | "both" | "mine" | "theirs">("all");
+  const filtered = ids.filter((id) => {
+    const h = s.hearts[id] ?? [];
+    if (who === "both") return h.length >= 2;
+    if (who === "mine") return me && h.includes(me.id);
+    if (who === "theirs") return partner && h.includes(partner.id);
+    return true;
+  });
+  const visa = useCoupleVisa(filtered.map((id) => BY_ID[id]));
+  if (!ids.length)
     return (
+      <Empty
+        icon="heart"
+        title={tr("No hearts yet", "Pas encore de cœurs")}
+        body={tr("Browse Discover and tap the heart on anything you'd happily wake up in.", "Parcourez Découvrir et mettez un cœur partout où vous aimeriez vous réveiller.")}
+        action={<Link href="/discover" className="btn btn-primary">{tr("Start discovering", "Commencer à découvrir")}</Link>}
+      />
+    );
+  const both = ids.filter((id) => (s.hearts[id] ?? []).length >= 2).length;
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        {(
+          [
+            ["all", tr("All", "Tous")],
+            ["both", tr(`Matches (${both})`, `Matchs (${both})`)],
+            ["mine", tr("Mine", "Les miens")],
+            ["theirs", partner ? partner.name : tr("Partner", "Partenaire")],
+          ] as const
+        ).map(([v, l]) => (
+          <button key={v} className="chip" aria-pressed={who === v} onClick={() => setWho(v)}>{l}</button>
+        ))}
+        <div className="flex-1" />
+        <button
+          className="btn btn-secondary btn-sm"
+          onClick={() => {
+            const add = filtered.filter((id) => !s.shortlist.includes(id));
+            update((p) => ({ ...p, shortlist: [...p.shortlist, ...add] }), { en: `shortlisted ${add.length} places`, fr: `a sélectionné ${add.length} destinations` });
+            toast({ text: tr(`${add.length} added to the shortlist`, `${add.length} ajoutées à la sélection`), tone: "success" });
+          }}
+          disabled={!filtered.some((id) => !s.shortlist.includes(id))}
+        >
+          <Icon name="plus" size={15} /> {tr("Shortlist all shown", "Tout sélectionner")}
+        </button>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((id) => (
+          <DestinationCard key={id} d={BY_ID[id]} visa={visa.get(BY_ID[id])} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+function useMyRanking() {
+  const { s, me } = useStore();
+  const mine = me ? (s.rankings[me.id] ?? []) : [];
+  // keep ranked ones in order, then unranked in shortlist order
+  const ordered = [...mine.filter((id) => s.shortlist.includes(id)), ...s.shortlist.filter((id) => !mine.includes(id))];
+  return { ordered, ranked: mine.length > 0 };
+}
+
+function Rank({ onCompare }: { onCompare: () => void }) {
+  const { s, me, partner, update } = useStore();
+  const { tr } = useT();
+  const { ordered, ranked } = useMyRanking();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const vetoes = me ? (s.vetoes[me.id] ?? []) : [];
+  const partnerDone = partner ? (s.rankings[partner.id] ?? []).length > 0 : false;
+
+  const save = (list: string[]) => me && update((p) => ({ ...p, rankings: { ...p.rankings, [me.id]: list } }), ranked ? undefined : { en: "ranked the shortlist", fr: "a classé la sélection" });
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    save(arrayMove(ordered, ordered.indexOf(String(e.active.id)), ordered.indexOf(String(e.over.id))));
+  };
+  const move = (id: string, dir: -1 | 1) => {
+    const i = ordered.indexOf(id);
+    const j = i + dir;
+    if (j < 0 || j >= ordered.length) return;
+    save(arrayMove(ordered, i, j));
+  };
+  const remove = (id: string) => update((p) => ({ ...p, shortlist: p.shortlist.filter((x) => x !== id) }));
+  const veto = (id: string) => me && update((p) => ({ ...p, vetoes: { ...p.vetoes, [me.id]: vetoes.includes(id) ? vetoes.filter((x) => x !== id) : [...vetoes, id] } }));
+
+  if (!s.shortlist.length)
+    return (
+      <Empty
+        icon="list"
+        title={tr("The shortlist is empty", "La sélection est vide")}
+        body={tr("Add places from their page, or shortlist your hearts in one go.", "Ajoutez des destinations depuis leur fiche, ou sélectionnez vos cœurs d'un coup.")}
+        action={<Link href="/shortlist?tab=hearts" className="btn btn-primary">{tr("See our hearts", "Voir nos cœurs")}</Link>}
+      />
+    );
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div>
-        <Title kicker="Shortlist and dream board">Our shortlist</Title>
-        <Empty title="No hearts yet" body="Bridezilla is waiting. Tap the heart on any place, hotel, cafe or activity and it lands here." action={<Link href="/explore" className="btn btn-primary">Go exploring</Link>} />
+        <p className="mb-3 text-[14px] text-ink-3">
+          {tr("Drag to order from favourite to least favourite. Only you see your order until you both have ranked.", "Glissez du préféré au moins préféré. Vous seul voyez votre ordre jusqu'à ce que vous ayez tous les deux classé.")}
+        </p>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={ordered} strategy={verticalListSortingStrategy}>
+            <ol className="space-y-2.5">
+              {ordered.map((id, i) => (
+                <RankRow key={id} d={BY_ID[id]} index={i} total={ordered.length} vetoed={vetoes.includes(id)} onUp={() => move(id, -1)} onDown={() => move(id, 1)} onRemove={() => remove(id)} onVeto={() => veto(id)} />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
+        {!ranked && (
+          <button className="btn btn-primary btn-lg mt-5" onClick={() => save(ordered)}>
+            <Icon name="check" /> {tr("This is my order", "Voilà mon ordre")}
+          </button>
+        )}
+      </div>
+      <aside className="space-y-4">
+        <div className="card p-5">
+          <p className="font-semibold">{tr("Ranking status", "Où en est le classement")}</p>
+          <ul className="mt-3 space-y-2 text-[14px]">
+            {s.travellers.map((t) => {
+              const done = (s.rankings[t.id] ?? []).length > 0;
+              return (
+                <li key={t.id} className="flex items-center gap-2">
+                  <span className={cx("grid h-5 w-5 place-items-center rounded-full", done ? "bg-sage-600 text-white" : "bg-linen text-ink-3")}>
+                    {done ? <Icon name="check" size={12} strokeWidth={3} /> : <Icon name="clock" size={12} />}
+                  </span>
+                  {t.name} {done ? tr("has ranked", "a classé") : tr("hasn't ranked yet", "n'a pas encore classé")}
+                </li>
+              );
+            })}
+          </ul>
+          {ranked && partnerDone ? (
+            <Link href="/shortlist?tab=decide" className="btn btn-accent mt-4 w-full">{tr("See where you agree", "Voir où vous êtes d'accord")}</Link>
+          ) : (
+            <p className="mt-4 text-[13px] text-ink-3">{tr("The agreement view unlocks once you have both ranked.", "La vue d'accord se débloque quand vous avez classé tous les deux.")}</p>
+          )}
+        </div>
+        <button className="btn btn-secondary w-full" onClick={onCompare}>
+          <Icon name="layers" size={16} /> {tr("Compare side by side", "Comparer côte à côte")}
+        </button>
+      </aside>
+    </div>
+  );
+}
+
+function RankRow({ d, index, total, vetoed, onUp, onDown, onRemove, onVeto }: { d: Destination; index: number; total: number; vetoed: boolean; onUp: () => void; onDown: () => void; onRemove: () => void; onVeto: () => void }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: d.id });
+  const { data } = usePhoto(d);
+  const hearts = (s.hearts[d.id] ?? []).map((id) => s.travellers.find((t) => t.id === id)).filter(Boolean);
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cx("card flex items-center gap-3 p-2.5 pr-3", isDragging && "z-10 shadow-[var(--shadow-3)] ring-2 ring-sage-300", vetoed && "opacity-60")}
+    >
+      <button {...attributes} {...listeners} className="grid h-10 w-7 cursor-grab touch-none place-items-center text-ink-3 active:cursor-grabbing" aria-label={tr(`Drag ${d.name}`, `Déplacer ${d.name}`)}>
+        <Icon name="grip" />
+      </button>
+      <span className="display num w-6 text-center text-[20px] text-ink-3">{index + 1}</span>
+      <Photo src={data?.src} alt="" className="h-14 w-20 shrink-0 rounded-[10px]" />
+      <div className="min-w-0 flex-1">
+        <Link href={`/destinations/${d.id}`} className="block truncate font-semibold hover:underline">
+          {flag(d.countryCode)} {dname(d, lang)}
+        </Link>
+        <p className="truncate text-[12.5px] text-ink-3">{tagline(d, lang)}</p>
+      </div>
+      {hearts.length > 0 && (
+        <span className="hidden sm:block">
+          <AvatarGroup size={22} people={hearts.map((t) => ({ name: t!.name, tone: t!.id === s.travellers[0].id ? "clay" : "sage" }))} />
+        </span>
+      )}
+      <div className="flex items-center">
+        <button className="icon-btn h-8 w-8" onClick={onUp} disabled={index === 0} aria-label={tr("Move up", "Monter")}><Icon name="chevronDown" className="rotate-180" size={16} /></button>
+        <button className="icon-btn h-8 w-8" onClick={onDown} disabled={index === total - 1} aria-label={tr("Move down", "Descendre")}><Icon name="chevronDown" size={16} /></button>
+        <Tip text={vetoed ? tr("Remove my veto", "Retirer mon veto") : tr("Veto: a hard no for me", "Veto : c'est non pour moi")}>
+          <button className={cx("icon-btn h-8 w-8", vetoed && "text-brick")} onClick={onVeto} aria-pressed={vetoed} aria-label="Veto"><Icon name="thumbDown" size={16} /></button>
+        </Tip>
+        <Tip text={tr("Remove from shortlist", "Retirer de la sélection")}>
+          <button className="icon-btn h-8 w-8" onClick={onRemove} aria-label={tr("Remove", "Retirer")}><Icon name="close" size={16} /></button>
+        </Tip>
+      </div>
+    </li>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+function Compare() {
+  const { s } = useStore();
+  const { tr, lang } = useT();
+  const { ordered } = useMyRanking();
+  const [picked, setPicked] = useState<string[]>(ordered.slice(0, 3));
+  const ds = picked.map((id) => BY_ID[id]).filter(Boolean);
+  const visa = useCoupleVisa(ds);
+  const month = s.trip.start ? Number(s.trip.start.slice(5, 7)) : null;
+  if (s.shortlist.length < 2) return <Empty icon="layers" title={tr("Shortlist at least two places", "Sélectionnez au moins deux destinations")} action={<Link href="/discover" className="btn btn-primary">{tr("Discover", "Découvrir")}</Link>} />;
+  const rows: { label: string; get: (d: Destination) => React.ReactNode; best?: (d: Destination) => number }[] = [
+    { label: tr("Estimated total", "Total estimé"), get: (d) => fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang), best: (d) => -estimateTotal(d, s.trip.nights, s.trip.level) },
+    { label: tr("Travel time", "Trajet"), get: (d) => `${hoursLabel(d.flightHours)}${d.direct ? " · direct" : ""}`, best: (d) => -d.flightHours },
+    { label: tr("Jet lag", "Décalage"), get: (d) => timeDiffLabel(d.timeDiff, lang), best: (d) => -Math.abs(d.timeDiff) },
+    { label: month ? tr(`Weather in ${MONTHS[lang][month - 1]}`, `Météo en ${MONTHS[lang][month - 1]}`) : tr("Best months", "Meilleurs mois"), get: (d) => (month ? ({ great: tr("Ideal", "Idéal"), fine: tr("Fine", "Correct"), avoid: tr("Off-season", "Hors saison") })[monthRating(d, month)] : d.bestMonths.map((m) => MONTHS[lang][m - 1]).join(", ")), best: (d) => (month ? ({ great: 2, fine: 1, avoid: 0 })[monthRating(d, month)] : 0) },
+    { label: tr("Entry", "Entrée"), get: (d) => { const v = visa.get(d); return v ? <VisaBadge level={v.level} lang={lang} /> : "–"; } },
+    { label: tr("Romance", "Romantisme"), get: (d) => "♥".repeat(d.vibes.romance ?? 0) || "–", best: (d) => d.vibes.romance ?? 0 },
+    { label: tr("Beach", "Plage"), get: (d) => "●".repeat(d.vibes.beach ?? 0) || "–", best: (d) => d.vibes.beach ?? 0 },
+    { label: tr("Adventure", "Aventure"), get: (d) => "●".repeat(d.vibes.adventure ?? 0) || "–", best: (d) => d.vibes.adventure ?? 0 },
+    { label: tr("Food", "Gastronomie"), get: (d) => "●".repeat(d.vibes.food ?? 0) || "–", best: (d) => d.vibes.food ?? 0 },
+    { label: tr("Ideal length", "Durée idéale"), get: (d) => tr(`${d.idealNights[0]}–${d.idealNights[1]} nights`, `${d.idealNights[0]}–${d.idealNights[1]} nuits`) },
+    { label: tr("Our notes", "Nos notes"), get: (d) => <span className="text-[12.5px] text-ink-2">{s.notes[d.id] || "–"}</span> },
+  ];
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap gap-2">
+        {ordered.map((id) => (
+          <button key={id} className="chip" aria-pressed={picked.includes(id)} onClick={() => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 4 ? p : [...p, id]))}>
+            {dname(BY_ID[id], lang)}
+          </button>
+        ))}
+        <span className="self-center text-[12.5px] text-ink-3">{tr("Up to 4", "Jusqu'à 4")}</span>
+      </div>
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-[14px]">
+          <thead>
+            <tr>
+              <th className="w-[170px]" />
+              {ds.map((d) => (
+                <th key={d.id} className="p-3 text-left align-bottom">
+                  <CompareHead d={d} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const scores = r.best ? ds.map(r.best) : [];
+              const top = scores.length ? Math.max(...scores) : null;
+              return (
+                <tr key={r.label} className="border-t border-line">
+                  <th className="p-3 text-left text-[13px] font-medium text-ink-3">{r.label}</th>
+                  {ds.map((d, i) => (
+                    <td key={d.id} className={cx("num p-3", top != null && scores[i] === top && scores.filter((x) => x === top).length < ds.length && "font-semibold text-sage-800")}>
+                      {r.get(d)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+function CompareHead({ d }: { d: Destination }) {
+  const { data } = usePhoto(d);
+  const { lang } = useT();
+  return (
+    <Link href={`/destinations/${d.id}`} className="block">
+      <Photo src={data?.src} alt="" className="mb-2 aspect-[3/2] w-full rounded-[10px]" />
+      <span className="display text-[17px] leading-tight">{dname(d, lang)}</span>
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+function Decide() {
+  const { s, me, update, toast } = useStore();
+  const { tr, lang } = useT();
+  const [confirm, setConfirm] = useState(false);
+  const [route, setRoute] = useState<string[]>([]);
+  const [fire, setFire] = useState(0);
+  const everyone = s.travellers.every((t) => (s.rankings[t.id] ?? []).length > 0);
+
+  const board = useMemo(() => {
+    const n = s.shortlist.length;
+    return s.shortlist
+      .map((id) => {
+        const positions = s.travellers.map((t) => {
+          const r = s.rankings[t.id] ?? [];
+          const i = r.indexOf(id);
+          return i === -1 ? n : i + 1;
+        });
+        const points = positions.reduce((a, p) => a + (n - p + 1), 0);
+        const vetoedBy = s.travellers.filter((t) => (s.vetoes[t.id] ?? []).includes(id));
+        const spread = Math.max(...positions) - Math.min(...positions);
+        return { id, positions, points, vetoedBy, spread };
+      })
+      .sort((a, b) => (a.vetoedBy.length ? 1 : 0) - (b.vetoedBy.length ? 1 : 0) || b.points - a.points);
+  }, [s.shortlist, s.rankings, s.vetoes, s.travellers]);
+
+  if (s.choice.lockedAt) {
+    return (
+      <div className="bg-grain-sage rounded-[var(--radius-xl)] p-8 text-center text-white md:p-14">
+        <p className="eyebrow mb-3 text-white/70">{tr("Decided", "C'est décidé")} · {fmtDate(s.choice.lockedAt, lang)}</p>
+        <h2 className="display text-[40px] leading-tight md:text-[56px]">{s.choice.destIds.map((id) => (BY_ID[id] ? dname(BY_ID[id], lang) : "")).join(" + ")}</h2>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/plan" className="btn btn-lg bg-ivory text-ink hover:bg-white">{tr("Plan every detail", "Tout organiser")} <Icon name="arrowRight" /></Link>
+          <button className="btn btn-lg text-white/80 hover:bg-white/10" onClick={() => update((p) => ({ ...p, choice: { destIds: [], lockedAt: null, lockedBy: null } }), { en: "reopened the decision", fr: "a rouvert la décision" })}>
+            {tr("Reopen the decision", "Rouvrir la décision")}
+          </button>
+        </div>
       </div>
     );
   }
-
-  const cmp = compare.map((id) => byId(id)!).filter(Boolean);
-
+  if (!everyone)
+    return (
+      <Empty
+        icon="lock"
+        title={tr("Unlocks when you've both ranked", "Se débloque quand vous avez tous les deux classé")}
+        body={tr("Rankings stay private so nobody just agrees with the bride. Rank the shortlist, then come back.", "Les classements restent secrets pour que personne ne se contente d'être d'accord avec la mariée. Classez la sélection, puis revenez.")}
+        action={<Link href="/shortlist?tab=rank" className="btn btn-primary">{tr("Rank the shortlist", "Classer la sélection")}</Link>}
+      />
+    );
+  const top = board[0];
   return (
-    <div className="space-y-6">
-      <Confetti fire={fire} />
-      <Title kicker="Shortlist, votes and the big decision" sub="Each of you votes. Sarah's vote counts one and a half, and she holds the royal veto. Cédric holds... his opinions.">
-        Our shortlist
-      </Title>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: "list", label: `Places (${dests.length})` }, { value: "board", label: "Dream board" }, { value: "spots", label: `Saved spots (${spots.length})` }]} />
-        {compare.length >= 2 && <button className="btn btn-accent" onClick={() => setOpen(true)}>Compare {compare.length}</button>}
-        {compare.length > 0 && compare.length < 2 && <span className="text-sm text-muted">Pick one more to compare</span>}
-      </div>
-
-      {view === "list" && (
-        <div className="space-y-3">
-          {ranked.map((d, i) => {
-            const v = state.votes[d.id] ?? {};
-            const vetoed = !!state.vetoes[d.id];
+    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div>
+        <SectionHead title={tr("Where you agree", "Là où vous êtes d'accord")} sub={tr("Combined from both private rankings. Vetoes drop to the bottom.", "Combiné à partir des deux classements secrets. Les vetos descendent en bas.")} />
+        <ol className="space-y-2.5">
+          {board.map((b, i) => {
+            const d = BY_ID[b.id];
+            const pick = route.includes(b.id);
             return (
-              <div key={d.id} className={`card grid gap-4 overflow-hidden md:grid-cols-[200px_1fr] ${vetoed ? "opacity-60" : ""}`}>
-                <Photo title={d.wiki} alt={d.name} className="h-40 md:h-full" />
-                <div className="space-y-3 p-4 md:pl-0">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      {i === 0 && !vetoed && score(d.id) > 0 && <span className="badge mb-1 bg-terra-100 text-terra-700">Front-runner</span>}
-                      <h3 className="text-xl font-medium"><Link href={`/destinations/${d.id}`} className="hover:underline">{d.name}</Link></h3>
-                      <p className="text-sm text-muted">
-                        {eur(estimateTotal(d, nights, level))} for {nights} nights · {hoursLabel(d.flightHours)} · {monthRating(d, month) === "great" ? `ideal in ${MONTHS_LONG[month - 1]}` : `${monthRating(d, month)} in ${MONTHS_LONG[month - 1]}`}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-sm">
-                        <input type="checkbox" checked={compare.includes(d.id)} disabled={!compare.includes(d.id) && compare.length >= 4}
-                          onChange={(e) => setCompare((c) => (e.target.checked ? [...c, d.id] : c.filter((x) => x !== d.id)))} /> Compare
-                      </label>
-                      <Heart size="sm" id={`dest:${d.id}`} item={{ label: d.name, kind: "destination", href: `/destinations/${d.id}` }} />
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-4">
-                    {(["sarah", "cedric"] as Who[]).map((w) => (
-                      <div key={w} className="flex items-center gap-2">
-                        <Avatar who={w} small />
-                        {state.active === w ? (
-                          <div className="flex gap-1">
-                            {(["yes", "maybe", "no"] as Vote[]).map((x) => (
-                              <button key={x} className="chip !px-2.5 !py-1 text-xs" aria-pressed={v[w] === x} onClick={() => vote(d.id, x)}>{VOTE_LABEL[x]}</button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted">{v[w] ? VOTE_LABEL[v[w]!] : "hasn't voted"}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {state.active === "sarah" && (
-                      <button className="btn btn-ghost !py-1.5 text-sm" onClick={() => { set((s) => ({ ...s, vetoes: { ...s.vetoes, [d.id]: !vetoed } })); if (!vetoed) toast("ROAR. Royal veto applied."); }}>
-                        {vetoed ? "Lift the veto" : "Royal veto"}
-                      </button>
-                    )}
-                    {state.active === "cedric" && (
-                      <button className="btn btn-ghost !py-1.5 text-sm" onClick={() => { vote(d.id, v.sarah ?? "yes"); toast(v.sarah && v.sarah !== "yes" ? "Wise. Very wise." : "Yes, my love. Noted."); }}>
-                        Agree with Sarah
-                      </button>
-                    )}
-                    {!vetoed && <button className="btn btn-accent !py-1.5 text-sm" onClick={() => choose(d)}>{state.finalChoice === d.id ? "Our choice ✓" : "We choose this!"}</button>}
-                  </div>
+              <li key={b.id} className={cx("card flex items-center gap-4 p-4", i === 0 && !b.vetoedBy.length && "ring-2 ring-sage-400", b.vetoedBy.length > 0 && "opacity-60")}>
+                <span className="display num w-8 text-center text-[24px]">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{flag(d.countryCode)} {dname(d, lang)}</p>
+                  <p className="mt-0.5 text-[12.5px] text-ink-3">
+                    {s.travellers.map((t, k) => `${t.name}: #${b.positions[k]}`).join(" · ")}
+                    {b.vetoedBy.length > 0 && <span className="ml-2 font-semibold text-brick">{tr("Veto from", "Veto de")} {b.vetoedBy.map((t) => t.name).join(", ")}</span>}
+                  </p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {view === "board" && (
-        <div className="columns-2 gap-3 md:columns-3">
-          {dests.map((d, i) => (
-            <Link key={d.id} href={`/destinations/${d.id}`} className="group relative mb-3 block overflow-hidden rounded-3xl break-inside-avoid">
-              <Photo title={d.wiki} alt={d.name} className={i % 3 === 0 ? "h-72" : i % 3 === 1 ? "h-52" : "h-60"} />
-              <div className="fade-bottom absolute inset-x-0 bottom-0 h-1/2 opacity-80" />
-              <span className="script absolute bottom-3 left-4 text-3xl text-white drop-shadow">{d.name.split(" ")[0]}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {view === "spots" && (
-        spots.length === 0 ? <Empty title="No spots yet" body="Open a guide's See & do, Eat & drink or Stay tab and heart the places you like." /> : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {spots.map(([k, s]) => (
-              <li key={k} className="card flex items-start justify-between gap-2 p-4">
-                <Link href={s.href}>
-                  <span className="badge bg-sage-100 text-sage-800">{s.kind}</span>
-                  <p className="mt-1 font-medium">{s.label}</p>
-                  {s.note && <p className="text-sm text-muted">{s.note}</p>}
-                </Link>
-                <Heart size="sm" id={k} item={s} />
-              </li>
-            ))}
-          </ul>
-        )
-      )}
-
-      <section className="card p-6">
-        <h2 className="script mb-3 text-3xl text-terra-500">Before you fly</h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {CHECKS.map((c) => {
-            const on = !!state.checklist[c.id];
-            return (
-              <li key={c.id}>
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 hover:bg-sage-50">
-                  <input type="checkbox" className="sr-only" checked={on} onChange={() => { set((s) => ({ ...s, checklist: { ...s.checklist, [c.id]: !on } })); if (!on && c.id === "booked-flights") { setFire((f) => f + 1); toast("Flights booked! It's really happening."); } }} />
-                  <span className={`grid h-6 w-6 place-items-center rounded-full border-2 transition ${on ? "border-sage-600 bg-sage-600" : "border-sage-300"}`}>
-                    {on && <svg viewBox="0 0 24 24" className="h-4 w-4 animate-pop text-white" fill="none" stroke="currentColor" strokeWidth="3"><path d="M5 12l5 5 9-10" /></svg>}
-                  </span>
-                  <span className={on ? "text-muted line-through" : ""}>{c.t}</span>
-                </label>
+                {b.spread === 0 && !b.vetoedBy.length && <span className="badge badge-sage">{tr("Same rank", "Même rang")}</span>}
+                <button className={cx("chip", pick && "!bg-clay-500 !text-white")} aria-pressed={pick} onClick={() => setRoute((r) => (pick ? r.filter((x) => x !== b.id) : r.length >= 3 ? r : [...r, b.id]))}>
+                  {pick ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />} {tr("Pick", "Choisir")}
+                </button>
               </li>
             );
           })}
-        </ul>
-      </section>
-
-      <Modal open={open} onClose={() => setOpen(false)} title="Side by side" wide>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead>
-              <tr><th />{cmp.map((d) => <th key={d.id} className="p-2 text-left text-base font-medium">{d.name}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-sage-100">
-              {[
-                { k: `Total, ${nights} nights`, f: (d: Destination) => eur(estimateTotal(d, nights, level)) },
-                { k: "Flight", f: (d: Destination) => `${hoursLabel(d.flightHours)} ${d.direct ? "direct" : "1 stop"}` },
-                { k: "Jet lag", f: (d: Destination) => timeDiffLabel(d.timeDiff) },
-                { k: `In ${MONTHS_LONG[month - 1]}`, f: (d: Destination) => monthRating(d, month) },
-                { k: "Best months", f: (d: Destination) => [...d.bestMonths].sort((a, b) => a - b).map((m) => MONTHS[m - 1]).join(", ") },
-                { k: "Beach", f: (d: Destination) => "●".repeat(d.vibes.beach ?? 0) || "–" },
-                { k: "Culture", f: (d: Destination) => "●".repeat(d.vibes.culture ?? 0) || "–" },
-                { k: "Food", f: (d: Destination) => "●".repeat(d.vibes.food ?? 0) || "–" },
-                { k: "Adventure", f: (d: Destination) => "●".repeat(d.vibes.adventure ?? 0) || "–" },
-                { k: "Romance", f: (d: Destination) => "●".repeat(d.vibes.romance ?? 0) || "–" },
-                { k: "Watch out", f: (d: Destination) => d.watchOut[0] ?? "–" },
-              ].map((r) => (
-                <tr key={r.k}><td className="p-2 text-muted">{r.k}</td>{cmp.map((d) => <td key={d.id} className="tabular p-2 text-sage-800">{r.f(d)}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
+        </ol>
+      </div>
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <div className="card p-5">
+          <p className="eyebrow mb-2">{tr("Your top match", "Votre meilleur accord")}</p>
+          <p className="display text-[26px] leading-tight">{dname(BY_ID[top.id], lang)}</p>
+          <p className="mt-3 text-[13.5px] text-ink-3">
+            {tr("Pick one place, or two or three for a route (in order). Then lock it in to start planning.", "Choisissez une destination, ou deux ou trois pour un itinéraire (dans l'ordre). Puis validez pour commencer à organiser.")}
+          </p>
+          <button className="btn btn-accent btn-lg mt-4 w-full" onClick={() => { if (!route.length) setRoute([top.id]); setConfirm(true); }}>
+            <Icon name="lock" /> {route.length ? tr(`Lock in ${route.map((id) => dname(BY_ID[id], lang)).join(" + ")}`, `Valider ${route.map((id) => dname(BY_ID[id], lang)).join(" + ")}`) : tr(`Lock in ${dname(BY_ID[top.id], lang)}`, `Valider ${dname(BY_ID[top.id], lang)}`)}
+          </button>
         </div>
-      </Modal>
+      </aside>
+      <Confetti fire={fire} />
+      <Confirm
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title={tr("Lock in the honeymoon?", "On valide la lune de miel ?")}
+        body={tr("The trip board will be set up for this choice. You can reopen the decision later if you change your minds.", "Le tableau du voyage sera préparé pour ce choix. Vous pourrez rouvrir la décision si vous changez d'avis.")}
+        confirmLabel={tr("Yes, this is it", "Oui, c'est ça")}
+        cancelLabel={tr("Not yet", "Pas encore")}
+        onConfirm={() => {
+          const ids = route.length ? route : [top.id];
+          update((p) => ({ ...p, choice: { destIds: ids, lockedAt: new Date().toISOString(), lockedBy: me?.id ?? null } }), { en: `locked in ${ids.map((id) => dname(BY_ID[id], lang)).join(" + ")}`, fr: `a validé ${ids.map((id) => dname(BY_ID[id], lang)).join(" + ")}` });
+          setFire(Date.now());
+          toast({ text: tr("It's official. Time to plan!", "C'est officiel. Place à l'organisation !"), tone: "success" });
+        }}
+      />
     </div>
   );
 }

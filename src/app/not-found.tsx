@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="card mx-auto max-w-lg p-10 text-center">
-      <h1 className="script text-5xl text-terra-500">Lost on honeymoon?</h1>
-      <p className="mt-3 text-muted">This page wandered off. Happens to the best of us.</p>
-      <Link href="/" className="btn btn-primary mt-6">Back home</Link>
+    <div className="mx-auto max-w-lg py-20 text-center">
+      <p className="eyebrow mb-3">404</p>
+      <h1 className="display text-[36px]">Lost on honeymoon? · Perdus en lune de miel ?</h1>
+      <Link href="/" className="btn btn-primary mt-8">Home · Accueil</Link>
     </div>
   );
 }

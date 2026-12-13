@@ -3,6 +3,22 @@
 import { useEffect, useState } from "react";
 
 const cache = new Map<string, unknown>();
+const inflight = new Map<string, Promise<unknown>>();
+
+function load(url: string) {
+  let p = inflight.get(url);
+  if (!p) {
+    p = fetch(url).then(async (r) => {
+      if (!r.ok) throw new Error((await r.text()) || r.statusText);
+      const j = await r.json();
+      cache.set(url, j);
+      return j;
+    });
+    p.finally(() => inflight.delete(url)).catch(() => {});
+    inflight.set(url, p);
+  }
+  return p;
+}
 
 export function useFetch<T>(url: string | null) {
   const [data, setData] = useState<T | null>(url ? ((cache.get(url) as T) ?? null) : null);
@@ -19,14 +35,9 @@ export function useFetch<T>(url: string | null) {
     let alive = true;
     setLoading(true);
     setError(null);
-    fetch(url)
-      .then(async (r) => {
-        if (!r.ok) throw new Error((await r.text()) || r.statusText);
-        return r.json();
-      })
+    load(url)
       .then((j) => {
-        cache.set(url, j);
-        if (alive) setData(j);
+        if (alive) setData(j as T);
       })
       .catch((e) => alive && setError(String(e.message ?? e)))
       .finally(() => alive && setLoading(false));

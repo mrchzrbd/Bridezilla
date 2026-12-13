@@ -2,227 +2,366 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { useStore, type Who } from "@/lib/store";
-import { eur, MONTHS_LONG } from "@/lib/logic";
-import { Avatar, Segmented, Sheet, Toasts } from "./ui";
-import { Sprig } from "./Botanical";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
+import { Icon, type IconName } from "./Icon";
+import { Avatar, Modal, Popover, MenuItem, Sheet, Toasts, cx, Segmented } from "./ui";
+import { Welcome } from "./Welcome";
+import { SearchPalette } from "./SearchPalette";
+import { REGIONS, VIBES, VIBE_FR, VIBE_LABELS, REGION_FR } from "@/data/types";
+import { MONTHS_LONG } from "@/lib/i18n";
+import { currentStage, STAGE_LABEL } from "@/lib/model";
 
-const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/explore", label: "Explore" },
-  { href: "/seasons", label: "When" },
-  { href: "/budget", label: "Budget" },
-  { href: "/visas", label: "Visas" },
-  { href: "/quiz", label: "Quiz" },
-  { href: "/shortlist", label: "Shortlist" },
+const NAV: { href: string; icon: IconName; en: string; fr: string }[] = [
+  { href: "/", icon: "home", en: "Home", fr: "Accueil" },
+  { href: "/discover", icon: "compass", en: "Discover", fr: "Découvrir" },
+  { href: "/shortlist", icon: "heart", en: "Shortlist", fr: "Favoris" },
+  { href: "/plan", icon: "board", en: "Plan", fr: "Organiser" },
+  { href: "/guides", icon: "book", en: "Guides", fr: "Guides" },
 ];
 
-const MOBILE = [
-  { href: "/", label: "Home", d: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
-  { href: "/explore", label: "Explore", d: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM21 21l-4.5-4.5" },
-  { href: "/seasons", label: "When", d: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
-  { href: "/shortlist", label: "Shortlist", d: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" },
-  { href: "/profile", label: "Us", d: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c.6-.3 1.3-.5 2-.5 3 0 6 2 6 5" },
-];
-
-function pageKey(path: string) {
-  return path.split("/")[1] || "home";
+function active(path: string, href: string) {
+  return href === "/" ? path === "/" : path.startsWith(href) || (href === "/discover" && path.startsWith("/destinations"));
 }
 
-export function ProfileSwitch() {
-  const { state, set, toast } = useStore();
-  const [roar, setRoar] = useState(0);
-  const flip = (w: Who) => {
-    if (w === state.active) return;
-    set((s) => ({ ...s, active: w }));
-    if (w === "sarah") {
-      setRoar((r) => r + 1);
-      toast("ROAR. Bridezilla is in charge.");
-    } else toast("Cédric has the controls. Supervised, probably.");
-  };
-  return (
-    <div className="flex items-center gap-1 rounded-full border border-sage-200 bg-white p-1" role="radiogroup" aria-label="Who is planning">
-      {(["sarah", "cedric"] as Who[]).map((w) => (
-        <button
-          key={w}
-          role="radio"
-          aria-checked={state.active === w}
-          onClick={() => flip(w)}
-          className={`flex items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-sm transition ${
-            state.active === w ? (w === "sarah" ? "bg-terra-50 text-terra-700" : "bg-sage-50 text-sage-800") : "text-muted hover:bg-sage-50"
-          }`}
-        >
-          <span key={w === "sarah" ? roar : 0} className={w === "sarah" && roar ? "animate-roar" : ""}>
-            <Avatar who={w} small />
-          </span>
-          <span className="hidden sm:inline">{state.profiles[w].name}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function TripEditor() {
-  const { state, set } = useStore();
-  const t = state.trip;
-  const update = (patch: Partial<typeof t>) => set((s) => ({ ...s, trip: { ...s.trip, ...patch } }));
-  return (
-    <div className="space-y-5">
-      <label className="block">
-        <span className="label">Total budget for the trip</span>
-        <div className="mt-2 flex items-center gap-3">
-          <input
-            type="range" min={1500} max={30000} step={500}
-            value={t.budget ?? 6000}
-            onChange={(e) => update({ budget: Number(e.target.value) })}
-            className="w-full"
-          />
-          <span className="tabular w-24 text-right font-medium">{t.budget ? eur(t.budget) : "Not set"}</span>
-        </div>
-        {t.budget != null && <button className="mt-1 text-xs text-muted underline" onClick={() => update({ budget: null })}>Clear budget</button>}
-      </label>
-      <label className="block">
-        <span className="label">Departure date</span>
-        <input type="date" className="field mt-2" value={t.startDate ?? ""} min="2026-12-01"
-          onChange={(e) => update({ startDate: e.target.value || null })} />
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button className="chip" onClick={() => update({ startDate: "2027-07-19" })}>Right after the wedding</button>
-          <button className="chip" onClick={() => update({ startDate: "2027-09-13" })}>September, after the rush</button>
-          {t.startDate && <button className="chip" onClick={() => update({ startDate: null })}>Clear</button>}
-        </div>
-      </label>
-      <label className="block">
-        <span className="label">Nights away</span>
-        <div className="mt-2 flex items-center gap-3">
-          <input type="range" min={3} max={28} value={t.nights ?? 10} onChange={(e) => update({ nights: Number(e.target.value) })} className="w-full" />
-          <span className="tabular w-24 text-right font-medium">{t.nights ? `${t.nights} nights` : "Not set"}</span>
-        </div>
-      </label>
-      <div>
-        <span className="label">Comfort level</span>
-        <div className="mt-2">
-          <Segmented
-            label="Comfort level"
-            value={t.level}
-            onChange={(v) => update({ level: v })}
-            options={[{ value: "budget", label: "Savvy" }, { value: "mid", label: "Comfy" }, { value: "luxury", label: "Treat ourselves" }]}
-          />
-        </div>
-      </div>
-      <p className="text-sm text-muted">Passports live on each profile. <Link href="/profile" className="text-sage-700 underline">Edit profiles</Link></p>
-    </div>
-  );
-}
-
-function TripBar() {
+export function Shell({ children }: { children: ReactNode }) {
+  const { ready, s, local } = useStore();
   const path = usePathname();
-  const key = pageKey(path);
-  const { state, set } = useStore();
-  const [open, setOpen] = useState(false);
-  const t = state.trip;
-  const off = !!state.chipsOff[key];
-  const passports = Array.from(new Set([...state.profiles.sarah.passports, ...state.profiles.cedric.passports]));
-  const chips = [
-    t.budget != null && eur(t.budget),
-    t.startDate && `${Number(t.startDate.slice(8))} ${MONTHS_LONG[Number(t.startDate.slice(5, 7)) - 1]} ${t.startDate.slice(0, 4)}`,
-    t.nights && `${t.nights} nights`,
-    passports.length > 0 && `${passports.join(", ")} passport${passports.length > 1 ? "s" : ""}`,
-  ].filter(Boolean) as string[];
-  if (key === "profile") return null;
-  return (
-    <div className="border-b border-sage-100 bg-white/60 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 text-sm">
-        <span className="label mr-1">Our trip</span>
-        {chips.length === 0 ? (
-          <button className="chip" onClick={() => setOpen(true)}>+ Add budget, dates, nights</button>
-        ) : (
-          chips.map((c) => (
-            <button key={c} onClick={() => setOpen(true)} className={`chip ${off ? "opacity-50 line-through" : ""}`}>{c}</button>
-          ))
-        )}
-        {chips.length > 0 && (
-          <label className="ml-auto flex items-center gap-2 text-muted">
-            <span className="whitespace-nowrap">Use on this page</span>
-            <button
-              role="switch"
-              aria-checked={!off}
-              onClick={() => set((s) => ({ ...s, chipsOff: { ...s.chipsOff, [key]: !off } }))}
-              className={`relative h-6 w-11 rounded-full transition ${off ? "bg-sage-200" : "bg-sage-600"}`}
-            >
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${off ? "left-0.5" : "left-[22px]"}`} />
-            </button>
-          </label>
-        )}
-      </div>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Our trip">
-        <TripEditor />
-      </Sheet>
-    </div>
-  );
-}
+  const [search, setSearch] = useState(false);
 
-export function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
-  const { state } = useStore();
-  return (
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearch((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  if (!ready) return <div className="min-h-dvh bg-ivory" />;
+  if (!s.giftOpenedAt || !local.me || !s.reviewedAt) return (
     <>
-      <header className="sticky top-0 z-40 border-b border-sage-100 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-          <Link href="/" className="group flex items-center gap-2">
-            <Sprig className="hidden w-12 text-sage-500 transition group-hover:rotate-[-6deg] sm:block" />
-            <span className="leading-none">
-              <span className="script block text-2xl text-terra-500">Sarah & Cédric</span>
-              <span className="label block text-[0.6rem]">Honeymoon HQ</span>
-            </span>
-          </Link>
-          <nav aria-label="Main" className="ml-4 hidden items-center gap-1 lg:flex">
-            {NAV.map((n) => {
-              const on = n.href === "/" ? path === "/" : path.startsWith(n.href);
-              return (
-                <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition ${on ? "bg-sage-100 text-sage-800" : "text-muted hover:text-sage-800"}`}>
-                  {n.label}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/profile" className="hidden text-sm text-muted hover:text-sage-800 md:block">
-              {state.profiles[state.active].title}
-            </Link>
-            <ProfileSwitch />
-          </div>
-        </div>
-        <TripBar />
-      </header>
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:pb-16">{children}</main>
-      <footer className="mx-auto hidden max-w-6xl px-4 pb-10 text-xs text-muted md:block">
-        <div className="flex items-center gap-3 border-t border-sage-100 pt-6">
-          <Sprig className="w-16 text-sage-400" />
-          <p>
-            Made with love by Marc. Live data from Open-Meteo, Wikivoyage, Wikipedia, OpenStreetMap, the European Central Bank and the Passport Index dataset.
-            Prices are estimates; always check before booking.
-          </p>
-        </div>
-      </footer>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-sage-100 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-5">
-          {MOBILE.map((n) => {
-            const on = n.href === "/" ? path === "/" : path.startsWith(n.href);
-            return (
-              <li key={n.href}>
-                <Link href={n.href} aria-current={on ? "page" : undefined}
-                  className={`flex flex-col items-center gap-0.5 py-2 text-[0.7rem] ${on ? "text-terra-600" : "text-muted"}`}>
-                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={n.d} /></svg>
-                  {n.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <Welcome />
       <Toasts />
     </>
+  );
+
+  return (
+    <div className="min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory">
+        Skip to content
+      </a>
+      <TopBar path={path} onSearch={() => setSearch(true)} />
+      <main id="main" className="mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20">
+        {children}
+      </main>
+      <BottomTabs path={path} />
+      <SearchPalette open={search} onClose={() => setSearch(false)} />
+      <Toasts />
+    </div>
+  );
+}
+
+function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
+  const { tr } = useT();
+  const [scrolled, setScrolled] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 8);
+    h();
+    window.addEventListener("scroll", h, { passive: true });
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+  return (
+    <header className={cx("sticky top-0 z-30 transition-[background-color,box-shadow] duration-300", scrolled ? "bg-ivory/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl" : "bg-transparent")}>
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-4 md:px-8">
+        <button className="icon-btn -ml-2 md:hidden" onClick={() => setMenu(true)} aria-label={tr("Menu", "Menu")}>
+          <Icon name="menu" />
+        </button>
+        <Link href="/" className="mr-4 flex items-center gap-2" aria-label="Honeymoon HQ">
+          <Logo />
+          <span className="display text-[19px] tracking-tight">
+            Honeymoon <span className="italic text-clay-500">HQ</span>
+          </span>
+        </Link>
+        <nav className="hidden items-center gap-0.5 md:flex" aria-label={tr("Main", "Principal")}>
+          {NAV.map((n) =>
+            n.href === "/discover" ? (
+              <DiscoverMega key={n.href} on={active(path, n.href)} />
+            ) : (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active(path, n.href) ? "page" : undefined}
+                className={cx(
+                  "relative rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors",
+                  active(path, n.href) ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {tr(n.en, n.fr)}
+                {n.href === "/shortlist" && <ShortlistCount />}
+              </Link>
+            ),
+          )}
+        </nav>
+        <div className="flex-1" />
+        <button
+          onClick={onSearch}
+          className="hidden h-10 items-center gap-2 rounded-full bg-white pr-2 pl-3.5 text-[13.5px] text-ink-3 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] lg:flex"
+        >
+          <Icon name="search" size={16} />
+          <span className="pr-6">{tr("Search everything", "Tout rechercher")}</span>
+          <kbd className="rounded-md bg-linen px-1.5 py-0.5 font-sans text-[11px] font-semibold text-ink-3">Ctrl K</kbd>
+        </button>
+        <button className="icon-btn lg:hidden" onClick={onSearch} aria-label={tr("Search", "Rechercher")}>
+          <Icon name="search" />
+        </button>
+        <AccountMenu />
+      </div>
+      <MobileMenu open={menu} onClose={() => setMenu(false)} path={path} />
+    </header>
+  );
+}
+
+function ShortlistCount() {
+  const { s } = useStore();
+  if (!s.shortlist.length) return null;
+  return <span className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[10.5px] font-bold text-white">{s.shortlist.length}</span>;
+}
+
+/** Mega menu: every way into the catalogue, one hover away. */
+function DiscoverMega({ on }: { on: boolean }) {
+  const { tr, lang } = useT();
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const show = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(true), 120);
+  };
+  const hide = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(false), 160);
+  };
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  return (
+    <div className="relative" onPointerEnter={show} onPointerLeave={hide}>
+      <Link
+        href="/discover"
+        aria-current={on ? "page" : undefined}
+        aria-expanded={open}
+        onFocus={show}
+        className={cx("flex items-center gap-1 rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors", on ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:text-ink")}
+      >
+        {tr("Discover", "Découvrir")}
+        <Icon name="chevronDown" size={14} className={cx("transition-transform duration-200", open && "rotate-180")} />
+      </Link>
+      {open && (
+        <div className="absolute top-full left-0 pt-2" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}>
+          <div className="grid w-[760px] grid-cols-[1fr_1fr_1fr_200px] gap-6 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-3)]" style={{ animation: "modal-in 220ms var(--ease-out) both", transformOrigin: "top left" }}>
+            <MegaCol title={tr("By mood", "Par envie")}>
+              {VIBES.map((v) => (
+                <MegaLink key={v} href={`/discover?vibe=${v}`}>{lang === "fr" ? VIBE_FR[v] : VIBE_LABELS[v]}</MegaLink>
+              ))}
+            </MegaCol>
+            <MegaCol title={tr("By region", "Par région")}>
+              {REGIONS.map((r) => (
+                <MegaLink key={r} href={`/discover?region=${encodeURIComponent(r)}`}>{lang === "fr" ? REGION_FR[r] : r}</MegaLink>
+              ))}
+            </MegaCol>
+            <MegaCol title={tr("By month", "Par mois")}>
+              <div className="grid grid-cols-2 gap-x-3">
+                {MONTHS_LONG[lang].map((m, i) => (
+                  <MegaLink key={m} href={`/discover?month=${i + 1}`}><span className="capitalize">{m}</span></MegaLink>
+                ))}
+              </div>
+            </MegaCol>
+            <div className="flex flex-col gap-2">
+              <p className="eyebrow mb-1">{tr("Shortcuts", "Raccourcis")}</p>
+              <Link href="/discover?view=map" className="rounded-[var(--radius-md)] bg-contour p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
+                <Icon name="map" className="mb-1.5 text-sage-700" />
+                {tr("Explore the map", "Explorer la carte")}
+              </Link>
+              <Link href="/discover?easy=1" className="rounded-[var(--radius-md)] bg-clay-50 p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
+                <Icon name="plane" className="mb-1.5 text-clay-600" />
+                {tr("Easy from France", "Facile depuis la France")}
+              </Link>
+              <Link href="/discover?compare=seasons" className="rounded-[var(--radius-md)] bg-sage-50 p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
+                <Icon name="sun" className="mb-1.5 text-sage-700" />
+                {tr("Where's good in July?", "Où partir en juillet ?")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+function MegaCol({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="eyebrow mb-2">{title}</p>
+      <div className="flex flex-col">{children}</div>
+    </div>
+  );
+}
+function MegaLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="-mx-2 rounded-lg px-2 py-1 text-[13.5px] text-ink-2 transition-colors hover:bg-linen hover:text-ink">
+      {children}
+    </Link>
+  );
+}
+
+function AccountMenu() {
+  const { s, me, partner, setLocal, sync, lang, setLang } = useStore();
+  const { tr, L } = useT();
+  const [who, setWho] = useState(false);
+  if (!me) return null;
+  const syncLabel: Record<string, string> = {
+    local: tr("Saved on this device", "Enregistré sur cet appareil"),
+    loading: tr("Connecting…", "Connexion…"),
+    synced: tr("Synced for both of you", "Synchronisé pour vous deux"),
+    saving: tr("Saving…", "Enregistrement…"),
+    offline: tr("Offline: will sync later", "Hors ligne : synchro plus tard"),
+    error: tr("Sync issue: retrying", "Souci de synchro : nouvel essai"),
+  };
+  return (
+    <>
+      <Popover
+        align="end"
+        width={280}
+        label={tr("Account", "Compte")}
+        trigger={({ toggle, open, id }) => (
+          <button onClick={toggle} aria-expanded={open} aria-controls={id} className="relative ml-1 rounded-full p-0.5 transition-transform active:scale-95" aria-label={tr("Account menu", "Menu du compte")}>
+            <Avatar name={me.name} tone={me.id === s.travellers[0]?.id ? "clay" : "sage"} size={34} />
+            <span
+              className={cx(
+                "absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full ring-2 ring-ivory",
+                sync === "synced" ? "bg-sage-500" : sync === "saving" || sync === "loading" ? "bg-ochre" : sync === "local" ? "bg-ink-3" : "bg-brick",
+              )}
+            />
+          </button>
+        )}
+      >
+        {(close) => (
+          <div>
+            <div className="flex items-center gap-3 px-2.5 pt-2 pb-3">
+              <Avatar name={me.name} tone={me.id === s.travellers[0]?.id ? "clay" : "sage"} size={40} />
+              <div className="min-w-0">
+                <p className="truncate text-[14.5px] font-semibold">{me.name}</p>
+                <p className="truncate text-[12.5px] text-ink-3">{L(me.nickname)}</p>
+              </div>
+            </div>
+            <div className="mx-2.5 mb-2">
+              <Segmented
+                size="sm"
+                full
+                label={tr("Language", "Langue")}
+                value={lang}
+                onChange={(l) => setLang(l)}
+                options={[
+                  { value: "fr", label: "Français" },
+                  { value: "en", label: "English" },
+                ]}
+              />
+            </div>
+            <div className="border-t border-line pt-1.5">
+              <MenuItem icon="settings" href="/account" onClick={close}>{tr("Account center", "Centre du compte")}</MenuItem>
+              <MenuItem icon="users" href="/account#travellers" onClick={close}>{tr("Traveller profiles", "Profils voyageurs")}</MenuItem>
+              {partner && (
+                <MenuItem icon="undo" onClick={() => { close(); setWho(true); }}>
+                  {tr(`Switch to ${partner.name}`, `Passer à ${partner.name}`)}
+                </MenuItem>
+              )}
+            </div>
+            <p className="flex items-center gap-2 border-t border-line px-2.5 pt-2.5 pb-1.5 text-[12px] text-ink-3">
+              <span className={cx("h-1.5 w-1.5 rounded-full", sync === "synced" ? "bg-sage-500" : sync === "local" ? "bg-ink-3" : "bg-ochre")} />
+              {syncLabel[sync]}
+            </p>
+          </div>
+        )}
+      </Popover>
+      <Modal open={who} onClose={() => setWho(false)} title={tr("Who's planning now?", "Qui organise maintenant ?")} size="sm">
+        <div className="grid grid-cols-2 gap-3">
+          {s.travellers.map((t, i) => (
+            <button
+              key={t.id}
+              onClick={() => {
+                setLocal({ me: t.id });
+                setWho(false);
+              }}
+              className={cx("card card-hover flex flex-col items-center gap-2 p-5 press", me.id === t.id && "ring-2 ring-sage-600")}
+            >
+              <Avatar name={t.name} tone={i === 0 ? "clay" : "sage"} size={52} />
+              <span className="font-semibold">{t.name}</span>
+            </button>
+          ))}
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/** Hamburger drawer on phones: everything that doesn't fit in the tab bar. */
+function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => void; path: string }) {
+  const { tr, L } = useT();
+  const { s } = useStore();
+  const stage = STAGE_LABEL[currentStage(s)];
+  const links: { href: string; icon: IconName; label: string }[] = [
+    ...NAV.map((n) => ({ href: n.href, icon: n.icon, label: tr(n.en, n.fr) })),
+    { href: "/plan?tab=itinerary", icon: "calendar", label: tr("Day by day", "Jour par jour") },
+    { href: "/plan?tab=budget", icon: "wallet", label: tr("Budget", "Budget") },
+    { href: "/plan?tab=documents", icon: "passport", label: tr("Documents & visas", "Documents et visas") },
+    { href: "/plan?tab=packing", icon: "suitcase", label: tr("Packing", "Valise") },
+    { href: "/account", icon: "settings", label: tr("Account center", "Centre du compte") },
+  ];
+  useEffect(onClose, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Sheet open={open} onClose={onClose} title="Honeymoon HQ" subtitle={tr(`Where you are: ${L(stage)}`, `Où vous en êtes : ${L(stage)}`)}>
+      <nav className="flex flex-col">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className={cx("flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium", active(path, l.href) ? "bg-white shadow-[var(--shadow-1)]" : "hover:bg-linen")}>
+            <Icon name={l.icon} className="text-ink-3" />
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+    </Sheet>
+  );
+}
+
+function BottomTabs({ path }: { path: string }) {
+  const { tr } = useT();
+  return (
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/90 backdrop-blur-xl md:hidden" aria-label={tr("Main", "Principal")}>
+      <div className="mx-auto grid max-w-md grid-cols-5">
+        {NAV.map((n) => {
+          const on = active(path, n.href);
+          return (
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium">
+              <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", on ? "bg-sage-100 text-sage-800" : "text-ink-3")}>
+                <Icon name={n.icon} size={20} fill={on && n.icon === "heart" ? "currentColor" : "none"} />
+              </span>
+              <span className={on ? "text-ink" : "text-ink-3"}>{tr(n.en, n.fr)}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+      <circle cx="16" cy="16" r="15" fill="var(--color-sage-700)" />
+      <path d="M7 19c3-1 5.5-4 9-4s6 3 9 4" fill="none" stroke="var(--color-ivory)" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="16" cy="11" r="3.2" fill="var(--color-clay-400)" />
+      <path d="M8 23c2.5-.8 5-1.2 8-1.2s5.5.4 8 1.2" fill="none" stroke="var(--color-ivory)" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   );
 }

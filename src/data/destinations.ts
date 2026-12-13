@@ -1,4 +1,6 @@
 import type { Destination } from "./types";
+import { CATALOGUE } from "./catalogue";
+import { FR } from "./fr";
 
 /**
  * Curated layer. Costs, flight times and best months are editorial estimates
@@ -1098,3 +1100,11 @@ export const DESTINATIONS: Destination[] = [
 ];
 
 export const byId = (id: string) => DESTINATIONS.find((d) => d.id === id);
+
+
+/** Everything: flagship guides first, then the wide catalogue. */
+export const ALL: Destination[] = [
+  ...DESTINATIONS.map((d) => ({ ...d, tier: "flagship" as const, fr: FR[d.id] })),
+  ...CATALOGUE,
+];
+export const BY_ID: Record<string, Destination> = Object.fromEntries(ALL.map((d) => [d.id, d]));

@@ -14,6 +14,35 @@ export const VIBES = [
 ] as const;
 export type Vibe = (typeof VIBES)[number];
 
+export const VIBE_FR: Record<Vibe, string> = {
+  beach: "Plages et îles",
+  mountain: "Montagnes et lacs",
+  city: "Villes",
+  culture: "Culture et histoire",
+  food: "Gastronomie et vin",
+  adventure: "Aventure",
+  wellness: "Bien-être et spa",
+  nightlife: "Vie nocturne",
+  nature: "Nature",
+  wildlife: "Faune et safari",
+  remote: "Bout du monde",
+  romance: "Romantique",
+};
+
+export const REGION_FR: Record<string, string> = {
+  Mediterranean: "Méditerranée",
+  "Western Europe": "Europe de l'Ouest",
+  Alps: "Alpes",
+  "Atlantic islands": "Îles de l'Atlantique",
+  Nordics: "Pays nordiques",
+  "Indian Ocean": "Océan Indien et Inde",
+  "Southeast Asia": "Asie du Sud-Est",
+  "East Asia": "Asie de l'Est",
+  "Africa & Middle East": "Afrique et Moyen-Orient",
+  Americas: "Amériques",
+  Pacific: "Pacifique",
+};
+
 export const VIBE_LABELS: Record<Vibe, string> = {
   beach: "Beach & islands",
   mountain: "Mountains & lakes",
@@ -57,7 +86,7 @@ export interface Destination {
   lat: number;
   lon: number;
   tagline: string;
-  description: string;
+  description?: string;
   vibes: Partial<Record<Vibe, number>>; // 0 to 5
   /** months (1-12) that are ideal */
   bestMonths: number[];
@@ -74,17 +103,19 @@ export interface Destination {
   flightCost: [number, number];
   idealNights: [number, number];
   currency: string;
-  highlights: string[];
-  activities: string[];
-  stayTypes: string[];
-  foods: string[];
-  shopping: string[];
-  romance: string;
-  events: { month: number; name: string }[];
+  highlights?: string[];
+  activities?: string[];
+  stayTypes?: string[];
+  foods?: string[];
+  shopping?: string[];
+  romance?: string;
+  events?: { month: number; name: string }[];
   /** Wikivoyage pages used for live see, do, eat, drink, buy and sleep listings */
   guidePages: string[];
   /** Wikipedia page used for the live photo and summary */
   wiki: string;
+  tier?: "flagship" | "explore";
+  fr?: { tagline?: string; description?: string };
   /** honest warnings */
-  watchOut: string[];
+  watchOut?: string[];
 }

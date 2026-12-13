@@ -1,35 +1,57 @@
-# Sarah & Cédric's Honeymoon HQ
+# Honeymoon HQ
 
-A honeymoon hub web app (Next.js) made by Marc as a gift. Browse 33 destinations by vibe, region, month, trip length,
-budget, flight time, activity or stay type; open each guide from the big picture down to single cafes; compare,
-vote (with Bridezilla's royal veto) and decide.
+A private honeymoon headquarters, made by Marc as a Christmas gift for Sarah and Cédric. It takes the couple
+from "we know nothing" to "everything is booked and we know every detail", in five stages:
 
-## Live data (all free, no API keys)
+1. **Dream**: Discover 103 destinations as cards, on a world map or as a seasons calendar, filtered by mood,
+   region, month, length, budget and travel time. Every destination has a live guide.
+2. **Narrow down**: hearts (with matches when both love a place), then a shortlist.
+3. **Choose**: each partner ranks the shortlist privately (drag and drop, with vetoes), then an agreement view,
+   a side-by-side comparison and a lock-in.
+4. **Plan**: a trip board (idea → shortlisted → chosen → booked → confirmed), day by day itinerary, route map,
+   budget against actual, documents and to-dos generated from the passports and dates, packing list.
+5. **Ready**: countdowns, every booking reference in one place.
+
+English and French throughout. Each partner can keep their own language.
+
+## Marc's gift setup
+
+`src/config/gift.ts` holds what the couple sees the first time: names, nicknames, wedding date and place, home
+airport, nationalities and Marc's note. They can change everything in the app, and "Restore Marc's setup" in the
+account center brings it back. **Fill in both nationalities there before sharing** (ISO codes like `FR`, `DZ`),
+so visas work from the first click. Never put passport numbers anywhere.
+
+## Deploy on Vercel
+
+1. vercel.com → Add New → Project → import `mrchzrbd/Bridezilla` → Deploy.
+2. Optional but recommended, in Project → Settings → Environment Variables, then redeploy:
+
+| Variable | What it does | Where to get it |
+| --- | --- | --- |
+| `SUPABASE_URL` | Shared space so both phones see the same hearts, rankings and board | Supabase project → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Lets the app's server read and write that space (never sent to browsers) | Same page → `service_role` secret |
+| `HQ_SPACE_ID` | Optional name of the space, default `honeymoon` | Any word |
+| `UNSPLASH_ACCESS_KEY` | Nicer photos on destination guides (Wikimedia is used otherwise) | unsplash.com/developers → New Application → Access Key |
+
+Supabase setup (free plan): create a project, open **SQL Editor**, paste `supabase/schema.sql` and run it.
+Without these variables the app still works, saving on each device.
+
+## Live data
 
 | Data | Source |
 | --- | --- |
-| Climate by month (last 3 years of real observations), sea temperature, 7-day forecast | Open-Meteo |
+| Climate by month (3 years of observations), sea temperature, 7-day forecast | Open-Meteo |
 | Exchange rates | European Central Bank via Frankfurter, plus open.er-api.com |
 | See, do, eat, drink, buy and sleep listings, practical country info | Wikivoyage (CC BY-SA) |
-| Photos and summaries | Wikipedia / Wikimedia Commons |
-| Nearby cafes, restaurants, bars, viewpoints, beaches, markets, spas | OpenStreetMap via Overpass |
-| Visa requirements by passport | Passport Index dataset (github.com/ilyankou/passport-index-dataset) |
+| Photos and summaries (English and French) | Unsplash, Wikipedia, Wikimedia Commons |
+| Maps | OpenFreeMap tiles, OpenStreetMap data, MapLibre |
+| Visa requirements by passport | Passport Index dataset |
 
-Responses are cached on Vercel's CDN (forecasts 30 minutes, rates 6 hours, guides a week, climate a month).
-Curated honeymoon facts (vibe scores, best months, cost estimates, flight times) live in `src/data/destinations.ts`.
+Curated facts (vibe scores, best months, cost estimates, flight times from Paris) live in `src/data/`.
 
-## Run it
+## Run locally
 
 ```bash
 npm install
 npm run dev     # http://localhost:3000
 ```
-
-## Deploy to Vercel
-
-1. Push this folder to a GitHub repository.
-2. On vercel.com: Add New, Project, import the repository, press Deploy. No settings or environment variables are needed.
-3. Share the link. On a phone, "Add to Home Screen" makes it look like an app.
-
-Profiles, hearts, votes and the budget are saved in each browser (localStorage). Syncing between Sarah's and
-Cédric's phones is planned for phase 2.
