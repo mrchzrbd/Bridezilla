@@ -272,7 +272,7 @@ function SwipeCard({ d, depth, month, visaLevel, onDecide }: { d: Destination; d
     >
       <article className="relative flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)] bg-white shadow-[var(--shadow-3)]" aria-label={dname(d, lang)}>
         <div className="relative min-h-0 flex-1">
-          <Photo src={data?.src} alt={d.name} className="absolute inset-0" priority={top} credit={top ? data?.credit : undefined} creditLink={data?.creditLink} />
+          <div className="absolute inset-0"><Photo src={data?.src} alt={d.name} className="h-full w-full" priority={top} credit={top ? data?.credit : undefined} creditLink={data?.creditLink} /></div>
           <div className="absolute inset-0 scrim-b" />
           <div className="absolute top-4 left-4 flex flex-wrap gap-1.5">
             {rating === "great" && <span className="badge bg-sage-600/90 text-white backdrop-blur-md">{tr("Great in", "Idéal en")} {MONTHS[lang][month - 1]}</span>}
