@@ -12,10 +12,21 @@ interface Pic { src: string; thumb: string; credit: string; link: string; alt: s
 const UNSPLASH = process.env.UNSPLASH_ACCESS_KEY;
 const UTM = "utm_source=honeymoon_hq&utm_medium=referral";
 
+/** Wikimedia only serves these thumbnail widths to outside sites (others answer 400). */
+const STEPS = [120, 250, 330, 500, 960, 1280, 1920];
+function stepWidth(url: string, want: number) {
+  const w = STEPS.find((x) => x >= want) ?? 1920;
+  return url.replace(/\/\d+px-/, `/${w}px-`);
+}
+/** Locator maps, flags and diagrams make poor hero photos. */
+const NOT_A_PHOTO = /(\.svg|_in_|locator|location|map|flag|coat_of_arms|logo|icon|diagram|relief)/i;
+
 function wikiSized(s: Summary) {
-  if (s.originalimage && s.originalimage.width <= 1600) return s.originalimage.source;
-  if (s.thumbnail && /\/\d+px-/.test(s.thumbnail.source)) return s.thumbnail.source.replace(/\/\d+px-/, "/1400px-");
-  return s.originalimage?.source ?? s.thumbnail?.source ?? null;
+  const src = s.originalimage?.source ?? s.thumbnail?.source ?? null;
+  if (!src || NOT_A_PHOTO.test(decodeURIComponent(src))) return null;
+  if (s.originalimage && s.originalimage.width <= 1920) return s.originalimage.source;
+  if (s.thumbnail && /\/\d+px-/.test(s.thumbnail.source)) return stepWidth(s.thumbnail.source, 1280);
+  return src;
 }
 
 async function frTitle(title: string) {
@@ -48,11 +59,11 @@ async function commons(title: string, n: number): Promise<Pic[]> {
     86400 * 7,
   );
   return r.items
-    .filter((i) => i.type === "image" && i.srcset?.length && !/\.(svg|gif)$/i.test(i.title) && !/(map|flag|logo|locator|coat_of_arms|icon)/i.test(i.title))
+    .filter((i) => i.type === "image" && i.srcset?.length && !/\.(svg|gif|png)$/i.test(i.title) && !NOT_A_PHOTO.test(i.title))
     .slice(0, n)
     .map((i) => {
       const src = "https:" + i.srcset![i.srcset!.length - 1].src;
-      return { src: src.replace(/\/\d+px-/, "/1200px-"), thumb: src.replace(/\/\d+px-/, "/500px-"), alt: i.caption?.text ?? title, credit: "Wikimedia Commons", link: `https://commons.wikimedia.org/wiki/${encodeURIComponent(i.title)}` };
+      return { src: stepWidth(src, 1280), thumb: stepWidth(src, 500), alt: i.caption?.text ?? title, credit: "Wikimedia Commons", link: `https://commons.wikimedia.org/wiki/${encodeURIComponent(i.title)}` };
     });
 }
 
@@ -90,6 +101,8 @@ export async function GET(req: Request) {
       if (gallery.length < n) gallery = [...gallery, ...(await commons(title, n - gallery.length).catch(() => []))];
     }
     const wiki = wikiSized(en);
+    // Cards ask for no gallery; still find one real photo when the summary image is a map.
+    if (!gallery.length && !wiki) gallery = await commons(title, 1).catch(() => []);
     const hero: Pic | null = gallery[0] ?? (wiki ? { src: wiki, thumb: wiki, alt: en.title, credit: "Wikipedia / Wikimedia Commons", link: page ?? "" } : null);
     return cached({ title: en.title, extract, page, src: hero?.src ?? null, credit: hero?.credit, creditLink: hero?.link, gallery }, 86400 * 3);
   } catch (e) {
