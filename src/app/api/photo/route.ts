@@ -25,7 +25,8 @@ const NOT_A_PHOTO = /(\.svg|_in_|locator|location|map|flag|coat_of_arms|logo|ico
 
 function wikiSized(s: Summary) {
   const src = s.originalimage?.source ?? s.thumbnail?.source ?? null;
-  if (!src || NOT_A_PHOTO.test(decodeURIComponent(src))) return null;
+  // Only real photographs: locator maps and flags are usually SVG or PNG.
+  if (!src || !/\.jpe?g($|\/|\?)/i.test(src) || NOT_A_PHOTO.test(decodeURIComponent(src))) return null;
   if (s.originalimage && s.originalimage.width <= 1920) return s.originalimage.source;
   if (s.thumbnail && /\/\d+px-/.test(s.thumbnail.source)) return stepWidth(s.thumbnail.source, 1280);
   return src;
@@ -98,12 +99,17 @@ export async function GET(req: Request) {
       }
     }
     let gallery: Pic[] = [];
+    let commonsMiss = false;
     // 1. Community-reviewed Commons photos for our destinations
     const d = sp.get("id") ? BY_ID[sp.get("id")!] : null;
     if (d) {
       let found: CPhoto[] = [];
       for (const { q: query, cat } of placeQueries(d)) {
-        for (const p of await commonsSearch(query, cat, 24).catch(() => [])) if (!found.some((f) => f.p === p.p)) found.push(p);
+        const res = await commonsSearch(query, cat, 24).catch(() => {
+          commonsMiss = true;
+          return [] as CPhoto[];
+        });
+        for (const p of res) if (!found.some((f) => f.p === p.p)) found.push(p);
         if (found.length >= Math.max(n, 4)) break;
       }
       found = rankPhotos(d, found).slice(0, Math.max(n, 1));
@@ -114,10 +120,10 @@ export async function GET(req: Request) {
       if (gallery.length < n) gallery = [...gallery, ...(await commons(title, n - gallery.length).catch(() => []))];
     }
     const wiki = wikiSized(en);
-    // Cards ask for no gallery; still find one real photo when the summary image is a map.
-    if (!gallery.length && !wiki) gallery = await commons(title, 1).catch(() => []);
     const hero: Pic | null = gallery[0] ?? (wiki ? { src: wiki, thumb: wiki, alt: en.title, credit: "Wikipedia / Wikimedia Commons", link: page ?? "" } : null);
-    return cached({ title: en.title, extract, page, src: hero?.src ?? null, credit: hero?.credit, creditLink: hero?.link, gallery }, 86400 * 3);
+    // Better a plain placeholder than a map. When Commons was busy, keep the answer only briefly so a retry can find a real photo.
+    const ttl = commonsMiss || (d && !gallery.length) ? 600 : 86400 * 3;
+    return cached({ title: en.title, extract, page, src: hero?.src ?? null, credit: hero?.credit, creditLink: hero?.link, gallery }, ttl);
   } catch (e) {
     return fail(String(e));
   }
