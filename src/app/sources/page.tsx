@@ -88,9 +88,9 @@ export default function Sources() {
             <p className="mb-3 text-[12.5px] text-ink-3">{built ? tr(`Last refresh ${fmtDate(built, "en")}`, `Dernier rafraîchissement le ${fmtDate(built, "fr")}`) : tr("Not refreshed yet", "Pas encore rafraîchi")}</p>
             <ul className="divide-y divide-line">
               {STEPS.map((st) => {
-                const m = LIVE.meta[st.key] as { ok: boolean; at: string | null } | undefined;
+                const m = LIVE.meta[st.key] as { ok: boolean; at: string | null; error?: string } | undefined;
                 return (
-                  <li key={st.key} className="flex items-center gap-3 py-2 text-[13.5px]">
+                  <li key={st.key} title={m?.error} className="flex items-center gap-3 py-2 text-[13.5px]">
                     <span className={cx("h-2 w-2 shrink-0 rounded-full", !m ? "bg-sand" : m.ok ? "bg-sage-600" : "bg-ochre")} />
                     <span className="flex-1">{st.label[lang]}</span>
                     <span className="num text-[12px] text-ink-3">{st.count()}</span>

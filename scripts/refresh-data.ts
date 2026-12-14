@@ -128,8 +128,9 @@ interface CommonsPage {
     extmetadata?: Record<string, { value: string }>;
   }[];
 }
-const NEG = "-insect -bird -butterfly -moth -spider -beetle -dragonfly -bee -lizard -flower -fungus -mushroom -portrait -interior -museum -car -bus -locomotive -train -aircraft -airplane -coin -map -statue -sculpture -painting -mosaic -fresco -tram";
-const NOT_A_PHOTO = /(\.svg|\.png|\.tif|locator|_map|map_|flag|coat_of_arms|logo|icon|diagram|relief|panorama.*\d{4,}|interior|inside|detail|close-up|closeup)/i;
+// Keep negatives few: common words in Commons page boilerplate (map, car…) would exclude everything.
+const NEG = "-insect -bird -portrait -interior";
+const NOT_A_PHOTO = /(\.svg|\.png|\.tif|locator|\bmap\b|flag|coat.of.arms|logo|icon|diagram|relief|interior|inside|detail|close-up|closeup|insect|bird|butterfly|moth|spider|beetle|dragonfly|\bbee\b|lizard|gecko|flower|blossom|fungus|mushroom|orchid|portrait|museum|\bcar\b|\bbus\b|locomotive|train|aircraft|airplane|airbus|boeing|coin|statue|sculpture|painting|mosaic|fresco|tram|icon|altar|tomb|ceiling|nave|organ)/i;
 const strip = (html = "") => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
 async function commonsSearch(q: string, cat: string, limit = 24): Promise<Photo[]> {
@@ -164,8 +165,9 @@ async function commonsSearch(q: string, cat: string, limit = 24): Promise<Photo[
 function queries(d: Destination) {
   const wiki = d.wiki.replace(/\s*\(.*\)/, "");
   const first = d.name.split(/[&,(]/)[0].trim();
-  const qs = [`"${wiki}"`, `"${first}"`];
-  if (d.highlights?.[0]) qs.push(`"${d.highlights[0].split(/[(,]/)[0].trim()}" ${d.country.replace(/^France \((.*)\)$/, "$1")}`);
+  const clean = (x: string) => x.replace(/[,"()&]/g, " ").replace(/\s+/g, " ").trim();
+  const qs = [clean(wiki), clean(first)];
+  if (d.highlights?.[0]) qs.push(clean(`${d.highlights[0].split(/[(,]/)[0]} ${d.country.replace(/^France \((.*)\)$/, "$1")}`));
   return [...new Set(qs)];
 }
 
@@ -208,9 +210,10 @@ async function photosFor(d: Destination): Promise<Photo[]> {
 type WB = [unknown, { country: { id: string }; date: string; value: number | null }[] | null];
 async function prices() {
   const codes = [...new Set(["FR", ...ALL.map((d) => d.countryCode)])].join(";");
+  // ask for every country: one unknown code (Taiwan, territories) makes a filtered request fail
   const [ppp, fx] = await Promise.all([
-    json<WB>(`https://api.worldbank.org/v2/country/${codes}/indicator/PA.NUS.PPP?format=json&mrnev=1&per_page=200`),
-    json<WB>(`https://api.worldbank.org/v2/country/${codes}/indicator/PA.NUS.FCRF?format=json&mrnev=1&per_page=200`),
+    json<WB>(`https://api.worldbank.org/v2/country/all/indicator/PA.NUS.PPP?format=json&mrnev=1&per_page=400`),
+    json<WB>(`https://api.worldbank.org/v2/country/all/indicator/PA.NUS.FCRF?format=json&mrnev=1&per_page=400`),
   ]);
   const P = new Map((ppp[1] ?? []).filter((x) => x.value).map((x) => [x.country.id, x]));
   const F = new Map((fx[1] ?? []).filter((x) => x.value).map((x) => [x.country.id, x]));
@@ -258,7 +261,7 @@ async function advisories() {
 
 /* --------------------------------------------------------------------- main */
 
-async function step<T>(name: string, fn: () => Promise<T>, keep: unknown): Promise<{ value: T | unknown; ok: boolean; at: string | null }> {
+async function step<T>(name: string, fn: () => Promise<T>, keep: unknown): Promise<{ value: T | unknown; ok: boolean; at: string | null; error?: string }> {
   const t0 = Date.now();
   try {
     const value = await fn();
@@ -268,14 +271,14 @@ async function step<T>(name: string, fn: () => Promise<T>, keep: unknown): Promi
     return { value, ok: true, at: new Date().toISOString() };
   } catch (e) {
     console.warn(`✗ ${name}: ${e} (keeping previous data)`);
-    return { value: keep, ok: false, at: null };
+    return { value: keep, ok: false, at: null, error: String(e).slice(0, 160) };
   }
 }
 
 async function main() {
   if (process.env.SKIP_DATA === "1") return console.log("SKIP_DATA=1, keeping data files");
   const prevMeta = (prev.meta ?? {}) as Record<string, { at: string | null; ok: boolean }>;
-  const at = (k: string, s: { ok: boolean; at: string | null }) => ({ ok: s.ok, at: s.at ?? prevMeta[k]?.at ?? null });
+  const at = (k: string, s: { ok: boolean; at: string | null; error?: string }) => ({ ok: s.ok, at: s.at ?? prevMeta[k]?.at ?? null, ...(s.error ? { error: s.error } : {}) });
 
   const c = await step("climate", climate, prev.climate ? { data: prev.climate, period: prev.climatePeriod } : null);
   const g = await step(
@@ -285,7 +288,8 @@ async function main() {
       const res = await pool(ALL, 4, async (d) => [d.id, await photosFor(d)] as const);
       const got = res.filter(([, p]) => p.length);
       console.log(`  photos for ${got.length}/${ALL.length} places`);
-      return got.length < ALL.length / 2 ? null : Object.fromEntries(res);
+      if (got.length < ALL.length / 2) throw new Error(`only ${got.length} places got photos`);
+      return Object.fromEntries(res);
     },
     Object.keys(prevGallery).length ? prevGallery : null,
   );

@@ -10,7 +10,7 @@ import { useFetch } from "./useFetch";
 
 export interface Photo { t: string; w: number; h: number; a: string; l: string; p: string; c: string }
 export interface Climate { hi: number[]; lo: number[]; rain: number[]; hum: number[]; cloud: number[] }
-interface StepMeta { ok: boolean; at: string | null }
+interface StepMeta { ok: boolean; at: string | null; error?: string }
 interface Live {
   meta: { generatedAt?: string; climate?: StepMeta; photos?: StepMeta; prices?: StepMeta; visa?: StepMeta; advisories?: StepMeta };
   climatePeriod: string;
