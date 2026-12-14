@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { ALL, BY_ID } from "@/data/destinations";
 import { REGIONS, REGION_FR, VIBES, VIBE_FR, VIBE_LABELS, type Region, type Vibe } from "@/data/types";
 import { useForYou } from "@/lib/suggest";
-import { DEFAULT_FILTERS, LEVEL_LABEL, fitScore, hoursLabel, monthRating, search, signals, type Filters, dname } from "@/lib/logic";
+import { DEFAULT_FILTERS, LEVEL_LABEL, fitParts, sumParts, type ScorePart, hoursLabel, monthRating, search, signals, type Filters, dname } from "@/lib/logic";
 import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import { flag } from "@/lib/countries";
@@ -87,15 +87,20 @@ function Discover() {
     const list = search(effective);
     if (effective.sort === "fit" && useTrip && !effective.vibes.length && !effective.q) {
       // "For you": same engine as Home and the swipe deck, so all three agree
-      const mine = new Map(forYou.picks.map((p) => [p.d.id, p.score]));
-      return list.map((r) => ({ ...r, score: mine.get(r.d.id) ?? r.score })).sort((a, b) => b.score - a.score);
+      const mine = new Map(forYou.picks.map((p) => [p.d.id, p]));
+      return list
+        .map((r) => ({ ...r, score: mine.get(r.d.id)?.score ?? r.score, parts: mine.get(r.d.id)?.parts }))
+        .sort((a, b) => b.score - a.score);
     }
     if (effective.sort === "fit" && useTrip) {
       return list
-        .map((r) => ({ ...r, score: fitScore(r.d, { ...effective, month: ctxMonth, budget: s.trip.budget }) }))
+        .map((r) => {
+          const parts = fitParts(r.d, { ...effective, month: ctxMonth, budget: s.trip.budget });
+          return { ...r, score: sumParts(parts), parts };
+        })
         .sort((a, b) => b.score - a.score);
     }
-    return list;
+    return list.map((r) => ({ ...r, parts: undefined as ScorePart[] | undefined }));
   }, [effective, useTrip, ctxMonth, s.trip.budget, forYou]);
 
   useEffect(() => setPage(1), [effective, useTrip]);
@@ -211,7 +216,7 @@ function Discover() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((r, i) => (
               <div key={r.d.id} style={{ animation: `fade-up 400ms ${Math.min(i, 8) * 40}ms both` }}>
-                <DestinationCard d={r.d} visa={visa.get(r.d)} month={ctxMonth} priority={i < 3} />
+                <DestinationCard d={r.d} visa={visa.get(r.d)} month={ctxMonth} priority={i < 3} score={r.parts ? { score: r.score, parts: r.parts } : undefined} />
               </div>
             ))}
           </div>

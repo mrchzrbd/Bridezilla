@@ -45,6 +45,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       { id: "p-short", group: tr("Pages", "Pages"), icon: "heart", title: tr("Our shortlist", "Notre sélection"), href: "/shortlist" },
       { id: "p-rank", group: tr("Pages", "Pages"), icon: "list", title: tr("Rank our favourites", "Classer nos favoris"), href: "/shortlist?tab=rank" },
       { id: "p-board", group: tr("Pages", "Pages"), icon: "board", title: tr("Planner board", "Tableau du planner"), href: "/board" },
+      { id: "p-sources", group: tr("Pages", "Pages"), icon: "shield", title: tr("Sources and method", "Sources et méthode"), href: "/sources" },
       { id: "p-notes", group: tr("Pages", "Pages"), icon: "edit", title: tr("Notes wall", "Mur de notes"), href: "/board?view=notes" },
       { id: "p-cal", group: tr("Pages", "Pages"), icon: "calendar", title: tr("Calendar", "Calendrier"), href: "/board?view=calendar" },
       { id: "p-compare", group: tr("Pages", "Pages"), icon: "layers", title: tr("Compare side by side", "Comparer côte à côte"), href: "/shortlist?tab=compare" },

@@ -3,8 +3,9 @@
 import { useMemo } from "react";
 import { ALL, BY_ID } from "@/data/destinations";
 import { VIBES, type Destination, type Vibe } from "@/data/types";
-import { bestLevelFor, dname, fitScore, haystack, monthRating, norm, similarity } from "./logic";
+import { bestLevelFor, dname, fitParts, haystack, monthRating, norm, similarity, sumParts, type ScorePart } from "./logic";
 import { useStore } from "./store";
+import { monthClimate } from "./live";
 import { fmtMoney } from "./i18n";
 import type { IconName } from "@/components/Icon";
 import type { Lang, SharedState } from "./model";
@@ -30,6 +31,8 @@ export interface Pick {
   d: Destination;
   score: number;
   reasons: Reason[];
+  /** every factor behind the score, for "Why 87%?" */
+  parts: ScorePart[];
 }
 export interface Taste {
   signals: number;
@@ -76,29 +79,30 @@ export function rankForYou(s: SharedState, meId: string | null, lang: Lang): { p
   const flightPref = s.travellers.map((t) => t.longFlights);
 
   const picks = ALL.map((d) => {
-    let score = fitScore(d, { month, nights: s.trip.nights, budget: s.trip.budget });
+    const parts = fitParts(d, { month, nights: s.trip.nights, budget: s.trip.budget });
     const reasons: Reason[] = [];
+    const add = (en: string, fr: string, pts: number) => pts && parts.push({ label: { en, fr }, pts: Math.round(pts), source: "editorial" });
 
     if (learned) {
       const centred = VIBES.map((v) => (d.vibes[v] ?? 0) - 2);
-      score += cos(vec, centred) * 28;
+      add(`Your taste, learned from ${signals} yes/no choices`, `Vos goûts, appris de ${signals} choix`, cos(vec, centred) * 28);
     }
-    if (flightPref.includes("avoid") && d.flightHours > 8) score -= 14;
-    else if (flightPref.includes("prefer-short") && d.flightHours > 8) score -= 6;
+    if (flightPref.includes("avoid") && d.flightHours > 8) add(`${Math.round(d.flightHours)}h flight, and one of you avoids long flights`, `${Math.round(d.flightHours)} h de vol, et l'un de vous évite les longs vols`, -14);
+    else if (flightPref.includes("prefer-short") && d.flightHours > 8) add(`${Math.round(d.flightHours)}h flight, you prefer shorter`, `${Math.round(d.flightHours)} h de vol, vous préférez plus court`, -6);
 
     const partnerYes = partner && (s.hearts[d.id] ?? []).includes(partner.id) && !(s.hearts[d.id] ?? []).includes(meId ?? "");
-    if (partnerYes) score += 18;
+    if (partnerYes) add(`${partner!.name} said yes`, `${partner!.name} a dit oui`, 18);
     const passedByMe = meId && (s.passes?.[d.id] ?? []).includes(meId);
-    if (passedByMe) score -= 40;
+    if (passedByMe) add("You said not for us", "Vous avez dit non", -40);
 
     // reasons, most persuasive first, three at most
     // must-haves and never-agains from the profiles, matched against everything we know about the place
     for (const t of s.travellers) {
       for (const m of t.must) if (m.trim().length > 2 && haystack(d).includes(norm(m.trim()))) {
-        score += 6;
+        add(`Has ${m.trim().toLowerCase()} (${t.name}'s must-have)`, `${m.trim()} (indispensable de ${t.name})`, 6);
         reasons.push({ icon: "check", text: tr(`Has ${m.trim().toLowerCase()}`, `${m.trim()} : oui`), tone: "sage" });
       }
-      for (const n of t.never) if (n.trim().length > 2 && haystack(d).includes(norm(n.trim()))) score -= 12;
+      for (const n of t.never) if (n.trim().length > 2 && haystack(d).includes(norm(n.trim()))) add(`Has ${n.trim().toLowerCase()} (on ${t.name}'s never list)`, `${n.trim()} (dans les « jamais » de ${t.name})`, -12);
     }
     if (partnerYes) reasons.unshift({ icon: "heart", text: tr(`${partner!.name} said yes`, `${partner!.name} a dit oui`), tone: "clay" });
     if (learned && reasons.length < 3) {
@@ -106,14 +110,19 @@ export function rankForYou(s: SharedState, meId: string | null, lang: Lang): { p
       if (twin && twin.sim > 0.93) reasons.push({ icon: "sparkle", text: tr(`Like ${dname(twin.x, lang)}`, `Comme ${dname(twin.x, lang)}`), tone: "sage" });
     }
     const r = monthRating(d, month);
-    if (r === "great") reasons.push({ icon: "sun", text: tr(`Great in ${monthName}`, `Idéal en ${monthName}`), tone: "sage" });
-    if (r === "avoid") reasons.push({ icon: "cloud", text: tr(`Rainy season in ${monthName}`, `Saison des pluies en ${monthName}`), tone: "plain" });
+    const mc = monthClimate(d, month);
+    const facts = mc ? ` · ${Math.round(mc.hi)}°, ${mc.rain} mm` : "";
+    if (r === "great") reasons.push({ icon: "sun", text: tr(`Great in ${monthName}${facts}`, `Idéal en ${monthName}${facts}`), tone: "sage" });
+    if (r === "avoid") {
+      const why = mc?.issues.includes("wet") ? tr("Rainy", "Pluvieux") : mc?.issues.includes("hot") ? tr("Very hot", "Très chaud") : mc?.issues.includes("cold") ? tr("Chilly", "Frais") : tr("Off-season", "Hors saison");
+      reasons.push({ icon: "cloud", text: `${why} ${tr("in", "en")} ${monthName}${facts}`, tone: "plain" });
+    }
     const lvl = bestLevelFor(d, s.trip.nights, s.trip.budget);
     if (lvl === "luxury") reasons.push({ icon: "wallet", text: tr("Luxe within budget", "Luxe dans le budget"), tone: "sage" });
     else if (lvl) reasons.push({ icon: "wallet", text: tr(`Fits ${fmtMoney(s.trip.budget, lang)}`, `Tient dans ${fmtMoney(s.trip.budget, lang)}`), tone: "plain" });
     if (d.flightHours <= 4 && d.direct) reasons.push({ icon: "plane", text: tr(`${Math.round(d.flightHours)}h direct`, `${Math.round(d.flightHours)} h direct`), tone: "plain" });
 
-    return { d, score: Math.max(0, Math.min(100, Math.round(score))), reasons: reasons.slice(0, 3) };
+    return { d, score: sumParts(parts), reasons: reasons.slice(0, 3), parts };
   }).sort((a, b) => b.score - a.score);
 
   const ranked = VIBES.map((v, i) => ({ v, n: vec[i] })).sort((a, b) => b.n - a.n);

@@ -7,18 +7,31 @@ import { fmtMoney, useT, MONTHS } from "@/lib/i18n";
 import { estimateTotal, hoursLabel, monthRating, tagline, signals, SIGNAL_LABEL, dname } from "@/lib/logic";
 import { countryName, flag } from "@/lib/countries";
 import { useFetch } from "@/lib/useFetch";
+import { creditOf, heroOf, monthClimate, photoUrl } from "@/lib/live";
+import type { ScorePart } from "@/lib/logic";
+import { ScoreWhy } from "./Trust";
 import { HeartButton, Photo, Tip, cx } from "./ui";
 import { Icon } from "./Icon";
 import { VisaBadge, type CoupleVisa } from "./Visa";
 
-export function usePhoto(d: Destination, opts: { n?: number; q?: string } = {}) {
+type PhotoData = { src: string | null; credit?: string; creditLink?: string; extract?: string; page?: string; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[] };
+
+/**
+ * The place's photo. Curated at build time from Wikimedia Commons quality
+ * images (instant, no request); the live API is only a fallback, or used when
+ * the page also needs the Wikipedia summary (opts.summary).
+ */
+export function usePhoto(d: Destination, opts: { n?: number; q?: string; summary?: boolean; width?: number } = {}) {
   const { lang } = useT();
+  const hero = heroOf(d);
   const params = new URLSearchParams({ title: d.wiki, lang });
   if (opts.n) params.set("n", String(opts.n));
   if (opts.q) params.set("q", opts.q);
-  return useFetch<{ src: string | null; credit?: string; creditLink?: string; extract?: string; page?: string; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[] }>(
-    `/api/photo?${params}`,
-  );
+  const needApi = !hero || opts.summary || !!opts.n;
+  const api = useFetch<PhotoData>(needApi ? `/api/photo?${params}` : null);
+  if (!hero) return api;
+  const data: PhotoData = { ...(api.data ?? { gallery: [] }), src: photoUrl(hero, opts.width ?? 960), credit: creditOf(hero), creditLink: hero.p };
+  return { data, error: null, loading: false, summaryLoading: api.loading };
 }
 
 export function useHeart(id: string) {
@@ -45,13 +58,14 @@ export function useHeart(id: string) {
   return { mine, theirs, toggle };
 }
 
-export function DestinationCard({ d, visa, month, priority }: { d: Destination; visa?: CoupleVisa | null; month?: number | null; priority?: boolean }) {
+export function DestinationCard({ d, visa, month, priority, score }: { d: Destination; visa?: CoupleVisa | null; month?: number | null; priority?: boolean; score?: { score: number; parts: ScorePart[] } }) {
   const { s, partner } = useStore();
   const { tr, lang } = useT();
   const { data } = usePhoto(d);
   const heart = useHeart(d.id);
   const m = month ?? (s.trip.start ? Number(s.trip.start.slice(5, 7)) : null);
   const rating = m ? monthRating(d, m) : null;
+  const mc = m ? monthClimate(d, m) : null;
   const total = estimateTotal(d, s.trip.nights, s.trip.level);
   const inShortlist = s.shortlist.includes(d.id);
   const sig = signals(d).slice(0, 2);
@@ -85,12 +99,16 @@ export function DestinationCard({ d, visa, month, priority }: { d: Destination; 
           {rating && (
             <span className={cx("badge backdrop-blur-md", rating === "great" ? "bg-sage-600/90 text-white" : rating === "fine" ? "bg-white/85 text-ink" : "bg-black/45 text-white")}>
               {rating === "great" ? tr("Great in", "Idéal en") : rating === "fine" ? tr("OK in", "Correct en") : tr("Off-season in", "Hors saison en")} {MONTHS[lang][m! - 1]}
+              {mc && <span className="num font-normal opacity-90"> · {Math.round(mc.hi)}°</span>}
             </span>
           )}
         </div>
       </div>
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="display text-[20px] leading-snug">{dname(d, lang)}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="display text-[20px] leading-snug">{dname(d, lang)}</h3>
+          {score && <ScoreWhy score={score.score} parts={score.parts} align="end" compact className="mt-1 shrink-0" />}
+        </div>
         <p className="mt-1 line-clamp-2 text-[13.5px] text-ink-3">{tagline(d, lang)}</p>
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3.5">
           <span className="badge badge-plain num">

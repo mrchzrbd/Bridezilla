@@ -9,6 +9,7 @@ import { daysUntil, fmtDate, fmtMoney, relTime, useT } from "@/lib/i18n";
 import { STAGES, STAGE_LABEL, currentStage, type Stage } from "@/lib/model";
 import { dname, tagline } from "@/lib/logic";
 import { useForYou, type Pick, type Reason } from "@/lib/suggest";
+import { ScoreWhy } from "@/components/Trust";
 import { HONEYMOON_BOARD_ID, MEMO_HEX, bgClass, liveCards, liveLists } from "@/lib/boards";
 import { usePlanner } from "./board/usePlanner";
 import { countryName, flag } from "@/lib/countries";
@@ -386,7 +387,7 @@ function BigPick({ p }: { p: Pick }) {
     <Link href={`/destinations/${p.d.id}`} className="group relative block min-h-[380px] overflow-hidden rounded-[var(--radius-xl)] text-white press">
       <Photo src={data?.src} alt={dname(p.d, lang)} className="absolute inset-0" />
       <div className="scrim-b absolute inset-0" />
-      <span className="mono absolute top-4 right-4 rounded-full bg-black/35 px-2.5 py-1 text-[12px] font-semibold backdrop-blur-md">{p.score}%</span>
+      <span className="absolute top-4 right-4"><ScoreWhy score={p.score} parts={p.parts} align="end" className="bg-white/90! backdrop-blur-md" /></span>
       <div className="absolute inset-x-0 bottom-0 p-6">
         <p className="text-[13px] text-white/80">{flag(p.d.countryCode)} {countryName(p.d.countryCode, lang)}</p>
         <p className="display text-[34px] leading-tight">{dname(p.d, lang)}</p>
@@ -406,7 +407,7 @@ function RowPick({ p }: { p: Pick }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2">
           <span className="display truncate text-[19px] leading-tight">{dname(p.d, lang)}</span>
-          <span className="mono text-[12px] text-ink-3">{p.score}%</span>
+          <ScoreWhy score={p.score} parts={p.parts} compact />
         </p>
         <div className="mt-1.5"><Why r={p.reasons.slice(0, 2)} /></div>
       </div>

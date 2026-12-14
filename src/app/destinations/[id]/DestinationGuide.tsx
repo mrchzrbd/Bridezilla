@@ -7,7 +7,7 @@ import { REGION_FR, VIBE_FR, VIBE_LABELS, type Destination, type Level, type Vib
 import { useStore } from "@/lib/store";
 import { MONTHS, MONTHS_LONG, fmtMoney, fmtNum, useT } from "@/lib/i18n";
 import {
-  LEVEL_LABEL, SIGNAL_LABEL, description, estimateTotal, flightPerPerson, hoursLabel, monthRating, signals, similar, tagline, timeDiffLabel, type LikeBut, dname } from "@/lib/logic";
+  LEVEL_LABEL, SIGNAL_LABEL, description, editorialRating, estimateTotal, flightPerPerson, hoursLabel, monthRating, signals, similar, tagline, timeDiffLabel, type LikeBut, dname } from "@/lib/logic";
 import { countryName, flag } from "@/lib/countries";
 import { useFetch } from "@/lib/useFetch";
 import { uid, type ItemKind } from "@/lib/model";
@@ -20,6 +20,9 @@ import { MapView, type MapPoint } from "@/components/MapView";
 import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { VisaBadge, VisaDetail, useCoupleVisa } from "@/components/Visa";
+import { LIVE, advisoryFor, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
+import { ScoreWhy, SourceLine } from "@/components/Trust";
+import { useForYou } from "@/lib/suggest";
 
 type Tab = "overview" | "weather" | "budget" | "entry" | "places" | "practical" | "similar";
 
@@ -28,7 +31,8 @@ export function DestinationGuide({ id }: { id: string }) {
   const { s, me, partner, update, toast } = useStore();
   const { tr, lang } = useT();
   const [tab, setTab] = useState<Tab>("overview");
-  const photo = usePhoto(d, { n: 8, q: `${d.name} ${d.country}` });
+  const curated = useGallery(d.id);
+  const photo = usePhoto(d, { summary: true, n: heroOf(d) ? 0 : 8, q: `${d.name} ${d.country}`, width: 1920 });
   const heart = useHeart(d.id);
   const visa = useCoupleVisa([d]);
   const v = visa.get(d);
@@ -47,7 +51,9 @@ export function DestinationGuide({ id }: { id: string }) {
     }
   };
 
-  const gallery = photo.data?.gallery ?? [];
+  const gallery = curated.photos.length
+    ? curated.photos.map((p, i) => ({ src: photoUrl(p, i === 0 ? 1920 : 1280), thumb: photoUrl(p, 500), credit: creditOf(p), link: p.p, alt: p.c || dname(d, lang) }))
+    : photo.data?.gallery ?? [];
   const hero = gallery[0] ?? (photo.data?.src ? { src: photo.data.src, credit: photo.data.credit ?? "", link: photo.data.creditLink ?? "" } : null);
 
   return (
@@ -83,7 +89,8 @@ export function DestinationGuide({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2">
           <Fact icon="plane" label={tr("Travel time", "Trajet")} value={`${hoursLabel(d.flightHours)}${d.direct ? tr(" · direct", " · direct") : ""}`} />
           <Fact icon="clock" label={tr("Time difference", "Décalage")} value={timeDiffLabel(d.timeDiff, lang)} />
-          <Fact icon="sun" label={tr("Best months", "Meilleurs mois")} value={d.bestMonths.map((m) => MONTHS[lang][m - 1]).join(", ")} />
+          <Fact icon="sun" label={tr("Best months", "Meilleurs mois")} value={bestMonths(d).map((m) => MONTHS[lang][m - 1]).join(", ") || "–"} />
+          <Fact icon="map" label={tr("From Paris", "Depuis Paris")} value={`${fmtNum(kmFromParis(d), lang, 0)} km`} />
           <Fact icon="wallet" label={tr(`${s.trip.nights} nights for two`, `${s.trip.nights} nuits à deux`)} value={`≈ ${fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}`} />
           <Rate currency={d.currency} />
           {signals(d).map((x) => (
@@ -103,6 +110,7 @@ export function DestinationGuide({ id }: { id: string }) {
                     : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
             </div>
           </div>
+          <FitLine d={d} />
           <button className={cx("btn btn-lg mt-3 w-full", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
             {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
             <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
@@ -149,7 +157,7 @@ export function DestinationGuide({ id }: { id: string }) {
             />
           </div>
           <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
-            {tab === "overview" && <Overview d={d} gallery={gallery} extract={photo.data?.extract} page={photo.data?.page} loading={photo.loading} />}
+            {tab === "overview" && <Overview d={d} gallery={gallery} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />}
             {tab === "weather" && <Weather d={d} />}
             {tab === "budget" && <Budget d={d} />}
             {tab === "entry" && (
@@ -157,10 +165,7 @@ export function DestinationGuide({ id }: { id: string }) {
                 {v ? <VisaDetail v={v} lang={lang} /> : visa.loading ? <Skeleton className="h-16" /> : (
                   <p className="text-[14px] text-ink-3">{tr("Add both nationalities in the traveller profiles to see the live entry rules.", "Ajoutez vos deux nationalités dans les profils pour voir les règles d'entrée en direct.")}</p>
                 )}
-                <p className="mt-5 border-t border-line pt-4 text-[12.5px] text-ink-3">
-                  {tr("Live from the open Passport Index dataset. Always confirm on the official government site before booking.", "En direct depuis le jeu de données ouvert Passport Index. Confirmez toujours sur le site officiel avant de réserver.")}{" "}
-                  <Link href="/guides/entry-rules" className="font-medium text-sage-700 underline">{tr("How entry rules work", "Comment marchent les règles d'entrée")}</Link>
-                </p>
+                <Official d={d} />
               </div>
             )}
             {tab === "places" && <Places d={d} />}
@@ -191,6 +196,30 @@ function Rate({ currency }: { currency: string }) {
   if (currency === "EUR") return <Fact icon="euro" label={tr("Currency", "Monnaie")} value="Euro" />;
   const r = data?.rates[currency];
   return <Fact icon="euro" label={tr("Live rate", "Taux du jour")} value={r ? `1 € = ${fmtNum(r, lang, r < 10 ? 2 : 0)} ${currency}` : currency} />;
+}
+
+/** Official pages to confirm entry rules and safety, plus how fresh the visa data is. */
+function Official({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const adv = advisoryFor(d.countryCode);
+  return (
+    <div className="mt-5 space-y-3 border-t border-line pt-4">
+      {adv ? (
+        <div className="flex flex-wrap gap-2">
+          <a href={adv.entry} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="shield" size={15} /> {tr("Entry rules · France Diplomatie", "Entrée et séjour · France Diplomatie")}</a>
+          <a href={adv.security} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Safety map", "Carte sécuritaire")}</a>
+          <a href={adv.alerts} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Latest alerts", "Dernières alertes")}</a>
+        </div>
+      ) : (
+        <p className="text-[13px] text-ink-2">{tr("French territory: same rules as mainland France for the French passport. Check the titre de séjour rules for overseas territories.", "Territoire français : mêmes règles qu'en métropole pour le passeport français. Vérifiez les règles du titre de séjour pour l'outre-mer.")}</p>
+      )}
+      <SourceLine
+        ids={adv ? ["passport", "diplomatie"] : ["passport"]}
+        note={LIVE.visaDate ? tr(`visa dataset last updated ${fmtDate(LIVE.visaDate, "en")}; always confirm officially before booking`, `jeu de données visas mis à jour le ${fmtDate(LIVE.visaDate, "fr")} ; confirmez toujours sur le site officiel`) : tr("always confirm officially before booking", "confirmez toujours sur le site officiel")}
+      />
+      <Link href="/guides/entry-rules" className="text-[12.5px] font-medium text-sage-700 underline">{tr("How entry rules work", "Comment marchent les règles d'entrée")}</Link>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -229,7 +258,7 @@ function Overview({ d, gallery, extract, page, loading }: { d: Destination; gall
           <p className="eyebrow mb-3">{tr("Pictures", "Photos")}</p>
           <Carousel label={tr("Photo gallery", "Galerie photo")}>
             {gallery.slice(1).map((g) => (
-              <Photo key={g.src} src={g.thumb} alt={g.alt} credit={g.credit} creditLink={g.link} className="aspect-[4/3] w-[280px] rounded-[var(--radius-md)] md:w-[340px]" />
+              <Photo key={g.src} src={g.src.replace(/\/(1280|1920)px-/, "/960px-")} alt={g.alt} credit={g.credit} creditLink={g.link} className="aspect-[4/3] w-[280px] rounded-[var(--radius-md)] md:w-[340px]" />
             ))}
           </Carousel>
         </section>
@@ -281,64 +310,112 @@ function ListCard({ icon, title, items }: { icon: IconName; title: string; items
 /* ------------------------------------------------------------------ */
 interface ClimateMonth { month: number; high: number | null; low: number | null; rainMm: number; rainDays: number; sunHours: number | null; sea?: number | null }
 
+const bestMonths = (d: Destination) => Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => monthRating(d, m) === "great");
+
+function FitLine({ d }: { d: Destination }) {
+  const { tr } = useT();
+  const pick = useForYou().picks.find((p) => p.d.id === d.id);
+  if (!pick) return null;
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
+      <span className="text-ink-3">{tr("Fit for you two", "Pour vous deux")}</span>
+      <ScoreWhy score={pick.score} parts={pick.parts} align="end" />
+    </div>
+  );
+}
+
+const ISSUE: Record<string, { en: string; fr: string }> = {
+  hot: { en: "very hot", fr: "très chaud" },
+  cold: { en: "cool for a holiday", fr: "frais pour des vacances" },
+  wet: { en: "rainy", fr: "pluvieux" },
+  humid: { en: "humid", fr: "humide" },
+  grey: { en: "often cloudy", fr: "souvent nuageux" },
+};
+
 function Weather({ d }: { d: Destination }) {
   const { tr, lang } = useT();
   const { s } = useStore();
   const beachy = (d.vibes.beach ?? 0) >= 3;
-  const { data, loading, error } = useFetch<{ months: ClimateMonth[]; period: string }>(`/api/climate?lat=${d.lat}&lon=${d.lon}${beachy ? "&sea=1" : ""}`);
+  const recent = useFetch<{ months: ClimateMonth[]; period: string }>(`/api/climate?lat=${d.lat}&lon=${d.lon}${beachy ? "&sea=1" : ""}`);
   const fc = useFetch<{ daily: { time: string[]; temperature_2m_max: number[]; temperature_2m_min: number[] } }>(`/api/forecast?lat=${d.lat}&lon=${d.lon}`);
   const tripMonth = s.trip.start ? Number(s.trip.start.slice(5, 7)) : null;
-  const [sel, setSel] = useState<number>(tripMonth ?? d.bestMonths[0] ?? 7);
-  if (loading) return <Skeleton className="h-[320px]" />;
-  if (error || !data) return <Empty icon="cloud" title={tr("Weather is taking a nap", "La météo fait la sieste")} body={tr("Couldn't reach Open-Meteo. Try again in a minute.", "Open-Meteo ne répond pas. Réessayez dans une minute.")} />;
-  const max = Math.max(...data.months.map((m) => m.high ?? 0), 30);
-  const rainMax = Math.max(...data.months.map((m) => m.rainMm), 100);
-  const m = data.months[sel - 1];
+  const [sel, setSel] = useState<number>(tripMonth ?? bestMonths(d)[0] ?? 7);
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  const mc = months.map((m) => monthClimate(d, m));
+  const has = mc.every(Boolean);
+  // 25-year NASA averages first; the last three years from Open-Meteo if NASA is missing
+  const hi = (m: number) => (has ? mc[m - 1]!.hi : recent.data?.months[m - 1]?.high ?? null);
+  const rain = (m: number) => (has ? mc[m - 1]!.rain : recent.data?.months[m - 1]?.rainMm ?? null);
+  if (!has && recent.loading) return <Skeleton className="h-[320px]" />;
+  if (!has && !recent.data) return <Empty icon="cloud" title={tr("Weather is taking a nap", "La météo fait la sieste")} body={tr("Couldn't reach the climate services. Try again in a minute.", "Les services climat ne répondent pas. Réessayez dans une minute.")} />;
+  const max = Math.max(...months.map((m) => hi(m) ?? 0), 30);
+  const rainMax = Math.max(...months.map((m) => rain(m) ?? 0), 100);
+  const m = mc[sel - 1];
+  const r = recent.data?.months[sel - 1];
   const rating = monthRating(d, sel);
+  const ed = editorialRating(d, sel);
   return (
     <div className="space-y-6">
       <div className="card p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-semibold">{tr("A typical year", "Une année type")}</p>
-          <p className="text-[12px] text-ink-3">Open-Meteo · {data.period}</p>
+          <p className="text-[12px] text-ink-3">{has ? tr(`Average of ${LIVE.climatePeriod || "25 years"}`, `Moyenne ${LIVE.climatePeriod || "sur 25 ans"}`) : `Open-Meteo · ${recent.data?.period}`}</p>
         </div>
         <div className="grid grid-cols-12 items-end gap-1 md:gap-2" role="list">
-          {data.months.map((x) => {
-            const r = monthRating(d, x.month);
+          {months.map((x) => {
+            const rr = monthRating(d, x);
+            const h = hi(x);
             return (
-              <button key={x.month} role="listitem" onClick={() => setSel(x.month)} className={cx("group flex flex-col items-center gap-1 rounded-lg py-2 transition-colors", sel === x.month ? "bg-sage-50 ring-1 ring-sage-300" : "hover:bg-linen")}>
-                <span className="num text-[12px] font-semibold">{x.high != null ? Math.round(x.high) : "–"}°</span>
+              <button key={x} role="listitem" aria-pressed={sel === x} onClick={() => setSel(x)} className={cx("group flex flex-col items-center gap-1 rounded-lg py-2 transition-colors", sel === x ? "bg-sage-50 ring-1 ring-sage-300" : "hover:bg-linen")}>
+                <span className="num text-[12px] font-semibold">{h != null ? Math.round(h) : "–"}°</span>
                 <span className="relative flex h-[120px] w-full items-end justify-center gap-0.5">
-                  <span className="w-[38%] rounded-t-sm bg-clay-300 transition-[height] duration-500" style={{ height: `${((x.high ?? 0) / max) * 100}%` }} />
-                  <span className="w-[38%] rounded-t-sm bg-sage-300/80 transition-[height] duration-500" style={{ height: `${(x.rainMm / rainMax) * 100}%` }} />
+                  <span className="w-[38%] rounded-t-sm bg-clay-300 transition-[height] duration-500" style={{ height: `${((h ?? 0) / max) * 100}%` }} />
+                  <span className="w-[38%] rounded-t-sm bg-sage-300/80 transition-[height] duration-500" style={{ height: `${((rain(x) ?? 0) / rainMax) * 100}%` }} />
                 </span>
-                <span className={cx("h-1 w-4 rounded-full", r === "great" ? "bg-sage-600" : r === "fine" ? "bg-sage-200" : "bg-sand")} />
-                <span className="text-[11.5px] text-ink-3 capitalize">{MONTHS[lang][x.month - 1]}</span>
+                <span className={cx("h-1 w-4 rounded-full", rr === "great" ? "bg-sage-600" : rr === "fine" ? "bg-sage-200" : "bg-sand")} />
+                <span className="text-[11.5px] text-ink-3 capitalize">{MONTHS[lang][x - 1]}</span>
               </button>
             );
           })}
         </div>
-        <div className="mt-3 flex gap-4 text-[11.5px] text-ink-3">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-ink-3">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-clay-300" /> {tr("Daytime high", "Max. en journée")}</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sage-300" /> {tr("Rain", "Pluie")}</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sage-300" /> {tr("Rain per month", "Pluie par mois")}</span>
+          <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full bg-sage-600" /> {tr("Ideal", "Idéal")}</span>
+          <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full bg-sage-200" /> {tr("Fine", "Correct")}</span>
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
         <div className="card p-5">
           <p className="mb-1 font-semibold capitalize">{MONTHS_LONG[lang][sel - 1]}</p>
-          <p className={cx("mb-4 text-[13.5px]", rating === "great" ? "text-sage-700" : rating === "fine" ? "text-ink-2" : "text-clay-600")}>
+          <p className={cx("text-[13.5px]", rating === "great" ? "text-sage-700" : rating === "fine" ? "text-ink-2" : "text-clay-600")}>
             {rating === "great" ? tr("One of the best months to go.", "L'un des meilleurs mois pour y aller.") : rating === "fine" ? tr("A good month, with some compromises.", "Un bon mois, avec quelques compromis.") : tr("Off-season: expect rain, heat or closures, and lower prices.", "Hors saison : pluie, chaleur ou fermetures possibles, et prix plus bas.")}
           </p>
-          <dl className="grid grid-cols-2 gap-3 text-[13.5px]">
-            <Stat label={tr("High / low", "Max / min")} value={`${m.high ?? "–"}° / ${m.low ?? "–"}°`} />
-            <Stat label={tr("Rainy days", "Jours de pluie")} value={String(m.rainDays)} />
-            <Stat label={tr("Rain", "Pluie")} value={`${m.rainMm} mm`} />
-            <Stat label={tr("Sunshine", "Soleil")} value={m.sunHours != null ? `${m.sunHours} h/${tr("day", "j")}` : "–"} />
-            {m.sea != null && <Stat label={tr("Sea", "Mer")} value={`${m.sea}°`} />}
+          {m && (
+            <p className="mt-1 text-[12.5px] text-ink-3">
+              {m.issues.length
+                ? tr(`The data says: ${m.issues.map((i) => ISSUE[i].en).join(", ")}.`, `Les données disent : ${m.issues.map((i) => ISSUE[i].fr).join(", ")}.`)
+                : tr("The data says: warm and mostly dry.", "Les données disent : chaud et plutôt sec.")}
+              {ed !== rating && tr(" Guides rate it higher; we lowered it because of the climate.", " Les guides le notent mieux ; nous l'avons baissé à cause du climat.")}
+            </p>
+          )}
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-[13.5px]">
+            <Stat label={tr("High / low", "Max / min")} value={m ? `${Math.round(m.hi)}° / ${Math.round(m.lo)}°` : `${r?.high ?? "–"}° / ${r?.low ?? "–"}°`} />
+            <Stat label={tr("Rain in the month", "Pluie sur le mois")} value={`${m ? m.rain : r?.rainMm ?? "–"} mm`} />
+            {m && <Stat label={tr("Humidity", "Humidité")} value={`${m.hum} %`} />}
+            {m && <Stat label={tr("Cloud cover", "Couverture nuageuse")} value={`${m.cloud} %`} />}
+            {r && <Stat label={tr("Rainy days (recent)", "Jours de pluie (récent)")} value={String(r.rainDays)} />}
+            {r?.sunHours != null && <Stat label={tr("Sunshine (recent)", "Soleil (récent)")} value={`${r.sunHours} h/${tr("day", "j")}`} />}
+            {r?.sea != null && <Stat label={tr("Sea (recent)", "Mer (récent)")} value={`${r.sea}°`} />}
           </dl>
+          <SourceLine
+            className="mt-4 border-t border-line pt-3"
+            ids={has ? ["nasa", "openmeteo"] : ["openmeteo"]}
+            note={has ? tr(`averages ${LIVE.climatePeriod}; "recent" = ${recent.data?.period ?? "last 3 years"}`, `moyennes ${LIVE.climatePeriod} ; « récent » = ${recent.data?.period ?? "3 dernières années"}`) : recent.data?.period}
+          />
         </div>
         <div className="card p-5">
-          <p className="mb-4 font-semibold">{tr("Right now", "En ce moment")}</p>
+          <p className="mb-4 font-semibold">{tr("Next 7 days", "7 prochains jours")}</p>
           {fc.data ? (
             <div className="grid grid-cols-7 gap-1 text-center">
               {fc.data.daily.time.map((t, i) => (
@@ -352,6 +429,7 @@ function Weather({ d }: { d: Destination }) {
           ) : (
             <Skeleton className="h-16" />
           )}
+          <SourceLine className="mt-4" ids={["openmeteo"]} note={tr("forecast, updated hourly", "prévision, mise à jour toutes les heures")} />
         </div>
       </div>
     </div>
@@ -377,7 +455,13 @@ function Budget({ d }: { d: Destination }) {
   const total = flights + stay;
   const pct = Math.min(1.4, total / s.trip.budget);
   const ok = total <= s.trip.budget;
+  const start = s.trip.start;
+  const end = start ? new Date(new Date(start + "T12:00").getTime() + nights * 86400000).toISOString().slice(0, 10) : null;
+  const links = bookingLinks(d, { from: s.travellers[0]?.airport || "PAR", start, end });
+  const pl = priceLevel(d.countryCode);
+  const fmtD = (iso: string) => new Date(iso + "T12:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
   return (
+    <div className="space-y-5">
     <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
       <div className="card space-y-6 p-5">
         <Range label={tr("Nights", "Nuits")} min={3} max={28} value={nights} onChange={setNights} format={(v) => String(v)} />
@@ -406,6 +490,51 @@ function Budget({ d }: { d: Destination }) {
           <Row label={tr("Per day for two", "Par jour à deux")} value={fmtMoney(d.dailyCost[level], lang)} muted />
         </dl>
       </div>
+    </div>
+
+    <div className="card divide-y divide-line">
+      <div className="p-5">
+        <p className="font-semibold">{tr("Where these numbers come from", "D'où viennent ces chiffres")}</p>
+        <p className="mt-1 text-[13px] text-ink-3">{tr("They are estimates for planning, not quotes. Check real prices for your dates with the links below.", "Ce sont des estimations pour s'organiser, pas des devis. Vérifiez les vrais prix à vos dates avec les liens ci-dessous.")}</p>
+      </div>
+      <div className="grid gap-5 p-5 md:grid-cols-2">
+        <div>
+          <p className="label">{tr("Flights", "Vols")}</p>
+          <p className="num text-[15px] font-semibold">{fmtMoney(d.flightCost[0], lang)} – {fmtMoney(d.flightCost[1], lang)} <span className="font-normal text-ink-3">{tr("per person, return", "par personne, aller-retour")}</span></p>
+          <p className="mt-1 text-[13px] text-ink-3">
+            {tr(
+              `Typical economy fares from Paris for ${fmtNum(kmFromParis(d), "en", 0)} km and about ${hoursLabel(d.flightHours)} of travel${d.direct ? ", direct flights exist" : ", usually one stop"}. Summer fares sit at the top of the range.`,
+              `Tarifs éco habituels depuis Paris pour ${fmtNum(kmFromParis(d), "fr", 0)} km et environ ${hoursLabel(d.flightHours)} de trajet${d.direct ? ", vols directs possibles" : ", souvent une escale"}. En été, plutôt le haut de la fourchette.`,
+            )}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="plane" size={15} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}</a>
+            <a href={links.skyscanner} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Skyscanner</a>
+          </div>
+        </div>
+        <div>
+          <p className="label">{tr("Stay, food and fun", "Séjour, repas et sorties")}</p>
+          <p className="num text-[15px] font-semibold">
+            {fmtMoney(d.dailyCost.budget, lang)} · {fmtMoney(d.dailyCost.mid, lang)} · {fmtMoney(d.dailyCost.luxury, lang)} <span className="font-normal text-ink-3">{tr("per day for two", "par jour à deux")}</span>
+          </p>
+          <p className="mt-1 text-[13px] text-ink-3">
+            {pl
+              ? tr(
+                  `Everyday prices there are about ${Math.round(pl.level * 100)}% of France's (World Bank ${pl.year}). Honeymoon hotels follow their own prices, so we set each level from typical rates for a double room.`,
+                  `Les prix du quotidien y sont à environ ${Math.round(pl.level * 100)} % de ceux de la France (Banque mondiale ${pl.year}). Les hôtels de lune de miel ont leurs propres tarifs : chaque niveau part des prix habituels d'une chambre double.`,
+                )
+              : tr("Each level starts from typical rates for a double room, plus meals and outings.", "Chaque niveau part des prix habituels d'une chambre double, plus repas et sorties.")}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={links.hotels} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="bed" size={15} /> Google Hotels</a>
+            <a href={links.booking} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Booking.com</a>
+          </div>
+        </div>
+      </div>
+      <div className="px-5 py-3">
+        <SourceLine ids={pl ? ["editorial", "worldbank"] : ["editorial"]} note={tr("links open live prices for two adults", "les liens ouvrent les prix en direct pour deux adultes")} />
+      </div>
+    </div>
     </div>
   );
 }

@@ -1,13 +1,30 @@
 import { ALL } from "@/data/destinations";
 import { VIBES, type Destination, type Level, type Region, type Vibe } from "@/data/types";
 import type { Lang } from "./model";
+import { kmFromParis, monthClimate, type SourceId } from "./live";
 
 export type MonthRating = "great" | "fine" | "avoid";
 
-export function monthRating(d: Destination, month: number): MonthRating {
+/** What travel editors and guides say about the month (crowds, storms, closures). */
+export function editorialRating(d: Destination, month: number): MonthRating {
   if (d.bestMonths.includes(month)) return "great";
   if (d.okMonths.includes(month)) return "fine";
   return "avoid";
+}
+
+/**
+ * The month verdict: the editorial view, checked against 25 years of NASA
+ * climate averages. Climate can only make a verdict more cautious (a "great"
+ * month that averages 200 mm of rain becomes "fine"); it never hides the
+ * reasons editors avoid a month, such as hurricanes or crowds.
+ */
+export function monthRating(d: Destination, month: number): MonthRating {
+  const ed = editorialRating(d, month);
+  const mc = monthClimate(d, month);
+  if (!mc) return ed;
+  if (ed === "great" && mc.comfort < 0.55) return "fine";
+  if (ed === "fine" && mc.comfort < 0.3) return "avoid";
+  return ed;
 }
 
 export function flightPerPerson(d: Destination, level: Level) {
@@ -126,27 +143,62 @@ export function passes(d: Destination, f: Filters) {
   return true;
 }
 
-/** 0 to 100: how well a destination fits what they asked for. */
-export function fitScore(d: Destination, f: Partial<Filters>) {
-  let s = 50;
+export interface ScorePart {
+  label: { en: string; fr: string };
+  pts: number;
+  source: SourceId;
+}
+
+/** Every factor of the fit score, with its points and where the data comes from. */
+export function fitParts(d: Destination, f: Partial<Filters>): ScorePart[] {
+  const parts: ScorePart[] = [{ label: { en: "Starting point", fr: "Point de départ" }, pts: 50, source: "editorial" }];
   const vibes = f.vibes ?? [];
-  if (vibes.length) s += (vibes.reduce((a, v) => a + (d.vibes[v] ?? 0), 0) / vibes.length) * 8 - 20;
-  else s += (d.vibes.romance ?? 2) * 3;
+  if (vibes.length) {
+    const avg = vibes.reduce((a, v) => a + (d.vibes[v] ?? 0), 0) / vibes.length;
+    parts.push({ label: { en: `Matches the moods you picked (${avg.toFixed(1)}/5)`, fr: `Correspond aux ambiances choisies (${avg.toFixed(1)}/5)` }, pts: Math.round(avg * 8 - 20), source: "editorial" });
+  } else {
+    const r = d.vibes.romance ?? 2;
+    parts.push({ label: { en: `Romance rating ${r}/5`, fr: `Note romantique ${r}/5` }, pts: r * 3, source: "editorial" });
+  }
   if (f.month) {
     const r = monthRating(d, f.month);
-    s += r === "great" ? 20 : r === "fine" ? 4 : -25;
+    const mc = monthClimate(d, f.month);
+    const facts = mc ? ` · ${Math.round(mc.hi)}°, ${mc.rain} mm` : "";
+    const ed = editorialRating(d, f.month);
+    const downgraded = ed !== r;
+    parts.push({
+      label: {
+        en: (r === "great" ? "Ideal month" : r === "fine" ? "Good month, some compromises" : "Off-season") + facts + (downgraded ? " (climate data lowered the editors' rating)" : ""),
+        fr: (r === "great" ? "Mois idéal" : r === "fine" ? "Bon mois, quelques compromis" : "Hors saison") + facts + (downgraded ? " (les données climat ont baissé la note)" : ""),
+      },
+      pts: r === "great" ? 20 : r === "fine" ? 4 : -25,
+      source: mc ? "nasa" : "editorial",
+    });
   }
   if (f.budget != null && f.nights) {
     const lvl = bestLevelFor(d, f.nights, f.budget);
-    s += lvl === "luxury" ? 12 : lvl === "mid" ? 8 : lvl === "budget" ? 2 : -30;
+    parts.push({
+      label: lvl
+        ? { en: `${LEVEL_LABEL[lvl].en} trip fits the budget`, fr: `Voyage ${LEVEL_LABEL[lvl].fr.toLowerCase()} dans le budget` }
+        : { en: "Over budget even on a shoestring", fr: "Hors budget même en version économique" },
+      pts: lvl === "luxury" ? 12 : lvl === "mid" ? 8 : lvl === "budget" ? 2 : -30,
+      source: "editorial",
+    });
   }
   if (f.nights) {
     const [a, b] = d.idealNights;
-    if (f.nights < a) s -= (a - f.nights) * 2;
-    if (f.nights > b + 4) s -= 4;
+    if (f.nights < a) parts.push({ label: { en: `Short for the distance (${kmFromParis(d).toLocaleString("en")} km): ${a}+ nights is better`, fr: `Court pour la distance (${kmFromParis(d).toLocaleString("fr")} km) : ${a} nuits ou plus` }, pts: -(a - f.nights) * 2, source: "editorial" });
+    if (f.nights > b + 4) parts.push({ label: { en: "Long stay for one place: add a second stop", fr: "Long séjour pour un seul lieu : ajoutez une étape" }, pts: -4, source: "editorial" });
   }
-  if (d.tier === "flagship") s += 3;
-  return Math.max(0, Math.min(100, Math.round(s)));
+  if (d.tier === "flagship") parts.push({ label: { en: "Classic honeymoon pick", fr: "Grand classique de lune de miel" }, pts: 3, source: "editorial" });
+  return parts;
+}
+
+export const sumParts = (parts: ScorePart[]) => Math.max(0, Math.min(100, Math.round(parts.reduce((a, p) => a + p.pts, 0))));
+
+/** 0 to 100: how well a destination fits what they asked for. */
+export function fitScore(d: Destination, f: Partial<Filters>) {
+  return sumParts(fitParts(d, f));
 }
 
 export function search(f: Filters) {

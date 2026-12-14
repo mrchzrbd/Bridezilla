@@ -289,6 +289,7 @@ function AccountMenu() {
               <MenuItem icon="settings" href="/account" onClick={close}>{tr("Account center", "Centre du compte")}</MenuItem>
               <MenuItem icon="users" href="/account#travellers" onClick={close}>{tr("Traveller profiles", "Profils voyageurs")}</MenuItem>
               <MenuItem icon="book" href="/guides" onClick={close}>{tr("Guides", "Guides")}</MenuItem>
+              <MenuItem icon="shield" href="/sources" onClick={close}>{tr("Sources & method", "Sources et méthode")}</MenuItem>
               {partner && (
                 <MenuItem icon="undo" onClick={() => { close(); setWho(true); }}>
                   {tr(`Switch to ${partner.name}`, `Passer à ${partner.name}`)}
@@ -337,6 +338,7 @@ function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => voi
     { href: "/plan?tab=itinerary", icon: "calendar", label: tr("Day by day", "Jour par jour") },
     { href: "/plan?tab=budget", icon: "wallet", label: tr("Budget", "Budget") },
     { href: "/plan?tab=ready", icon: "passport", label: tr("Papers & packing", "Papiers et valise") },
+    { href: "/sources", icon: "shield", label: tr("Sources & method", "Sources et méthode") },
     { href: "/account", icon: "settings", label: tr("Account center", "Centre du compte") },
   ];
   useEffect(onClose, [path]); // eslint-disable-line react-hooks/exhaustive-deps
