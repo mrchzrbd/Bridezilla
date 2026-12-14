@@ -23,7 +23,7 @@ import type { Destination } from "../src/data/types";
 const ROOT = join(__dirname, "..");
 const LIVE = join(ROOT, "src/data/live.json");
 const GALLERY = join(ROOT, "public/data/gallery.json");
-const UA = "HoneymoonHub/1.0 (personal, non-commercial gift project; data refresh at build time)";
+const UA = "HoneymoonHub/1.0 (personal non-commercial travel planner; build-time data refresh)";
 
 type Json = Record<string, unknown>;
 const prev: Json = existsSync(LIVE) ? JSON.parse(readFileSync(LIVE, "utf8")) : {};
@@ -38,12 +38,16 @@ async function get(url: string, timeout = 15000): Promise<Response> {
     clearTimeout(t);
   }
 }
-async function json<T>(url: string, tries = 2): Promise<T> {
+async function json<T>(url: string, tries = 3): Promise<T> {
   let last: unknown;
   for (let i = 0; i < tries; i++) {
     try {
       const r = await get(url);
-      if (r.status === 429 || r.status >= 500) throw new Error(`${r.status}`);
+      if (r.status === 429 || r.status >= 500) {
+        const wait = Number(r.headers.get("retry-after")) || 0;
+        if (wait) await new Promise((res) => setTimeout(res, Math.min(wait, 20) * 1000));
+        throw new Error(`${new URL(url).host} answered ${r.status}`);
+      }
       if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
       return (await r.json()) as T;
     } catch (e) {
@@ -171,6 +175,7 @@ function queries(d: Destination) {
   return [...new Set(qs)];
 }
 
+const photoErrors: string[] = [];
 async function photosFor(d: Destination): Promise<Photo[]> {
   const seen = new Set<string>();
   const out: Photo[] = [];
@@ -189,7 +194,7 @@ async function photosFor(d: Destination): Promise<Photo[]> {
     try {
       push(await commonsSearch(q, "Quality_images"));
     } catch (e) {
-      console.warn(`photos ${d.id} QI: ${e}`);
+      photoErrors.push(`${d.id}: ${e}`);
     }
   }
   if (out.length < 4) {
@@ -285,10 +290,11 @@ async function main() {
     "photos",
     async () => {
       await commonsSearch('"Eiffel Tower"', "Quality_images", 1); // preflight
-      const res = await pool(ALL, 4, async (d) => [d.id, await photosFor(d)] as const);
+      // one at a time: Wikimedia asks API clients not to run requests in parallel
+      const res = await pool(ALL, 1, async (d) => [d.id, await photosFor(d)] as const);
       const got = res.filter(([, p]) => p.length);
       console.log(`  photos for ${got.length}/${ALL.length} places`);
-      if (got.length < ALL.length / 2) throw new Error(`only ${got.length} places got photos`);
+      if (got.length < ALL.length / 2) throw new Error(`only ${got.length} places got photos; ${photoErrors.length} errors, first: ${photoErrors[0] ?? "none"}`);
       return Object.fromEntries(res);
     },
     Object.keys(prevGallery).length ? prevGallery : null,
