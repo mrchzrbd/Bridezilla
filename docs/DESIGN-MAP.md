@@ -84,6 +84,8 @@ This page maps every item from Marc's four lists to the place in the app where y
 | Contour lines | Empty states, mega-menu shortcut, "Swipe together" card |
 | Square-dot grid | The swipe deck's stage |
 | Halftone | Behind "It's a match" on Home |
+| Felt texture | Home: behind the boarding pass |
+| 16 board backgrounds | Planner → Background: grainy sage, grainy terracotta, felt, fluted glass, thermal, water ripples, speckled graphite, blueprint, paper, contour lines, cloud sky, pixel mosaic, stippled, dot grid, iridescent, ASCII |
 
 ## Live data
 
@@ -96,3 +98,19 @@ This page maps every item from Marc's four lists to the place in the app where y
 | Places to see, eat, sleep | Wikivoyage | Destination → Places |
 | Photos and summaries | Wikipedia / Wikimedia Commons (Unsplash if a key is set) | Everywhere |
 | Local time | Open-Meteo time zone | Home tiles, destination |
+
+## v3 (14 Dec): Planner and anti-"AI look" pass
+
+**Menu:** Home · Explore · Together · Planner · Trip. Together has 4 tabs (Swipe, Matches, Rank, Compare & decide). Trip has 5 (Bookings, Day by day, Map, Budget, Papers & packing).
+
+**Planner** (`/board`), built like Trello:
+- Boards with lists and cards, drag and drop between lists (confetti when a card lands in the "done" list), add/rename/delete lists, inline "Add a card" that shakes when empty.
+- Card: labels, who (Sarah/Cédric), due date with "Late" in words, cover colour or the destination photo, checklist with progress bar, notes, link and cost (accordion), comments, a ♥ vote, archive with Undo toast, delete with confirm. Opens as a drawer on desktop, a bottom sheet on phones.
+- Views: Board, Calendar (all boards, wedding and trip days marked), Table (sortable, paginated), Notes (sticky-note wall, pin, colours).
+- Filter popover: search with dissolve clear, label chips, people, due segmented control.
+- 6 templates: Honeymoon plan (seeded for them, with real starter cards and dates), Wedding → honeymoon week, Payments, Ideas & inspiration, Thank-yous & gifts, Blank.
+- Destination pages have "Add to the Planner"; search (Ctrl K) finds cards and notes.
+
+**For-you engine** (`src/lib/suggest.ts`): month, budget and trip length, plus taste learned from every yes, match, shortlist, rank, "not for us" and veto, the partner's yeses, flight-length preferences and the must-have / never lists. Each pick shows up to 3 short reasons ("Cédric said yes", "Like Azores", "Great in July"). Same ranking on Home, Explore and the swipe deck. Visas never lower a score.
+
+**AI-look fixes** (from published "AI slop" pattern lists): removed the hero metric row, the stat rings, the identical card grids, icon-above-heading cards, repeated eyebrow + title + subtitle on every section and most explanatory sub-lines. Home is now a boarding pass (route, date, budget, countdown, gate = stage, next step), one combined to-do list, a board peek, pinned notes, an editorial pick (one big, four rows) and a plain reading list.

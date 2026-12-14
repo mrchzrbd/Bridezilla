@@ -6,7 +6,8 @@ import { ALL, BY_ID } from "@/data/destinations";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
 import { fmtMoney, MONTHS, useT } from "@/lib/i18n";
-import { dname, estimateTotal, fitScore, hoursLabel, monthRating, signals, SIGNAL_LABEL, tagline } from "@/lib/logic";
+import { rankForYou } from "@/lib/suggest";
+import { dname, estimateTotal, hoursLabel, monthRating, signals, SIGNAL_LABEL, tagline } from "@/lib/logic";
 import { countryName, flag } from "@/lib/countries";
 import { Icon } from "@/components/Icon";
 import { Avatar, Confetti, Empty, Modal, Photo, PopNumber, cx } from "@/components/ui";
@@ -32,9 +33,8 @@ export function Swipe({ onSeeMatches }: { onSeeMatches: () => void }) {
   const deck = useMemo(() => {
     if (!me) return [];
     const seen = (d: Destination) => (s.hearts[d.id] ?? []).includes(me.id) || (s.passes[d.id] ?? []).includes(me.id);
-    const fit = (d: Destination) => fitScore(d, { month, nights: s.trip.nights, budget: s.trip.budget });
-    const partnerYes = (d: Destination) => (partner && (s.hearts[d.id] ?? []).includes(partner.id) ? 1 : 0);
-    return ALL.filter((d) => !seen(d)).sort((a, b) => partnerYes(b) - partnerYes(a) || fit(b) - fit(a));
+    // the "for you" engine: partner's yeses, taste learned from earlier swipes, month, budget
+    return rankForYou(s, me.id, lang).picks.map((p) => p.d).filter((d) => !seen(d));
     // Only re-sort when the person changes, so cards don't jump while swiping.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);

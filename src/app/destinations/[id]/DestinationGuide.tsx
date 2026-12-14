@@ -17,6 +17,8 @@ import { Accordion, Carousel, Crumbs, Empty, HeartButton, IconSwap, Modal, Photo
 import { DestinationCard, useHeart, usePhoto } from "@/components/DestinationCard";
 import { LiveDot, WeekStrip, localTime, useForecast, useNow, wmo } from "@/components/Live";
 import { MapView, type MapPoint } from "@/components/MapView";
+import { usePlanner } from "@/app/board/usePlanner";
+import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { VisaBadge, VisaDetail, useCoupleVisa } from "@/components/Visa";
 
 type Tab = "overview" | "weather" | "budget" | "entry" | "places" | "practical" | "similar";
@@ -105,6 +107,7 @@ export function DestinationGuide({ id }: { id: string }) {
             {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
             <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
           </button>
+          <ToPlanner d={d} />
           <label className="mt-4 block">
             <span className="label">{tr("Our notes", "Nos notes")}</span>
             <textarea
@@ -602,5 +605,29 @@ function LiveNow({ d, gallery }: { d: Destination; gallery: { src: string; thumb
         )}
       </Modal>
     </section>
+  );
+}
+
+/** Drop this place onto the Planner's honeymoon board as an idea card. */
+function ToPlanner({ d }: { d: Destination }) {
+  const { s, toast } = useStore();
+  const { tr, lang } = useT();
+  const { addCard } = usePlanner();
+  const b = s.boards.find((x) => x.id === HONEYMOON_BOARD_ID && !x.deleted);
+  const on = b?.cards.some((c) => c.destId === d.id && !c.deleted);
+  if (!b) return null;
+  const first = liveLists(b)[0];
+  return (
+    <button
+      className="btn btn-ghost mt-1 w-full"
+      disabled={on}
+      onClick={() => {
+        addCard(b.id, first.id, dname(d, lang), { destId: d.id, link: `/destinations/${d.id}` });
+        toast({ text: tr("Added to the Planner", "Ajouté au planner"), tone: "success", action: { label: tr("Open", "Ouvrir"), run: () => (window.location.href = "/board") } });
+      }}
+    >
+      <IconSwap on={!!on} a="board" b="check" size={16} />
+      <SwapText>{on ? tr("On the Planner", "Dans le planner") : tr("Add to the Planner", "Ajouter au planner")}</SwapText>
+    </button>
   );
 }

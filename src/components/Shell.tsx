@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { usePlanner } from "@/app/board/usePlanner";
+import { HONEYMOON_BOARD_ID } from "@/lib/boards";
 import { Icon, type IconName } from "./Icon";
 import { Avatar, Modal, Popover, MenuItem, Sheet, Toasts, cx, Segmented } from "./ui";
 import { Welcome } from "./Welcome";
@@ -17,7 +19,8 @@ const NAV: { href: string; icon: IconName; en: string; fr: string }[] = [
   { href: "/", icon: "home", en: "Home", fr: "Accueil" },
   { href: "/discover", icon: "compass", en: "Explore", fr: "Explorer" },
   { href: "/shortlist", icon: "heart", en: "Together", fr: "À deux" },
-  { href: "/plan", icon: "suitcase", en: "Our trip", fr: "Notre voyage" },
+  { href: "/board", icon: "board", en: "Planner", fr: "Planner" },
+  { href: "/plan", icon: "suitcase", en: "Trip", fr: "Voyage" },
 ];
 
 function active(path: string, href: string) {
@@ -25,7 +28,14 @@ function active(path: string, href: string) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { ready, s, local } = useStore();
+  const { ready, s, local, sync, me } = useStore();
+  const { createBoard } = usePlanner();
+  // Seed the honeymoon board once the shared space has loaded (fixed id, so two phones never make two).
+  useEffect(() => {
+    if (!ready || !me || sync === "loading" || !s.reviewedAt) return;
+    if (!s.boards.some((b) => b.id === HONEYMOON_BOARD_ID)) createBoard("honeymoon", HONEYMOON_BOARD_ID);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, me?.id, sync, s.reviewedAt, s.boards.length]);
   const path = usePathname();
   const [search, setSearch] = useState(false);
 
@@ -55,7 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <TopBar path={path} onSearch={() => setSearch(true)} />
-      <main id="main" className="mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20">
+      <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
         {children}
       </main>
       <BottomTabs path={path} />
@@ -321,11 +331,12 @@ function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => voi
   const links: { href: string; icon: IconName; label: string }[] = [
     ...NAV.map((n) => ({ href: n.href, icon: n.icon, label: tr(n.en, n.fr) })),
     { href: "/shortlist?tab=swipe", icon: "sparkle", label: tr("Swipe together", "Swiper à deux") },
+    { href: "/board?view=notes", icon: "edit", label: tr("Notes", "Notes") },
+    { href: "/board?view=calendar", icon: "calendar", label: tr("Calendar", "Calendrier") },
     { href: "/guides", icon: "book", label: tr("Guides", "Guides") },
     { href: "/plan?tab=itinerary", icon: "calendar", label: tr("Day by day", "Jour par jour") },
     { href: "/plan?tab=budget", icon: "wallet", label: tr("Budget", "Budget") },
-    { href: "/plan?tab=documents", icon: "passport", label: tr("Documents & visas", "Documents et visas") },
-    { href: "/plan?tab=packing", icon: "suitcase", label: tr("Packing", "Valise") },
+    { href: "/plan?tab=ready", icon: "passport", label: tr("Papers & packing", "Papiers et valise") },
     { href: "/account", icon: "settings", label: tr("Account center", "Centre du compte") },
   ];
   useEffect(onClose, [path]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -347,12 +358,12 @@ function BottomTabs({ path }: { path: string }) {
   const { tr } = useT();
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/90 backdrop-blur-xl md:hidden" aria-label={tr("Main", "Principal")}>
-      <div className="mx-auto grid max-w-md grid-cols-4">
+      <div className="mx-auto grid max-w-lg grid-cols-5">
         {NAV.map((n) => {
           const on = active(path, n.href);
           return (
-            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[12px] font-medium">
-              <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-200", on ? "bg-sage-100 text-sage-800" : "text-ink-3")}>
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11.5px] font-medium">
+              <span className={cx("grid h-8 w-12 place-items-center rounded-full transition-colors duration-200", on ? "bg-sage-100 text-sage-800" : "text-ink-3")}>
                 <Icon name={n.icon} size={20} fill={on && n.icon === "heart" ? "currentColor" : "none"} />
               </span>
               <span className={on ? "text-ink" : "text-ink-3"}>{tr(n.en, n.fr)}</span>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ALL, BY_ID } from "@/data/destinations";
 import { REGIONS, REGION_FR, VIBES, VIBE_FR, VIBE_LABELS, type Region, type Vibe } from "@/data/types";
+import { useForYou } from "@/lib/suggest";
 import { DEFAULT_FILTERS, LEVEL_LABEL, fitScore, hoursLabel, monthRating, search, signals, type Filters, dname } from "@/lib/logic";
 import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
@@ -81,15 +82,21 @@ function Discover() {
     [f, within, s.trip.budget],
   );
   const ctxMonth = f.month ?? (useTrip ? tripMonth : null);
+  const forYou = useForYou();
   const results = useMemo(() => {
     const list = search(effective);
+    if (effective.sort === "fit" && useTrip && !effective.vibes.length && !effective.q) {
+      // "For you": same engine as Home and the swipe deck, so all three agree
+      const mine = new Map(forYou.picks.map((p) => [p.d.id, p.score]));
+      return list.map((r) => ({ ...r, score: mine.get(r.d.id) ?? r.score })).sort((a, b) => b.score - a.score);
+    }
     if (effective.sort === "fit" && useTrip) {
       return list
         .map((r) => ({ ...r, score: fitScore(r.d, { ...effective, month: ctxMonth, budget: s.trip.budget }) }))
         .sort((a, b) => b.score - a.score);
     }
     return list;
-  }, [effective, useTrip, ctxMonth, s.trip.budget]);
+  }, [effective, useTrip, ctxMonth, s.trip.budget, forYou]);
 
   useEffect(() => setPage(1), [effective, useTrip]);
   const pages = Math.ceil(results.length / PER_PAGE);
@@ -113,13 +120,9 @@ function Discover() {
   return (
     <div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-1.5">{tr("Step 1 · Dream", "Étape 1 · Rêver")}</p>
-          <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Explore", "Explorer")}</h1>
-          <p className="mt-1.5 text-[15px] text-ink-3">
-            {tr(`${ALL.length} honeymoon destinations. Heart anything that makes you smile.`, `${ALL.length} destinations de lune de miel. Mettez un cœur à tout ce qui vous fait envie.`)}
-          </p>
-        </div>
+        <h1 className="display text-[34px] leading-tight md:text-[44px]">
+          {tr("Explore", "Explorer")} <span className="num text-ink-3">{ALL.length}</span>
+        </h1>
         <Segmented
           label={tr("View", "Affichage")}
           value={view}
@@ -149,7 +152,7 @@ function Discover() {
         <div className="flex-1" />
         <div className="flex items-center gap-2">
           <select className="field h-11 w-auto rounded-full pr-8 text-[13.5px]" value={f.sort} onChange={(e) => setF((x) => ({ ...x, sort: e.target.value as Filters["sort"] }))} aria-label={tr("Sort", "Trier")}>
-            <option value="fit">{tr("Best fit for us", "Le plus adapté")}</option>
+            <option value="fit">{tr("For you", "Pour vous")}</option>
             <option value="cost">{tr("Lowest cost", "Le moins cher")}</option>
             <option value="flight">{tr("Shortest flight", "Le vol le plus court")}</option>
             <option value="name">{tr("A to Z", "De A à Z")}</option>

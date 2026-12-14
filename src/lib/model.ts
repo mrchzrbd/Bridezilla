@@ -1,5 +1,6 @@
 import { GIFT } from "@/config/gift";
 import type { Level } from "@/data/types";
+import type { Board, Memo } from "./boards";
 
 export type Lang = "en" | "fr";
 export type Localized = { en: string; fr: string };
@@ -95,6 +96,9 @@ export interface SharedState {
   packing: PackItem[];
   tasks: Record<string, { done: boolean; by: string; at: string }>;
   activity: ActivityEntry[];
+  /** Planner: Trello-style boards and the sticky-notes wall */
+  boards: Board[];
+  memos: Memo[];
 }
 
 /** Per device only. */
@@ -152,6 +156,8 @@ export function emptyPlanning(): Omit<SharedState, "v" | "giftOpenedAt" | "revie
     packing: [],
     tasks: {},
     activity: [],
+    boards: [],
+    memos: [],
   };
 }
 

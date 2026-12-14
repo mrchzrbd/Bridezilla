@@ -33,7 +33,10 @@ function Shortlist() {
   const { tr } = useT();
   const sp = useSearchParams();
   const router = useRouter();
-  const [tab, setTabState] = useState<Tab>((sp.get("tab") as Tab) || (s.shortlist.length ? "rank" : "swipe"));
+  const [tab, setTabState] = useState<Tab>(() => {
+    const t = (sp.get("tab") as Tab) || (s.shortlist.length ? "rank" : "swipe");
+    return t === "compare" ? "decide" : t;
+  });
   const setTab = (t: Tab) => {
     setTabState(t);
     router.replace(`/shortlist?tab=${t}`, { scroll: false });
@@ -42,30 +45,30 @@ function Shortlist() {
 
   return (
     <div>
-      <header className="mb-6">
-        <p className="eyebrow mb-1.5">{tr("Swipe, match, rank, decide", "Swiper, matcher, classer, décider")}</p>
+      <header className="mb-5 flex items-baseline gap-3">
         <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Together", "À deux")}</h1>
-        <p className="mt-1.5 max-w-2xl text-[15px] text-ink-3">
-          {tr("Say yes or no to places on your own phone. Where you both say yes, it's a match. Then rank your matches and pick one.", "Dites oui ou non aux destinations, chacun sur son téléphone. Quand vous dites oui tous les deux, c'est un match. Ensuite, classez vos matchs et choisissez.")}
-        </p>
+        <span className="text-[15px] text-ink-3">{tr("swipe · match · rank · decide", "swiper · matcher · classer · décider")}</span>
       </header>
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
           { value: "swipe", label: tr("Swipe", "Swiper") },
-          { value: "hearts", label: tr("Hearts & matches", "Cœurs et matchs"), count: hearted.length },
-          { value: "rank", label: tr("Shortlist & rank", "Sélection et classement"), count: s.shortlist.length },
-          { value: "compare", label: tr("Compare", "Comparer") },
-          { value: "decide", label: tr("Decide", "Décider") },
+          { value: "hearts", label: tr("Matches", "Matchs"), count: hearted.length },
+          { value: "rank", label: tr("Rank", "Classer"), count: s.shortlist.length },
+          { value: "decide", label: tr("Compare & decide", "Comparer et décider") },
         ]}
       />
       <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
         {tab === "swipe" && <Swipe onSeeMatches={() => setTab("hearts")} />}
         {tab === "hearts" && <Hearts ids={hearted} />}
-        {tab === "rank" && <Rank onCompare={() => setTab("compare")} />}
-        {tab === "compare" && <Compare />}
-        {tab === "decide" && <Decide />}
+        {tab === "rank" && <Rank onCompare={() => setTab("decide")} />}
+        {(tab === "decide" || tab === "compare") && (
+          <div className="flex flex-col gap-12">
+            <Compare />
+            <Decide />
+          </div>
+        )}
       </div>
     </div>
   );

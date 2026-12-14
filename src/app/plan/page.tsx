@@ -14,7 +14,7 @@ import { AvatarGroup, Confirm, Empty, Field, Sheet, Tabs, Tip, cx } from "@/comp
 import { Budget, Documents, Itinerary, Packing, Route } from "./PlanExtras";
 import { GooeyAdd, ItemSheet, KIND_META, STATUS_META } from "@/components/PlanItem";
 
-type Tab = "board" | "itinerary" | "route" | "budget" | "documents" | "packing";
+type Tab = "board" | "itinerary" | "route" | "budget" | "ready" | "documents" | "packing";
 
 export default function Page() {
   return (
@@ -29,7 +29,10 @@ function Plan() {
   const { tr, lang } = useT();
   const sp = useSearchParams();
   const router = useRouter();
-  const [tab, setTabState] = useState<Tab>((sp.get("tab") as Tab) || "board");
+  const [tab, setTabState] = useState<Tab>(() => {
+    const t = (sp.get("tab") as Tab) || "board";
+    return t === "documents" || t === "packing" ? "ready" : t;
+  });
   const setTab = (t: Tab) => {
     setTabState(t);
     router.replace(`/plan?tab=${t}`, { scroll: false });
@@ -42,7 +45,6 @@ function Plan() {
     <div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-1.5">{tr("Steps 4 and 5 · Plan every detail, get ready", "Étapes 4 et 5 · Tout organiser, être prêts")}</p>
           <h1 className="display text-[34px] leading-tight md:text-[44px]">
             {chosen.length ? chosen.map((d) => dname(d, lang)).join(" + ") : tr("Our trip", "Notre voyage")}
           </h1>
@@ -60,7 +62,7 @@ function Plan() {
       {!s.choice.lockedAt && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-clay-50 px-4 py-3 text-[14px] text-clay-800">
           <Icon name="info" />
-          <span className="flex-1">{tr("You haven't locked a destination yet. You can already collect ideas here.", "Vous n'avez pas encore validé de destination. Vous pouvez déjà rassembler des idées ici.")}</span>
+          <span className="flex-1">{tr("No destination locked yet.", "Pas encore de destination validée.")}</span>
           <Link href="/shortlist?tab=decide" className="font-semibold underline">{tr("Go decide", "Décider")}</Link>
         </div>
       )}
@@ -69,12 +71,11 @@ function Plan() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "board", label: tr("Board", "Tableau"), count: s.items.length },
+          { value: "board", label: tr("Bookings", "Réservations"), count: s.items.length },
           { value: "itinerary", label: tr("Day by day", "Jour par jour") },
           { value: "route", label: tr("Map", "Carte") },
           { value: "budget", label: tr("Budget", "Budget") },
-          { value: "documents", label: tr("Documents & to-dos", "Documents et tâches") },
-          { value: "packing", label: tr("Packing", "Valise") },
+          { value: "ready", label: tr("Papers & packing", "Papiers et valise") },
         ]}
       />
       <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
@@ -82,8 +83,12 @@ function Plan() {
         {tab === "itinerary" && <Itinerary onOpen={setEditing} />}
         {tab === "route" && <Route onOpen={setEditing} />}
         {tab === "budget" && <Budget />}
-        {tab === "documents" && <Documents />}
-        {tab === "packing" && <Packing />}
+        {(tab === "ready" || tab === "documents" || tab === "packing") && (
+          <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
+            <Documents />
+            <Packing />
+          </div>
+        )}
       </div>
       <ItemSheet item={editing} kind={kind} onClose={() => { setEditing(null); setKind(undefined); }} />
       <GooeyAdd onPick={(k) => { setKind(k); setEditing("new"); }} />

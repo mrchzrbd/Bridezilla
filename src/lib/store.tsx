@@ -13,6 +13,7 @@ import {
   type SharedState,
   type Traveller,
 } from "./model";
+import { mergeBoards, mergeMemos } from "./boards";
 
 const SHARED_KEY = "hq-shared-v2";
 const LOCAL_KEY = "hq-local-v2";
@@ -71,6 +72,9 @@ function normalise(s: Partial<SharedState>): SharedState {
     ...s,
     trip: { ...base.trip, ...(s.trip ?? {}) },
     choice: { ...base.choice, ...(s.choice ?? {}) },
+    boards: s.boards ?? [],
+    memos: s.memos ?? [],
+    passes: s.passes ?? {},
     travellers: (s.travellers ?? base.travellers).map((t, i) => ({ ...base.travellers[i % base.travellers.length], ...t })),
   } as SharedState;
 }
@@ -313,6 +317,8 @@ function mergeShared(remote: SharedState, mine: SharedState): SharedState {
     hearts: unionLists(remote.hearts, mine.hearts),
     passes: unionLists(remote.passes ?? {}, mine.passes ?? {}),
     items: byId(remote.items, mine.items),
+    boards: mergeBoards(remote.boards, mine.boards),
+    memos: mergeMemos(remote.memos, mine.memos),
     packing: byId(remote.packing, mine.packing),
     activity: [...new Map([...mine.activity, ...remote.activity].map((a) => [a.at + a.who, a])).values()]
       .sort((x, y) => y.at.localeCompare(x.at))

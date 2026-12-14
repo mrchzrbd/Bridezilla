@@ -44,8 +44,11 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       { id: "p-map", group: tr("Pages", "Pages"), icon: "map", title: tr("World map", "Carte du monde"), href: "/discover?view=map" },
       { id: "p-short", group: tr("Pages", "Pages"), icon: "heart", title: tr("Our shortlist", "Notre sélection"), href: "/shortlist" },
       { id: "p-rank", group: tr("Pages", "Pages"), icon: "list", title: tr("Rank our favourites", "Classer nos favoris"), href: "/shortlist?tab=rank" },
+      { id: "p-board", group: tr("Pages", "Pages"), icon: "board", title: tr("Planner board", "Tableau du planner"), href: "/board" },
+      { id: "p-notes", group: tr("Pages", "Pages"), icon: "edit", title: tr("Notes wall", "Mur de notes"), href: "/board?view=notes" },
+      { id: "p-cal", group: tr("Pages", "Pages"), icon: "calendar", title: tr("Calendar", "Calendrier"), href: "/board?view=calendar" },
       { id: "p-compare", group: tr("Pages", "Pages"), icon: "layers", title: tr("Compare side by side", "Comparer côte à côte"), href: "/shortlist?tab=compare" },
-      { id: "p-plan", group: tr("Pages", "Pages"), icon: "board", title: tr("Trip board", "Tableau du voyage"), href: "/plan" },
+      { id: "p-plan", group: tr("Pages", "Pages"), icon: "suitcase", title: tr("Trip bookings", "Réservations du voyage"), href: "/plan" },
       { id: "p-itin", group: tr("Pages", "Pages"), icon: "calendar", title: tr("Day by day", "Jour par jour"), href: "/plan?tab=itinerary" },
       { id: "p-budget", group: tr("Pages", "Pages"), icon: "wallet", title: tr("Budget", "Budget"), href: "/plan?tab=budget" },
       { id: "p-docs", group: tr("Pages", "Pages"), icon: "passport", title: tr("Documents and visas", "Documents et visas"), href: "/plan?tab=documents" },
@@ -65,8 +68,21 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       .slice(0, words.length ? 5 : 3)
       .map((g) => ({ id: "g-" + g.id, group: tr("Guides", "Guides"), icon: g.icon, title: L(g.title), sub: L(g.summary), href: `/guides/${g.id}` }));
     const pg = pages.filter((p) => !words.length || words.every((w) => norm(p.title).includes(w)));
-    return [...dest, ...guides, ...pg];
-  }, [q, s.shortlist, lang, tr, L, pages]);
+    const cards: Hit[] = words.length
+      ? s.boards
+          .filter((b) => !b.deleted)
+          .flatMap((b) => b.cards.filter((c) => !c.deleted && words.every((w) => norm(`${c.title} ${c.desc ?? ""}`).includes(w))).map((c) => ({ b, c })))
+          .slice(0, 6)
+          .map(({ b, c }) => ({ id: "c-" + c.id, group: tr("Planner", "Planner"), icon: "board" as const, title: c.title, sub: `${b.emoji} ${b.name}`, href: `/board?b=${b.id}` }))
+      : [];
+    const notes: Hit[] = words.length
+      ? s.memos
+          .filter((m) => !m.deleted && words.every((w) => norm(m.text).includes(w)))
+          .slice(0, 4)
+          .map((m) => ({ id: "m-" + m.id, group: tr("Notes", "Notes"), icon: "edit" as const, title: m.text.split("\n")[0].slice(0, 80), href: "/board?view=notes" }))
+      : [];
+    return [...cards, ...notes, ...dest, ...guides, ...pg];
+  }, [q, s.shortlist, s.boards, s.memos, lang, tr, L, pages]);
 
   useEffect(() => setI(0), [q]);
   useEffect(() => {
