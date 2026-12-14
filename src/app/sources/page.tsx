@@ -38,6 +38,7 @@ function useHealth() {
 
 const STEPS: { key: keyof typeof LIVE.meta; source: SourceId; label: { en: string; fr: string }; count: () => string }[] = [
   { key: "climate", source: "nasa", label: { en: "Climate, 12 months for every place", fr: "Climat, 12 mois pour chaque lieu" }, count: () => `${Object.keys(LIVE.climate).length}/${ALL.length}` },
+  { key: "temps", source: "openmeteo", label: { en: "Daytime highs and lows", fr: "Températures max et min" }, count: () => `${Object.keys(LIVE.temps ?? {}).length}/${ALL.length}` },
   { key: "photos", source: "commons", label: { en: "Curated photos", fr: "Photos choisies" }, count: () => `${Object.keys(LIVE.hero).length}/${ALL.length}` },
   { key: "prices", source: "worldbank", label: { en: "Local price levels", fr: "Niveaux de prix locaux" }, count: () => `${Object.keys(LIVE.prices).length}` },
   { key: "visa", source: "passport", label: { en: "Visa dataset version", fr: "Version des visas" }, count: () => (LIVE.visaDate ? LIVE.visaDate : "–") },
@@ -88,9 +89,9 @@ export default function Sources() {
             <p className="mb-3 text-[12.5px] text-ink-3">{built ? tr(`Last refresh ${fmtDate(built, "en")}`, `Dernier rafraîchissement le ${fmtDate(built, "fr")}`) : tr("Not refreshed yet", "Pas encore rafraîchi")}</p>
             <ul className="divide-y divide-line">
               {STEPS.map((st) => {
-                const m = LIVE.meta[st.key] as { ok: boolean; at: string | null; error?: string } | undefined;
+                const m = LIVE.meta[st.key] as { ok: boolean; at: string | null; error?: string; note?: string } | undefined;
                 return (
-                  <li key={st.key} title={m?.error} className="flex items-center gap-3 py-2 text-[13.5px]">
+                  <li key={st.key} title={m?.error ?? m?.note} className="flex items-center gap-3 py-2 text-[13.5px]">
                     <span className={cx("h-2 w-2 shrink-0 rounded-full", !m ? "bg-sand" : m.ok ? "bg-sage-600" : "bg-ochre")} />
                     <span className="flex-1">{st.label[lang]}</span>
                     <span className="num text-[12px] text-ink-3">{st.count()}</span>

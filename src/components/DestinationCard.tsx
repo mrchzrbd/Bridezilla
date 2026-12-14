@@ -24,7 +24,7 @@ type PhotoData = { src: string | null; credit?: string; creditLink?: string; ext
 export function usePhoto(d: Destination, opts: { n?: number; q?: string; summary?: boolean; width?: number } = {}) {
   const { lang } = useT();
   const hero = heroOf(d);
-  const params = new URLSearchParams({ title: d.wiki, lang });
+  const params = new URLSearchParams({ title: d.wiki, lang, id: d.id });
   if (opts.n) params.set("n", String(opts.n));
   if (opts.q) params.set("q", opts.q);
   const needApi = !hero || opts.summary || !!opts.n;

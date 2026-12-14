@@ -20,7 +20,7 @@ import { MapView, type MapPoint } from "@/components/MapView";
 import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { VisaBadge, VisaDetail, useCoupleVisa } from "@/components/Visa";
-import { LIVE, advisoryFor, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
+import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
 import { ScoreWhy, SourceLine } from "@/components/Trust";
 import { useForYou } from "@/lib/suggest";
 
@@ -287,9 +287,7 @@ function Overview({ d, gallery, extract, page, loading }: { d: Destination; gall
         </section>
       ) : null}
 
-      <p className="text-[12.5px] text-ink-3">
-        {tr("Costs and flight times are editorial estimates from Paris. Weather, rates, visas, places and photos are live.", "Coûts et temps de vol sont des estimations depuis Paris. Météo, taux, visas, adresses et photos sont en direct.")}
-      </p>
+      <SourceLine ids={["editorial", "wikivoyage", "commons"]} note={<Link href="/sources" className="underline">{tr("all sources and dates", "toutes les sources et dates")}</Link>} />
     </div>
   );
 }
@@ -359,7 +357,7 @@ function Weather({ d }: { d: Destination }) {
       <div className="card p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-semibold">{tr("A typical year", "Une année type")}</p>
-          <p className="text-[12px] text-ink-3">{has ? tr(`Average of ${LIVE.climatePeriod || "25 years"}`, `Moyenne ${LIVE.climatePeriod || "sur 25 ans"}`) : `Open-Meteo · ${recent.data?.period}`}</p>
+          <p className="text-[12px] text-ink-3">{has ? tr("Long-term averages, sources below", "Moyennes de long terme, sources ci-dessous") : `Open-Meteo · ${recent.data?.period}`}</p>
         </div>
         <div className="grid grid-cols-12 items-end gap-1 md:gap-2" role="list">
           {months.map((x) => {
@@ -404,14 +402,20 @@ function Weather({ d }: { d: Destination }) {
             <Stat label={tr("Rain in the month", "Pluie sur le mois")} value={`${m ? m.rain : r?.rainMm ?? "–"} mm`} />
             {m && <Stat label={tr("Humidity", "Humidité")} value={`${m.hum} %`} />}
             {m && <Stat label={tr("Cloud cover", "Couverture nuageuse")} value={`${m.cloud} %`} />}
-            {r && <Stat label={tr("Rainy days (recent)", "Jours de pluie (récent)")} value={String(r.rainDays)} />}
             {r?.sunHours != null && <Stat label={tr("Sunshine (recent)", "Soleil (récent)")} value={`${r.sunHours} h/${tr("day", "j")}`} />}
             {r?.sea != null && <Stat label={tr("Sea (recent)", "Mer (récent)")} value={`${r.sea}°`} />}
           </dl>
           <SourceLine
             className="mt-4 border-t border-line pt-3"
             ids={has ? ["nasa", "openmeteo"] : ["openmeteo"]}
-            note={has ? tr(`averages ${LIVE.climatePeriod}; "recent" = ${recent.data?.period ?? "last 3 years"}`, `moyennes ${LIVE.climatePeriod} ; « récent » = ${recent.data?.period ?? "3 dernières années"}`) : recent.data?.period}
+            note={
+              has
+                ? tr(
+                    `rain, humidity and cloud: NASA averages ${LIVE.climatePeriod}; highs and lows: ${climateOf(d)?.tempSource === "openmeteo" ? `Open-Meteo ERA5-Land ${LIVE.tempsYear}` : "NASA"}; sun and sea: Open-Meteo ${recent.data?.period ?? ""}`,
+                    `pluie, humidité, nuages : moyennes NASA ${LIVE.climatePeriod} ; max et min : ${climateOf(d)?.tempSource === "openmeteo" ? `Open-Meteo ERA5-Land ${LIVE.tempsYear}` : "NASA"} ; soleil et mer : Open-Meteo ${recent.data?.period ?? ""}`,
+                  )
+                : recent.data?.period
+            }
           />
         </div>
         <div className="card p-5">

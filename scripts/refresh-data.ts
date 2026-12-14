@@ -19,6 +19,12 @@ import { dirname, join } from "node:path";
 import { ALL } from "../src/data/destinations";
 import { ADVISORY_SLUG } from "../src/data/advisory";
 import type { Destination } from "../src/data/types";
+import { commonsSearch, placeQueries as queries, setFetcher, type Photo } from "../src/lib/commons";
+
+const photoErrors: string[] = [];
+let photoStreak = 0; // consecutive failed requests
+let photoDeadline = 0;
+let photoNote = "";
 
 const ROOT = join(__dirname, "..");
 const LIVE = join(ROOT, "src/data/live.json");
@@ -108,74 +114,39 @@ async function climate() {
   return { data: out, period };
 }
 
+/**
+ * NASA's 50 km grid runs warm on islands and coasts (Bali shows 35° highs in
+ * December; stations say 31°). Open-Meteo's ERA5-Land reanalysis is ~9 km and
+ * much closer, so daytime highs and lows come from its last full year.
+ * One place every 3 s keeps us inside Open-Meteo's free limits.
+ */
+async function temps() {
+  const y = new Date().getUTCFullYear() - 1;
+  const out: Record<string, { hi: number[]; lo: number[] }> = {};
+  for (const d of ALL) {
+    try {
+      const a = await json<{ daily: { time: string[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[] } }>(
+        `https://archive-api.open-meteo.com/v1/archive?latitude=${d.lat}&longitude=${d.lon}&start_date=${y}-01-01&end_date=${y}-12-31&daily=temperature_2m_max,temperature_2m_min&timezone=auto`,
+      );
+      const acc = Array.from({ length: 12 }, () => ({ hi: 0, lo: 0, n: 0 }));
+      a.daily.time.forEach((t, i) => {
+        const hi = a.daily.temperature_2m_max[i], lo = a.daily.temperature_2m_min[i];
+        if (hi == null || lo == null) return;
+        const c = acc[Number(t.slice(5, 7)) - 1];
+        c.hi += hi; c.lo += lo; c.n++;
+      });
+      if (acc.every((c) => c.n > 20)) out[d.id] = { hi: acc.map((c) => r1(c.hi / c.n)), lo: acc.map((c) => r1(c.lo / c.n)) };
+    } catch (e) {
+      console.warn(`temps ${d.id}: ${e}`);
+      if (String(e).includes("429")) break; // over the free limit: keep NASA for the rest
+    }
+    await new Promise((res) => setTimeout(res, 3000));
+  }
+  return { data: out, year: String(y) };
+}
+
 /* ------------------------------------------------------------------- photos */
 
-export interface Photo {
-  /** 500px thumbnail; swap "/500px-" for another standard width */
-  t: string;
-  w: number;
-  h: number;
-  /** author, licence, Commons page, caption */
-  a: string;
-  l: string;
-  p: string;
-  c: string;
-}
-interface CommonsPage {
-  title: string;
-  index: number;
-  imageinfo?: {
-    width: number;
-    height: number;
-    thumburl: string;
-    descriptionurl: string;
-    extmetadata?: Record<string, { value: string }>;
-  }[];
-}
-// Keep negatives few: common words in Commons page boilerplate (map, car…) would exclude everything.
-const NEG = "-insect -bird -portrait -interior";
-const NOT_A_PHOTO = /(\.svg|\.png|\.tif|locator|\bmap\b|flag|coat.of.arms|logo|icon|diagram|relief|interior|inside|detail|close-up|closeup|insect|bird|butterfly|moth|spider|beetle|dragonfly|\bbee\b|lizard|gecko|flower|blossom|fungus|mushroom|orchid|portrait|museum|\bcar\b|\bbus\b|locomotive|train|aircraft|airplane|airbus|boeing|coin|statue|sculpture|painting|mosaic|fresco|tram|icon|altar|tomb|ceiling|nave|organ)/i;
-const strip = (html = "") => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-
-async function commonsSearch(q: string, cat: string, limit = 24): Promise<Photo[]> {
-  const url =
-    "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6" +
-    `&gsrlimit=${limit}&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap incategory:${cat} ${NEG}`)}` +
-    "&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription&iiurlwidth=500";
-  const r = await json<{ query?: { pages: Record<string, CommonsPage> } }>(url);
-  return Object.values(r.query?.pages ?? {})
-    .sort((a, b) => a.index - b.index)
-    .flatMap((p) => {
-      const ii = p.imageinfo?.[0];
-      if (!ii || !/\/500px-/.test(ii.thumburl) || NOT_A_PHOTO.test(p.title)) return [];
-      const ratio = ii.width / ii.height;
-      if (ratio < 1.25 || ratio > 2.4 || ii.width < 1600) return [];
-      const m = ii.extmetadata ?? {};
-      return [
-        {
-          t: ii.thumburl.split("?")[0],
-          w: ii.width,
-          h: ii.height,
-          a: strip(m.Artist?.value).slice(0, 60) || "Wikimedia Commons",
-          l: strip(m.LicenseShortName?.value) || "see source",
-          p: ii.descriptionurl,
-          c: strip(m.ImageDescription?.value).slice(0, 140),
-        },
-      ];
-    });
-}
-
-/** Search terms for a place: its Wikipedia title, its own name, then highlights. */
-function queries(d: Destination) {
-  const wiki = d.wiki.replace(/\s*\(.*\)/, "");
-  const first = d.name.split(/[&,(]/)[0].trim();
-  const clean = (x: string) => x.replace(/[,"()&]/g, " ").replace(/\s+/g, " ").trim();
-  const qs = [clean(wiki), clean(first)];
-  if (d.highlights?.[0]) qs.push(clean(`${d.highlights[0].split(/[(,]/)[0]} ${d.country.replace(/^France \((.*)\)$/, "$1")}`));
-  return [...new Set(qs)];
-}
-
-const photoErrors: string[] = [];
 async function photosFor(d: Destination): Promise<Photo[]> {
   const seen = new Set<string>();
   const out: Photo[] = [];
@@ -191,17 +162,19 @@ async function photosFor(d: Destination): Promise<Photo[]> {
   };
   for (const q of queries(d)) {
     if (out.length >= 8) break;
+    if (photoStreak >= 8 || Date.now() > photoDeadline) break;
     try {
       push(await commonsSearch(q, "Quality_images"));
+      photoStreak = 0;
     } catch (e) {
       photoErrors.push(`${d.id}: ${e}`);
+      photoStreak++;
     }
   }
-  if (out.length < 4) {
-    for (const q of queries(d)) {
+  if (out.length < 4 && photoStreak < 8 && Date.now() < photoDeadline) {
+    for (const q of queries(d).slice(0, 2)) {
       try {
         push(await commonsSearch(q, "Featured_pictures_on_Wikimedia_Commons"));
-        push(await commonsSearch(q, "Valued_images_sorted_by_promotion_date"));
       } catch {
         /* next */
       }
@@ -281,6 +254,7 @@ async function step<T>(name: string, fn: () => Promise<T>, keep: unknown): Promi
 }
 
 async function main() {
+  setFetcher((url) => json(url));
   if (process.env.SKIP_DATA === "1") return console.log("SKIP_DATA=1, keeping data files");
   const prevMeta = (prev.meta ?? {}) as Record<string, { at: string | null; ok: boolean }>;
   const at = (k: string, s: { ok: boolean; at: string | null; error?: string }) => ({ ok: s.ok, at: s.at ?? prevMeta[k]?.at ?? null, ...(s.error ? { error: s.error } : {}) });
@@ -289,21 +263,25 @@ async function main() {
   const g = await step(
     "photos",
     async () => {
-      await commonsSearch('"Eiffel Tower"', "Quality_images", 1); // preflight
+      photoDeadline = Date.now() + 6 * 60_000;
+      await commonsSearch("Eiffel Tower Paris", "Quality_images", 1); // preflight
       // one at a time: Wikimedia asks API clients not to run requests in parallel
       const res = await pool(ALL, 1, async (d) => [d.id, await photosFor(d)] as const);
       const got = res.filter(([, p]) => p.length);
       console.log(`  photos for ${got.length}/${ALL.length} places`);
-      if (got.length < ALL.length / 2) throw new Error(`only ${got.length} places got photos; ${photoErrors.length} errors, first: ${photoErrors[0] ?? "none"}`);
-      return Object.fromEntries(res);
+      photoNote = `${got.length} places; ${photoErrors.length} failed requests${photoErrors[0] ? `, first: ${photoErrors[0].slice(0, 100)}` : ""}`;
+      if (!got.length) throw new Error(photoNote);
+      return Object.fromEntries(res.filter(([, p]) => p.length));
     },
     Object.keys(prevGallery).length ? prevGallery : null,
   );
+  const t = process.env.SKIP_TEMPS === "1" ? { value: null, ok: false, at: null } : await step("temps", temps, prev.temps ? { data: prev.temps, year: prev.tempsYear } : null);
   const p = await step("prices", prices, prev.prices ?? null);
   const v = await step("visa", visaDate, prev.visaDate ?? null);
   const a = await step("advisories", advisories, prev.advisories ?? null);
 
   const climateRes = (c.value ?? { data: {}, period: "" }) as { data: Json; period: string };
+  const tempsRes = (t.value ?? { data: {}, year: "" }) as { data: Record<string, { hi: number[]; lo: number[] }>; year: string };
   const gallery = (g.value ?? {}) as Record<string, Photo[]>;
   // merge: keep previous photos for places that got none this time
   for (const [id, list] of Object.entries(prevGallery)) if (!gallery[id]?.length) gallery[id] = list as Photo[];
@@ -312,13 +290,16 @@ async function main() {
     meta: {
       generatedAt: new Date().toISOString(),
       climate: at("climate", c),
-      photos: at("photos", g),
+      temps: at("temps", t),
+      photos: { ...at("photos", g), note: photoNote },
       prices: at("prices", p),
       visa: at("visa", v),
       advisories: at("advisories", a),
     },
     climatePeriod: climateRes.period,
     climate: climateRes.data,
+    temps: tempsRes.data,
+    tempsYear: tempsRes.year,
     hero: Object.fromEntries(Object.entries(gallery).filter(([, l]) => l.length).map(([id, l]) => [id, l[0]])),
     prices: p.value ?? {},
     visaDate: v.value ?? null,

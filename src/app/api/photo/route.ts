@@ -1,4 +1,6 @@
 import { cached, fail, getJson } from "@/lib/server";
+import { BY_ID } from "@/data/destinations";
+import { commonsSearch, placeQueries } from "@/lib/commons";
 
 interface Summary {
   title: string;
@@ -96,8 +98,18 @@ export async function GET(req: Request) {
       }
     }
     let gallery: Pic[] = [];
-    if (n) {
-      gallery = await unsplash(q, n).catch(() => []);
+    // 1. Community-reviewed Commons photos for our destinations
+    const d = sp.get("id") ? BY_ID[sp.get("id")!] : null;
+    if (d) {
+      for (const query of placeQueries(d)) {
+        const found = await commonsSearch(query, "Quality_images", 24).catch(() => []);
+        for (const p of found) if (!gallery.some((g) => g.link === p.p)) gallery.push({ src: p.t.replace("/500px-", "/1280px-"), thumb: p.t, alt: p.c || title, credit: `${p.a} · ${p.l}`, link: p.p });
+        if (gallery.length >= Math.max(n, 1)) break;
+      }
+      gallery = gallery.slice(0, Math.max(n, 1));
+    }
+    if (n && gallery.length < n) {
+      gallery = [...gallery, ...(await unsplash(q, n - gallery.length).catch(() => []))];
       if (gallery.length < n) gallery = [...gallery, ...(await commons(title, n - gallery.length).catch(() => []))];
     }
     const wiki = wikiSized(en);

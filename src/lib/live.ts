@@ -12,9 +12,12 @@ export interface Photo { t: string; w: number; h: number; a: string; l: string; 
 export interface Climate { hi: number[]; lo: number[]; rain: number[]; hum: number[]; cloud: number[] }
 interface StepMeta { ok: boolean; at: string | null; error?: string }
 interface Live {
-  meta: { generatedAt?: string; climate?: StepMeta; photos?: StepMeta; prices?: StepMeta; visa?: StepMeta; advisories?: StepMeta };
+  meta: { generatedAt?: string; climate?: StepMeta; temps?: StepMeta; photos?: StepMeta; prices?: StepMeta; visa?: StepMeta; advisories?: StepMeta };
   climatePeriod: string;
   climate: Record<string, Climate>;
+  /** Open-Meteo ERA5-Land highs and lows, one full year */
+  temps?: Record<string, { hi: number[]; lo: number[] }>;
+  tempsYear?: string;
   hero: Record<string, Photo>;
   prices: Record<string, { level: number; year: string }>;
   visaDate: string | null;
@@ -61,7 +64,13 @@ export function useGallery(id: string) {
 
 /* ----------------------------------------------------------------- climate */
 
-export const climateOf = (d: Destination): Climate | null => LIVE.climate[d.id] ?? null;
+/** NASA 25-year rain, humidity and cloud, with Open-Meteo highs and lows when available. */
+export function climateOf(d: Destination): (Climate & { tempSource: SourceId }) | null {
+  const c = LIVE.climate[d.id];
+  if (!c) return null;
+  const t = LIVE.temps?.[d.id];
+  return t ? { ...c, hi: t.hi, lo: t.lo, tempSource: "openmeteo" } : { ...c, tempSource: "nasa" };
+}
 
 export interface MonthClimate {
   hi: number;
