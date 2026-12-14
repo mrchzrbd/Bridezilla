@@ -101,8 +101,8 @@ export async function GET(req: Request) {
     // 1. Community-reviewed Commons photos for our destinations
     const d = sp.get("id") ? BY_ID[sp.get("id")!] : null;
     if (d) {
-      for (const query of placeQueries(d)) {
-        const found = await commonsSearch(query, "Quality_images", 24).catch(() => []);
+      for (const { q: query, cat } of placeQueries(d)) {
+        const found = await commonsSearch(query, cat, 24).catch(() => []);
         for (const p of found) if (!gallery.some((g) => g.link === p.p)) gallery.push({ src: p.t.replace("/500px-", "/1280px-"), thumb: p.t, alt: p.c || title, credit: `${p.a} · ${p.l}`, link: p.p });
         if (gallery.length >= Math.max(n, 1)) break;
       }

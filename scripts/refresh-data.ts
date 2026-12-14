@@ -147,6 +147,7 @@ async function temps() {
     }
     await new Promise((res) => setTimeout(res, 3000));
   }
+  if (!Object.keys(out).length) throw new Error("no place answered");
   return { data: out, year: String(y) };
 }
 
@@ -158,31 +159,22 @@ async function photosFor(d: Destination): Promise<Photo[]> {
   const push = (list: Photo[]) => {
     for (const p of list) {
       // skip near duplicates ("Foo 01.jpg", "Foo 02.jpg")
-      const key = p.t.replace(/[_\s-]*\d+(\.\w+)$/, "$1").replace(/.*\//, "");
+      // "Kuta Beach, Bali, 20220825 1334 0839.jpg" and "... 1336 0840.jpg" count as one
+      const key = decodeURIComponent(p.t.replace(/.*\//, "")).replace(/^\d+px-/, "").replace(/\.\w+$/, "").replace(/[\d_,.()\s-]+/g, " ").trim().toLowerCase();
       if (seen.has(p.t) || seen.has(key)) continue;
       seen.add(p.t);
       seen.add(key);
       out.push(p);
     }
   };
-  for (const q of queries(d)) {
-    if (out.length >= 8) break;
-    if (photoStreak >= 8 || Date.now() > photoDeadline) break;
+  for (const { q, cat } of queries(d)) {
+    if (out.length >= 8 || photoStreak >= 8 || Date.now() > photoDeadline) break;
     try {
-      push(await commonsSearch(q, "Quality_images"));
+      push(await commonsSearch(q, cat));
       photoStreak = 0;
     } catch (e) {
       photoErrors.push(`${d.id}: ${e}`);
       photoStreak++;
-    }
-  }
-  if (out.length < 4 && photoStreak < 8 && Date.now() < photoDeadline) {
-    for (const q of queries(d).slice(0, 2)) {
-      try {
-        push(await commonsSearch(q, "Featured_pictures_on_Wikimedia_Commons"));
-      } catch {
-        /* next */
-      }
     }
   }
   return out.slice(0, 8);

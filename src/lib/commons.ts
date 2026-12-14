@@ -52,6 +52,8 @@ export async function commonsSearch(q: string, cat: string, limit = 24): Promise
     .flatMap((p) => {
       const ii = p.imageinfo?.[0];
       if (!ii || !/\/500px-/.test(ii.thumburl) || NOT_A_PHOTO.test(p.title)) return [];
+      const caption = strip(ii.extmetadata?.ImageDescription?.value);
+      if (NOT_A_VIEW.test(`${p.title} ${caption}`)) return [];
       const ratio = ii.width / ii.height;
       if (ratio < 1.25 || ratio > 2.4 || ii.width < 1600) return [];
       const m = ii.extmetadata ?? {};
@@ -69,14 +71,28 @@ export async function commonsSearch(q: string, cat: string, limit = 24): Promise
     });
 }
 
-/** Search terms for a place: its Wikipedia title, its own name, then highlights. */
-export function placeQueries(d: Destination) {
-  const wiki = d.wiki.replace(/\s*\(.*\)/, "");
-  const first = d.name.split(/[&,(]/)[0].trim();
-  const clean = (x: string) => x.replace(/[,"()&]/g, " ").replace(/\s+/g, " ").trim();
-  const qs = [clean(wiki), clean(first)];
-  if (d.highlights?.[0]) qs.push(clean(`${d.highlights[0].split(/[(,]/)[0]} ${d.country.replace(/^France \((.*)\)$/, "$1")}`));
-  return [...new Set(qs)];
-}
+/** Specimens, ships, artworks and close-ups that slip past the title filter. */
+const NOT_A_VIEW = /(shell of own collection|specimen|MHNT|\btest\b|\b[A-Z][a-z]+ [a-z]{4,} \(|IMO \d|\bMV\b|ferry|yacht|polizia|police|accademia|gallerie|\binv\.|parish church|memorial|cemetery|graffiti|sign(s|post)?\b|road sign|strada|fossil|barnacle|urchin|elephant|terrapin|\btit\b|snake)/i;
 
-const photoErrors: string[] = [];
+export interface PhotoQuery { q: string; cat: string }
+
+/**
+ * Search plan for a place, best first. Every query is pinned to the place's
+ * coordinates with nearcoord, so a "Bali" search can't return shells in a
+ * museum or a "Maldives" search a ferry in Scotland.
+ */
+export function placeQueries(d: Destination): PhotoQuery[] {
+  const clean = (x: string) => x.replace(/[,"()&]/g, " ").replace(/\s+/g, " ").trim();
+  const name = clean(d.name.split(/[&,(]/)[0]);
+  const wiki = clean(d.wiki.replace(/\s*\(.*\)/, "").split(",")[0]);
+  const near = (km: number) => `nearcoord:${km}km,${d.lat},${d.lon}`;
+  const QI = "Quality_images";
+  const FP = "Featured_pictures_on_Wikimedia_Commons";
+  return [
+    { q: `${name} ${near(60)}`, cat: QI },
+    ...(wiki !== name ? [{ q: `${wiki} ${near(60)}`, cat: QI }] : []),
+    { q: near(30), cat: QI },
+    { q: near(150), cat: QI },
+    { q: near(150), cat: FP },
+  ];
+}
