@@ -1,6 +1,6 @@
 import { cached, fail, getJson } from "@/lib/server";
 import { BY_ID } from "@/data/destinations";
-import { commonsSearch, placeQueries } from "@/lib/commons";
+import { commonsSearch, placeQueries, rankPhotos, type Photo as CPhoto } from "@/lib/commons";
 
 interface Summary {
   title: string;
@@ -101,12 +101,13 @@ export async function GET(req: Request) {
     // 1. Community-reviewed Commons photos for our destinations
     const d = sp.get("id") ? BY_ID[sp.get("id")!] : null;
     if (d) {
+      let found: CPhoto[] = [];
       for (const { q: query, cat } of placeQueries(d)) {
-        const found = await commonsSearch(query, cat, 24).catch(() => []);
-        for (const p of found) if (!gallery.some((g) => g.link === p.p)) gallery.push({ src: p.t.replace("/500px-", "/1280px-"), thumb: p.t, alt: p.c || title, credit: `${p.a} · ${p.l}`, link: p.p });
-        if (gallery.length >= Math.max(n, 1)) break;
+        for (const p of await commonsSearch(query, cat, 24).catch(() => [])) if (!found.some((f) => f.p === p.p)) found.push(p);
+        if (found.length >= Math.max(n, 4)) break;
       }
-      gallery = gallery.slice(0, Math.max(n, 1));
+      found = rankPhotos(d, found).slice(0, Math.max(n, 1));
+      gallery = found.map((p) => ({ src: p.t.replace("/500px-", "/1280px-"), thumb: p.t, alt: p.c || title, credit: `${p.a} · ${p.l}`, link: p.p }));
     }
     if (n && gallery.length < n) {
       gallery = [...gallery, ...(await unsplash(q, n - gallery.length).catch(() => []))];

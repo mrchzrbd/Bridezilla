@@ -72,9 +72,32 @@ export async function commonsSearch(q: string, cat: string, limit = 24): Promise
 }
 
 /** Specimens, ships, artworks and close-ups that slip past the title filter. */
-const NOT_A_VIEW = /(shell of own collection|specimen|MHNT|\btest\b|\b[A-Z][a-z]+ [a-z]{4,} \(|IMO \d|\bMV\b|ferry|yacht|polizia|police|accademia|gallerie|\binv\.|parish church|memorial|cemetery|graffiti|sign(s|post)?\b|road sign|strada|fossil|barnacle|urchin|elephant|terrapin|\btit\b|snake)/i;
+const NOT_A_VIEW = /(shell of own collection|specimen|MHNT|\btest\b|\b[A-Z][a-z]+ [a-z]{4,} \(|IMO \d|\bMV\b|ferry|yacht|polizia|police|accademia|gallerie|\binv\.|parish church|memorial|cemetery|graffiti|sign(s|post)?\b|road sign|strada|fossil|barnacle|urchin|elephant|terrapin|cross vault|crucifix|ports? authority|\btit\b|snake)/i;
 
 export interface PhotoQuery { q: string; cat: string }
+
+const SCENIC = /\b(view|views|vista|panorama|panoramic|beach|coast|coastline|bay|cove|lagoon|sunset|sunrise|skyline|harbou?r|island|islands|lake|mountain|mountains|peak|valley|village|old town|terraces?|cliffs?|sea|ocean|fjord|waterfall|landscape|seen from|aerial|dunes?|desert|rice|reef|atoll|caldera|bridge)\b/i;
+const DULL = /\b(vault|crucifix|cross|authority|office|station|building|facade|façade|door|window|altar|stairs|street|road|parking|hotel|apartment|tower block|construction|detail|inside|interior|chapel|church|cathedral|basilica|monument to|plaque|tomb)\b/i;
+
+/** Order a place's photos so the first one is a wide, recognisable view of that place. */
+export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
+  const words = [d.name, d.wiki, ...(d.highlights ?? [])]
+    .join(" ")
+    .toLowerCase()
+    .split(/[^a-zà-ÿ]+/)
+    .filter((w) => w.length > 3 && !["the", "and", "islands", "coast"].includes(w));
+  const score = (p: Photo) => {
+    const text = `${decodeURIComponent(p.t.replace(/.*\//, ""))} ${p.c}`.toLowerCase();
+    let s = 0;
+    if (SCENIC.test(text)) s += 3;
+    if (DULL.test(text)) s -= 4;
+    s += Math.min(3, words.filter((w) => text.includes(w)).length);
+    const r = p.w / p.h;
+    if (r >= 1.4 && r <= 1.9) s += 1;
+    return s;
+  };
+  return list.map((p, i) => ({ p, s: score(p) - i * 0.05 })).sort((a, b) => b.s - a.s).map((x) => x.p);
+}
 
 /**
  * Search plan for a place, best first. Every query is pinned to the place's

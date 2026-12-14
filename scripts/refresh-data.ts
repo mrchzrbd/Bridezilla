@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { ALL } from "../src/data/destinations";
 import { ADVISORY_SLUG } from "../src/data/advisory";
 import type { Destination } from "../src/data/types";
-import { commonsSearch, placeQueries as queries, setFetcher, type Photo } from "../src/lib/commons";
+import { commonsSearch, placeQueries as queries, rankPhotos, setFetcher, type Photo } from "../src/lib/commons";
 
 const photoErrors: string[] = [];
 let photoStreak = 0; // consecutive failed requests
@@ -27,6 +27,7 @@ let photoDeadline = 0;
 let photoNote = "";
 
 const ROOT = join(__dirname, "..");
+const BY_ALL = Object.fromEntries(ALL.map((d) => [d.id, d]));
 const LIVE = join(ROOT, "src/data/live.json");
 const GALLERY = join(ROOT, "public/data/gallery.json");
 const UA = "HoneymoonHub/1.0 (personal non-commercial travel planner; build-time data refresh)";
@@ -168,9 +169,10 @@ async function photosFor(d: Destination): Promise<Photo[]> {
     }
   };
   for (const { q, cat } of queries(d)) {
-    if (out.length >= 8 || photoStreak >= 8 || Date.now() > photoDeadline) break;
+    if (out.length >= 8 || photoStreak >= 6 || Date.now() > photoDeadline) break;
     try {
       push(await commonsSearch(q, cat));
+      await new Promise((res) => setTimeout(res, 1200)); // stay polite: Commons answers 429 to bursts
       photoStreak = 0;
     } catch (e) {
       photoErrors.push(`${d.id}: ${e}`);
@@ -237,7 +239,7 @@ async function advisories() {
 /* --------------------------------------------------------------------- main */
 
 /** Each source gets a time budget so a slow API can never stall the deploy. */
-const BUDGET: Record<string, number> = { climate: 180_000, photos: 420_000, temps: 360_000, prices: 60_000, visa: 30_000, advisories: 90_000 };
+const BUDGET: Record<string, number> = { climate: 180_000, photos: 600_000, temps: 360_000, prices: 60_000, visa: 30_000, advisories: 90_000 };
 function withBudget<T>(name: string, p: Promise<T>): Promise<T> {
   const ms = BUDGET[name] ?? 60_000;
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`took longer than ${ms / 1000}s`)), ms).unref())]);
@@ -268,9 +270,20 @@ async function main() {
     "photos",
     async () => {
       photoDeadline = Date.now() + BUDGET.photos - 30_000;
+      // Build on what the live site already has: each deploy curates the places still missing.
+      const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      if (host) {
+        try {
+          const r = await get(`https://${host}/data/gallery.json`);
+          if (r.ok) Object.assign(prevGallery, await r.json());
+        } catch {
+          /* first deploy */
+        }
+      }
+      const have = (id: string) => ((prevGallery[id] as Photo[] | undefined)?.length ?? 0) >= 4;
       await commonsSearch("Eiffel Tower Paris", "Quality_images", 1); // preflight
       // one at a time: Wikimedia asks API clients not to run requests in parallel
-      const res = await pool(ALL, 1, async (d) => [d.id, await photosFor(d)] as const);
+      const res = await pool(ALL, 1, async (d) => [d.id, rankPhotos(d, have(d.id) ? (prevGallery[d.id] as Photo[]) : await photosFor(d))] as const);
       const got = res.filter(([, p]) => p.length);
       console.log(`  photos for ${got.length}/${ALL.length} places`);
       photoNote = `${got.length} places; ${photoErrors.length} failed requests${photoErrors[0] ? `, first: ${photoErrors[0].slice(0, 100)}` : ""}`;
@@ -288,7 +301,7 @@ async function main() {
   const tempsRes = (t.value ?? { data: {}, year: "" }) as { data: Record<string, { hi: number[]; lo: number[] }>; year: string };
   const gallery = (g.value ?? {}) as Record<string, Photo[]>;
   // merge: keep previous photos for places that got none this time
-  for (const [id, list] of Object.entries(prevGallery)) if (!gallery[id]?.length) gallery[id] = list as Photo[];
+  for (const [id, list] of Object.entries(prevGallery)) if (!gallery[id]?.length && BY_ALL[id]) gallery[id] = rankPhotos(BY_ALL[id], list as Photo[]);
 
   const live = {
     meta: {
