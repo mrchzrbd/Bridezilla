@@ -29,7 +29,7 @@ so visas work from the first click. Never put passport numbers anywhere.
 | Variable | What it does | Where to get it |
 | --- | --- | --- |
 | `SUPABASE_URL` | Shared space so both phones see the same hearts, rankings and board | Supabase project → Project Settings → API → Project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Lets the app's server read and write that space (never sent to browsers) | Same page → `service_role` secret |
+| `SUPABASE_SERVICE_ROLE_KEY` | Lets the app's server read and write that space (never sent to browsers) | Project Settings → API Keys: a `sb_secret_…` key, or the legacy `service_role` key |
 | `HQ_SPACE_ID` | Optional name of the space, default `honeymoon` | Any word |
 | `UNSPLASH_ACCESS_KEY` | Nicer photos on destination guides (Wikimedia is used otherwise) | unsplash.com/developers → New Application → Access Key |
 
