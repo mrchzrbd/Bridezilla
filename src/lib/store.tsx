@@ -46,6 +46,8 @@ interface Store {
   snapshot: (label: string) => void;
   snapshots: () => { at: string; label: string; data: SharedState }[];
   restoreGift: () => void;
+  /** Marc only: put everything back in the wrapping paper, as if never opened. */
+  rewrap: () => void;
   clearPlanning: () => void;
   restoreSnapshot: (at: string) => void;
 }
@@ -251,6 +253,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     snapshot("Before restoring Marc's setup");
     update((p) => ({ ...p, ...giftSetup(), reviewedAt: null }));
   }, [snapshot, update]);
+  const rewrap = useCallback(() => {
+    update(() => initialShared());
+    setLocal({ me: null, lastSeen: null, ui: {} });
+    localStorage.removeItem(SNAPSHOT_KEY);
+  }, [update, setLocal]);
   const clearPlanning = useCallback(() => {
     snapshot("Before clearing our planning");
     update((p) => ({ ...p, ...emptyPlanning() }));
@@ -275,9 +282,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast,
-      snapshot, snapshots, restoreGift, clearPlanning, restoreSnapshot,
+      snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot,
     }),
-    [ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, clearPlanning, restoreSnapshot],
+    [ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

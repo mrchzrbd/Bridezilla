@@ -41,6 +41,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   if (!ready) return <div className="min-h-svh bg-ivory" />;
+  if (path === "/wrap") return <main className="min-h-svh px-4">{children}</main>;
   if (!s.giftOpenedAt || !local.me || !s.reviewedAt) return (
     <>
       <Welcome />
