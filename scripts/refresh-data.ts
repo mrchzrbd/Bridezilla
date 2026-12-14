@@ -35,7 +35,7 @@ type Json = Record<string, unknown>;
 const prev: Json = existsSync(LIVE) ? JSON.parse(readFileSync(LIVE, "utf8")) : {};
 const prevGallery: Json = existsSync(GALLERY) ? JSON.parse(readFileSync(GALLERY, "utf8")) : {};
 
-async function get(url: string, timeout = 15000): Promise<Response> {
+async function get(url: string, timeout = 10000): Promise<Response> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeout);
   try {
@@ -123,7 +123,10 @@ async function climate() {
 async function temps() {
   const y = new Date().getUTCFullYear() - 1;
   const out: Record<string, { hi: number[]; lo: number[] }> = {};
+  const stop = Date.now() + BUDGET.temps - 20_000;
+  let fails = 0;
   for (const d of ALL) {
+    if (Date.now() > stop || fails >= 4) break;
     try {
       const a = await json<{ daily: { time: string[]; temperature_2m_max: (number | null)[]; temperature_2m_min: (number | null)[] } }>(
         `https://archive-api.open-meteo.com/v1/archive?latitude=${d.lat}&longitude=${d.lon}&start_date=${y}-01-01&end_date=${y}-12-31&daily=temperature_2m_max,temperature_2m_min&timezone=auto`,
@@ -136,7 +139,9 @@ async function temps() {
         c.hi += hi; c.lo += lo; c.n++;
       });
       if (acc.every((c) => c.n > 20)) out[d.id] = { hi: acc.map((c) => r1(c.hi / c.n)), lo: acc.map((c) => r1(c.lo / c.n)) };
+      fails = 0;
     } catch (e) {
+      fails++;
       console.warn(`temps ${d.id}: ${e}`);
       if (String(e).includes("429")) break; // over the free limit: keep NASA for the rest
     }
@@ -239,10 +244,17 @@ async function advisories() {
 
 /* --------------------------------------------------------------------- main */
 
+/** Each source gets a time budget so a slow API can never stall the deploy. */
+const BUDGET: Record<string, number> = { climate: 180_000, photos: 420_000, temps: 360_000, prices: 60_000, visa: 30_000, advisories: 90_000 };
+function withBudget<T>(name: string, p: Promise<T>): Promise<T> {
+  const ms = BUDGET[name] ?? 60_000;
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`took longer than ${ms / 1000}s`)), ms).unref())]);
+}
+
 async function step<T>(name: string, fn: () => Promise<T>, keep: unknown): Promise<{ value: T | unknown; ok: boolean; at: string | null; error?: string }> {
   const t0 = Date.now();
   try {
-    const value = await fn();
+    const value = await withBudget(name, fn());
     const empty = value == null || (typeof value === "object" && !Object.keys(value as object).length);
     if (empty) throw new Error("empty result");
     console.log(`✓ ${name} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
@@ -263,7 +275,7 @@ async function main() {
   const g = await step(
     "photos",
     async () => {
-      photoDeadline = Date.now() + 6 * 60_000;
+      photoDeadline = Date.now() + BUDGET.photos - 30_000;
       await commonsSearch("Eiffel Tower Paris", "Quality_images", 1); // preflight
       // one at a time: Wikimedia asks API clients not to run requests in parallel
       const res = await pool(ALL, 1, async (d) => [d.id, await photosFor(d)] as const);
@@ -311,7 +323,9 @@ async function main() {
   console.log(`wrote ${LIVE} and ${GALLERY}`);
 }
 
-main().catch((e) => {
-  // Never break the build over data: the app has fallbacks.
-  console.warn("data refresh failed:", e);
-});
+main()
+  .catch((e) => {
+    // Never break the build over data: the app has fallbacks.
+    console.warn("data refresh failed:", e);
+  })
+  .finally(() => process.exit(0)); // don't wait for requests left running past their budget
