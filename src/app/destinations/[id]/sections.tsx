@@ -213,7 +213,12 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
       ? d.highlights.map((t) => ({ title: t, kind: "must" as const }))
       : listings.filter((l) => l.kind === "see").slice(0, 4).map((l) => ({ title: l.name, kind: "must" as const, text: l.description || undefined, url: l.url }));
     const ideas = ideasFor(d, lang);
-    const together = d.activities?.length ? d.activities.map((t) => ({ title: t, kind: "together" as const })) : ideas.filter((i) => !i.food).map((i) => ({ title: i.title, kind: "together" as const }));
+    const together: Exp[] = d.activities?.length
+      ? d.activities.map((t) => ({ title: t, kind: "together" as const }))
+      : [
+          ...listings.filter((l) => l.kind === "do").slice(0, 5).map((l) => ({ title: l.name, kind: "together" as const, text: l.description || undefined, url: l.url })),
+          ...ideas.filter((i) => !i.food).map((i) => ({ title: i.title, kind: "together" as const })),
+        ].slice(0, 8);
     const taste = d.foods?.length ? d.foods.map((t) => ({ title: t, kind: "taste" as const })) : ideas.filter((i) => i.food).map((i) => ({ title: i.title, kind: "taste" as const }));
     const out: Exp[] = [...must, ...together, ...taste];
     const used = new Set(out.map((e) => e.title));

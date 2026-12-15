@@ -148,6 +148,7 @@ export function lead(wikitext: string) {
  */
 export function destinationBullets(wikitext: string, page: string): Listing[] {
   const out: Listing[] = [];
+  const towns: Listing[] = [];
   const parts = wikitext.replace(/&mdash;|&ndash;/g, "—").split(/^==([^=].*?)==\s*$/m);
   for (let i = 1; i < parts.length; i += 2) {
     const title = parts[i].trim().toLowerCase();
@@ -162,8 +163,10 @@ export function destinationBullets(wikitext: string, page: string): Listing[] {
         const rest = raw.replace(/^\s*\{\{[^{}]*\}\}/, "").replace(/^\s*\[\[[^\]]*\]\]/, "");
         const description = plain(rest.replace(/^[^—–,:-]*?(?:\s[—–-]\s?|—|–|,|:)\s*/, ""));
         if (!name || name.length > 60) continue;
+        // "capital of X" towns are logistics, not honeymoon sights
+        if (/^(the )?(regional |provincial )?capital of [^,.]+\.?$/i.test(description.trim())) continue;
         const lat = /\blat\s*=\s*(-?[\d.]+)/.exec(raw), lon = /\blong\s*=\s*(-?[\d.]+)/.exec(raw);
-        out.push({ kind: "see", name, description: description.charAt(0).toUpperCase() + description.slice(1), lat: lat ? Number(lat[1]) : undefined, lon: lon ? Number(lon[1]) : undefined, page });
+        (title === "cities" || title === "towns" ? towns : out).push({ kind: "see", name, description: description.charAt(0).toUpperCase() + description.slice(1), lat: lat ? Number(lat[1]) : undefined, lon: lon ? Number(lon[1]) : undefined, page });
       }
     } else if (title === "do") {
       for (const line of lines) {
@@ -176,5 +179,6 @@ export function destinationBullets(wikitext: string, page: string): Listing[] {
       }
     }
   }
-  return out.slice(0, 18);
+  // activities first, then the "other destinations" (the real sights), then towns
+  return [...out.filter((l) => l.kind === "do").slice(0, 8), ...out.filter((l) => l.kind === "see"), ...towns].slice(0, 22);
 }

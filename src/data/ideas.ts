@@ -32,9 +32,9 @@ export const VIBE_IDEAS: Record<Vibe, { en: string; fr: string; food?: boolean }
     { en: "Market tour", fr: "Visite du marché", food: true },
   ],
   adventure: [
-    { en: "Kayak tour", fr: "Sortie en kayak" },
-    { en: "Zipline", fr: "Tyrolienne" },
     { en: "Off-road day trip", fr: "Excursion en 4x4" },
+    { en: "Scenic flight", fr: "Survol en avion ou hélicoptère" },
+    { en: "Kayak tour", fr: "Sortie en kayak" },
   ],
   wellness: [
     { en: "Couples massage", fr: "Massage en duo" },
@@ -46,9 +46,9 @@ export const VIBE_IDEAS: Record<Vibe, { en: string; fr: string; food?: boolean }
     { en: "Live music night", fr: "Soirée concert" },
   ],
   nature: [
-    { en: "Waterfall hike", fr: "Randonnée jusqu'aux cascades" },
     { en: "National park day trip", fr: "Excursion dans le parc national" },
     { en: "Sunrise viewpoint", fr: "Point de vue au lever du soleil" },
+    { en: "Guided nature walk", fr: "Balade nature guidée" },
   ],
   wildlife: [
     { en: "Game drive", fr: "Safari en 4x4" },
@@ -57,7 +57,7 @@ export const VIBE_IDEAS: Record<Vibe, { en: string; fr: string; food?: boolean }
   ],
   remote: [
     { en: "Stargazing", fr: "Observation des étoiles" },
-    { en: "Island hopping", fr: "Tour des îles" },
+    { en: "Remote lodge stay", fr: "Nuit dans un lodge isolé" },
   ],
   romance: [
     { en: "Private dinner on the beach", fr: "Dîner privé sur la plage" },
