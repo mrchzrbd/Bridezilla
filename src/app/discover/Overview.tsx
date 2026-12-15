@@ -15,6 +15,7 @@ import { COLORS, useExploreRows, type Row } from "./Workspace";
 import { LEVEL_COLOR, MonthBar, Thumb, usePins, useArcLabel } from "./Sections";
 import { sectionHref } from "./nav";
 import { BudgetBuilder, Duel, RevealCompare, SeasonGlobe, TripMixer } from "./Playground";
+import { SearchHero } from "./Home";
 
 /** A dashboard card: title, one line of context, a body and a link to the full section. */
 function Widget({ title, sub, href, cta, children, className, bare }: { title: string; sub?: string; href?: string; cta?: string; children: ReactNode; className?: string; bare?: boolean }) {
@@ -52,6 +53,7 @@ export function Overview({ month }: { month: number }) {
 
   return (
     <div className="space-y-16">
+      <SearchHero month={month} />
       <SeasonGlobe month={month} />
       <Catalogue rows={rows} month={month} />
       <TripMixer month={month} />

@@ -15,7 +15,7 @@ import { VISA_SHORT } from "@/components/Visa";
 import { usePhoto, useHeart } from "@/components/DestinationCard";
 import { useExploreRows, type Row } from "./Workspace";
 import { sectionHref } from "./nav";
-import { Duel, SeasonGlobe, TripMixer } from "./Playground";
+import { Duel } from "./Playground";
 
 /* ------------------------------------------------------------------ search state */
 
@@ -212,10 +212,6 @@ export function Home({ month }: { month: number }) {
       <Rail title={tr("Short hop, long weekend feel", "Vol court, dépaysement total")} sub={tr("In season and under 3 h 30 from Paris", "En saison et à moins de 3 h 30 de Paris")} all={short.length} href={placesHref({ ...q, hours: "3" }, month, { h: "3.5" })} rows={short.slice(0, 12)} month={month} />
       <Rail title={tr("No paperwork for both of you", "Aucune démarche pour vous deux")} sub={tr("Both passports enter without a visa", "Les deux passeports entrent sans visa")} all={noPapers.length} href={placesHref({ ...q, visa: true }, month)} rows={noPapers.slice(0, 12)} month={month} />
       <Rail title={tr("The once-in-a-lifetime trip", "Le voyage d'une vie")} sub={tr("Far away, worth every hour of the flight", "Loin, mais chaque heure de vol en vaut la peine")} all={far.length} href={placesHref(q, month, { sort: "flight" })} rows={far.slice(0, 12)} month={month} />
-
-      {/* ---------------------------------------------------------- explore by season and taste */}
-      <SeasonGlobe month={month} />
-      <TripMixer month={month} />
 
       {/* ---------------------------------------------------------- tools */}
       <Tools month={month} rows={rows} />
@@ -513,5 +509,90 @@ function DataStrip() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The "Find your honeymoon" search card, used at the top of the Discover dashboard. */
+export function SearchHero({ month }: { month: number }) {
+  const { tr, lang } = useT();
+  const router = useRouter();
+  const { rows } = useExploreRows([month]);
+  const [q, setQ] = useState<Search>(START);
+  const set = (p: Partial<Search>) => setQ((x) => ({ ...x, ...p }));
+  const setMonth = (m: number) => router.replace(sectionHref("overview", m), { scroll: false });
+  const hits = useMemo(() => rows.filter((r) => matches(r, q)), [rows, q]);
+  const inSeason = useMemo(() => hits.filter((r) => r.rating !== "avoid").sort((a, b) => b.score - a.score), [hits]);
+  const count = (p: Partial<Search>) => rows.filter((r) => matches(r, { ...q, ...p })).length;
+  return (
+      <section className="relative overflow-hidden rounded-[26px] bg-ink px-5 pt-8 pb-6 text-ivory md:px-10 md:pt-12 md:pb-9">
+        <HeroBackdrop rows={inSeason.slice(0, 3)} />
+        <div className="relative">
+          <h1 className="display max-w-[18ch] text-[34px] leading-[1.05] md:text-[52px]">{tr("Find your honeymoon", "Trouvez votre lune de miel")}</h1>
+          <p className="mt-2 text-[15px] text-ivory/75">
+            {tr(`${ALL.length} places, scored for you two, with live weather, prices and visas.`, `${ALL.length} destinations notées pour vous deux, avec météo, prix et visas en direct.`)}
+          </p>
+
+          <div className="mt-6 grid gap-px overflow-hidden rounded-[18px] bg-line text-ink shadow-[0_18px_50px_-20px_rgba(0,0,0,.5)] sm:grid-cols-2 lg:grid-cols-[1.1fr_1.1fr_1fr_1.1fr_auto]">
+            <Field icon="calendar" label={tr("When", "Quand")}>
+              <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="field-select" aria-label={tr("Travel month", "Mois du voyage")}>
+                {MONTHS_LONG[lang].map((name, i) => (
+                  <option key={name} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field icon="wallet" label={tr("Budget for two", "Budget à deux")}>
+              <select value={q.budget} onChange={(e) => set({ budget: e.target.value as Budget })} className="field-select" aria-label={tr("Budget for two", "Budget à deux")}>
+                <option value="any">{tr(`Any budget (${count({ budget: "any" })})`, `Tous budgets (${count({ budget: "any" })})`)}</option>
+                {(["5", "8", "12"] as Budget[]).map((b) => (
+                  <option key={b} value={b}>
+                    {tr(`Up to ${fmtMoney(Number(b) * 1000, lang)}`, `Jusqu'à ${fmtMoney(Number(b) * 1000, lang)}`)} ({count({ budget: b })})
+                  </option>
+                ))}
+                <option value="max">{tr(`Dream trip, over ${fmtMoney(12000, lang)}`, `Voyage de rêve, plus de ${fmtMoney(12000, lang)}`)} ({count({ budget: "max" })})</option>
+              </select>
+            </Field>
+            <Field icon="plane" label={tr("Flight from Paris", "Vol depuis Paris")}>
+              <select value={q.hours} onChange={(e) => set({ hours: e.target.value as Hours })} className="field-select" aria-label={tr("Longest flight", "Vol le plus long")}>
+                <option value="any">{tr(`Any length (${count({ hours: "any" })})`, `Toutes durées (${count({ hours: "any" })})`)}</option>
+                {(["3", "6", "10"] as Hours[]).map((h) => (
+                  <option key={h} value={h}>
+                    {tr(`Up to ${h} h`, `Jusqu'à ${h} h`)} ({count({ hours: h })})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field icon="sparkle" label={tr("Mood", "Ambiance")}>
+              <select value={q.vibe ?? ""} onChange={(e) => set({ vibe: (e.target.value || null) as Vibe | null })} className="field-select" aria-label={tr("Mood", "Ambiance")}>
+                <option value="">{tr("Anything", "Peu importe")}</option>
+                {CATEGORY_ORDER.map((v) => (
+                  <option key={v} value={v}>
+                    {lang === "fr" ? VIBE_FR[v] : VIBE_LABELS[v]} ({count({ vibe: v })})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Link
+              href={placesHref(q, month)}
+              scroll={false}
+              className="flex items-center justify-center gap-2 bg-clay-500 px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-clay-600 sm:col-span-2 lg:col-span-1"
+            >
+              <Icon name="search" size={17} />
+              <span className="num">{tr(`Show ${hits.length}`, `Voir les ${hits.length}`)}</span>
+            </Link>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+            <Toggle on={q.visa} onClick={() => set({ visa: !q.visa })} icon="passport" text={tr("No visa for either of us", "Sans visa pour nous deux")} n={count({ visa: true })} />
+            <Toggle on={q.direct} onClick={() => set({ direct: !q.direct })} icon="plane" text={tr("Direct flight", "Vol direct")} n={count({ direct: true })} />
+            {JSON.stringify(q) !== JSON.stringify(START) && (
+              <button onClick={() => setQ(START)} className="ml-1 font-semibold text-ivory/80 underline-offset-2 hover:underline">
+                {tr("Reset", "Réinitialiser")}
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
   );
 }
