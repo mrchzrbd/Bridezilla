@@ -15,6 +15,7 @@ import { Icon } from "@/components/Icon";
 import { Empty, Pagination, Range, SearchInput, Segmented, Sheet, Toggle, cx } from "@/components/ui";
 import { MapView, type MapPoint } from "@/components/MapView";
 import { useCoupleVisa } from "@/components/Visa";
+import { Landing } from "./Landing";
 
 const PER_PAGE = 24;
 type View = "grid" | "map" | "seasons";
@@ -59,6 +60,7 @@ function Discover() {
   const [page, setPage] = useState(1);
   const [sheet, setSheet] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [landMonth, setLandMonth] = useState<number | null>(null);
 
   // keep in step with mega-menu links
   useEffect(() => {
@@ -124,9 +126,11 @@ function Discover() {
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-[34px] leading-tight md:text-[44px]">
-          {tr("Explore", "Explorer")} <span className="num text-ink-3">{ALL.length}</span>
+      {!active && !f.q && <Landing month={landMonth} setMonth={setLandMonth} />}
+
+      <header id="browse" className={cx("mb-6 flex flex-wrap items-end justify-between gap-4 scroll-mt-20", !active && !f.q && "border-t border-line pt-10")}>
+        <h1 className="display text-[30px] leading-tight md:text-[38px]">
+          {!active && !f.q ? tr("Browse them all", "Les parcourir toutes") : tr("Explore", "Explorer")} <span className="num text-ink-3">{ALL.length}</span>
         </h1>
         <Segmented
           label={tr("View", "Affichage")}
@@ -225,7 +229,7 @@ function Discover() {
             pages={pages}
             onChange={(p) => {
               setPage(p);
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              document.getElementById("browse")?.scrollIntoView({ behavior: "smooth" });
             }}
             label={(p, n) => tr(`Page ${p} of ${n}`, `Page ${p} sur ${n}`)}
           />

@@ -19,7 +19,9 @@ import { LiveDot, WeekStrip, localTime, useForecast, useNow, wmo } from "@/compo
 import { MapView, type MapPoint } from "@/components/MapView";
 import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
-import { VisaBadge, VisaDetail, useCoupleVisa } from "@/components/Visa";
+import { VISA_SHORT, VisaBadge, useCoupleVisa } from "@/components/Visa";
+import { EntryPlanner } from "@/components/EntryPlanner";
+import { Block, Experiences, HeroMosaic, Itinerary, MoodRadar, SectionNav, Voices } from "./sections";
 import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
 import { ScoreWhy, SourceLine } from "@/components/Trust";
 import { useForYou } from "@/lib/suggest";
@@ -56,6 +58,20 @@ export function DestinationGuide({ id }: { id: string }) {
     : photo.data?.gallery ?? [];
   const hero = gallery[0] ?? (photo.data?.src ? { src: photo.data.src, credit: photo.data.credit ?? "", link: photo.data.creditLink ?? "" } : null);
 
+  const sections = [
+    { id: "glance", label: tr("At a glance", "En bref") },
+    { id: "story", label: tr("Why go", "Pourquoi y aller") },
+    { id: "do", label: tr("Things to do", "À faire") },
+    { id: "days", label: tr("Your days", "Vos journées") },
+    { id: "map", label: tr("Map & addresses", "Carte et adresses") },
+    { id: "entry", label: tr("Visas & documents", "Visas et documents") },
+    { id: "weather", label: tr("Weather", "Météo") },
+    { id: "budget", label: tr("Budget", "Budget") },
+    { id: "voices", label: tr("Reviews & videos", "Avis et vidéos") },
+    { id: "practical", label: tr("Practical", "Pratique") },
+    { id: "similar", label: tr("Similar", "Similaires") },
+  ];
+
   return (
     <article>
       <Crumbs
@@ -66,112 +82,126 @@ export function DestinationGuide({ id }: { id: string }) {
         ]}
       />
 
-      {/* Hero */}
-      <div className="relative -mx-4 overflow-hidden md:mx-0 md:rounded-[var(--radius-xl)]">
-        <Photo src={photo.loading ? undefined : hero?.src ?? null} alt={dname(d, lang)} credit={hero?.credit} creditLink={hero?.link} className="h-[46svh] min-h-[320px] w-full md:h-[480px]" priority />
-        <div className="pointer-events-none absolute inset-0 scrim-b" />
-        <div className="absolute right-0 bottom-0 left-0 p-5 text-white md:p-9">
-          <p className="mb-2 text-[13.5px] font-medium opacity-90">
-            {flag(d.countryCode)} {countryName(d.countryCode, lang)}
-          </p>
-          <h1 className="display text-[38px] leading-[1.02] md:text-[64px]" style={{ animation: "text-reveal 700ms var(--ease-out) both" }}>
-            {dname(d, lang)}
-          </h1>
-          <p className="mt-2 max-w-xl text-[15.5px] opacity-90 md:text-[17px]">{tagline(d, lang)}</p>
-        </div>
-      </div>
-
-      {/* Live right now */}
-      <LiveNow d={d} gallery={gallery} />
-
-      {/* Action and facts bar */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
-        <div className="flex flex-wrap gap-2">
-          <Fact icon="plane" label={tr("Travel time", "Trajet")} value={`${hoursLabel(d.flightHours)}${d.direct ? tr(" · direct", " · direct") : ""}`} />
-          <Fact icon="clock" label={tr("Time difference", "Décalage")} value={timeDiffLabel(d.timeDiff, lang)} />
-          <Fact icon="sun" label={tr("Best months", "Meilleurs mois")} value={bestMonths(d).map((m) => MONTHS[lang][m - 1]).join(", ") || "–"} />
-          <Fact icon="map" label={tr("From Paris", "Depuis Paris")} value={`${fmtNum(kmFromParis(d), lang, 0)} km`} />
-          <Fact icon="wallet" label={tr(`${s.trip.nights} nights for two`, `${s.trip.nights} nuits à deux`)} value={`≈ ${fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}`} />
-          <Rate currency={d.currency} />
+      <HeroMosaic gallery={gallery} hero={photo.loading && !hero ? null : hero} title={dname(d, lang)}>
+        <p className="mb-2 text-[13.5px] font-medium opacity-90">
+          {flag(d.countryCode)} {countryName(d.countryCode, lang)} · {lang === "fr" ? REGION_FR[d.region] : d.region}
+        </p>
+        <h1 className="display text-[38px] leading-[1.02] md:text-[60px]" style={{ animation: "text-reveal 700ms var(--ease-out) both" }}>
+          {dname(d, lang)}
+        </h1>
+        <p className="mt-2 max-w-xl text-[15.5px] opacity-90 md:text-[17px]">{tagline(d, lang)}</p>
+        <div className="mt-4 flex flex-wrap gap-1.5">
           {signals(d).map((x) => (
-            <span key={x} className="badge badge-sage h-auto self-center py-1">{SIGNAL_LABEL[x][lang]}</span>
+            <span key={x} className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold backdrop-blur">{SIGNAL_LABEL[x][lang]}</span>
           ))}
+          {v && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold backdrop-blur">{VISA_SHORT[v.level][lang]}</span>}
         </div>
-        <aside className="card p-4 lg:sticky lg:top-20 lg:row-span-2 lg:self-start">
-          <div className="flex items-center gap-3">
-            <HeartButton on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={tr("Heart", "Aimer")} />
-            <div className="text-[13px] leading-snug text-ink-3">
-              {heart.mine && heart.theirs
-                ? tr("You both love it", "Vous l'aimez tous les deux")
-                : heart.theirs && partner
-                  ? tr(`${partner.name} hearted it`, `${partner.name} l'a aimé`)
-                  : heart.mine
-                    ? tr("You hearted it", "Vous l'avez aimé")
-                    : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
+      </HeroMosaic>
+
+      <SectionNav items={sections} />
+
+      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <aside className="order-first mt-6 lg:order-last">
+          <div className="card p-4 lg:sticky lg:top-32">
+            <div className="flex items-center gap-3">
+              <HeartButton on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={tr("Heart", "Aimer")} />
+              <div className="text-[13px] leading-snug text-ink-3">
+                {heart.mine && heart.theirs
+                  ? tr("You both love it", "Vous l'aimez tous les deux")
+                  : heart.theirs && partner
+                    ? tr(`${partner.name} hearted it`, `${partner.name} l'a aimé`)
+                    : heart.mine
+                      ? tr("You hearted it", "Vous l'avez aimé")
+                      : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
+              </div>
             </div>
-          </div>
-          <FitLine d={d} />
-          <button className={cx("btn btn-lg mt-3 w-full", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
-            {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
-            <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
-          </button>
-          <ToPlanner d={d} />
-          <label className="mt-4 block">
-            <span className="label">{tr("Our notes", "Nos notes")}</span>
-            <textarea
-              className="field min-h-[72px] text-[14px]"
-              placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")}
-              value={s.notes[d.id] ?? ""}
-              onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))}
-            />
-          </label>
-          {v && (
-            <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[13px]">
-              <span className="text-ink-3">{tr("Entry for you two", "Entrée pour vous deux")}</span>
-              <button onClick={() => setTab("entry")}>
+            <FitLine d={d} />
+            <button className={cx("btn btn-lg mt-3 w-full", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
+              {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
+              <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
+            </button>
+            <ToPlanner d={d} />
+            {v && (
+              <a href="#entry" className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[13px]">
+                <span className="text-ink-3">{tr("Entry for you two", "Entrée pour vous deux")}</span>
                 <VisaBadge level={v.level} lang={lang} />
-              </button>
-            </div>
-          )}
-          {me && !v && visa.missingNationality.length > 0 && (
-            <Link href="/account#travellers" className="mt-3 block border-t border-line pt-3 text-[13px] font-medium text-sage-700">
-              {tr("Add nationalities to check visas →", "Ajoutez les nationalités pour les visas →")}
-            </Link>
-          )}
+              </a>
+            )}
+            {me && !v && visa.missingNationality.length > 0 && (
+              <Link href="/account#travellers" className="mt-3 block border-t border-line pt-3 text-[13px] font-medium text-sage-700">
+                {tr("Add nationalities to check visas →", "Ajoutez les nationalités pour les visas →")}
+              </Link>
+            )}
+            <label className="mt-3 block border-t border-line pt-3">
+              <span className="label">{tr("Our notes", "Nos notes")}</span>
+              <textarea
+                className="field min-h-[64px] text-[14px]"
+                placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")}
+                value={s.notes[d.id] ?? ""}
+                onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))}
+              />
+            </label>
+          </div>
         </aside>
 
         <div className="min-w-0">
-          <div className="sticky top-16 z-20 -mx-4 bg-ivory/90 px-4 backdrop-blur-xl md:mx-0 md:px-0">
-            <Tabs
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { value: "overview", label: tr("Overview", "Aperçu") },
-                { value: "weather", label: tr("Weather", "Météo") },
-                { value: "budget", label: tr("Budget", "Budget") },
-                { value: "entry", label: tr("Entry & visas", "Entrée et visas") },
-                { value: "places", label: tr("Places", "Adresses") },
-                { value: "practical", label: tr("Practical", "Pratique") },
-                { value: "similar", label: tr("Similar", "Similaires") },
-              ]}
-            />
-          </div>
-          <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
-            {tab === "overview" && <Overview d={d} gallery={gallery} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />}
-            {tab === "weather" && <Weather d={d} />}
-            {tab === "budget" && <Budget d={d} />}
-            {tab === "entry" && (
-              <div className="card p-5">
-                {v ? <VisaDetail v={v} lang={lang} /> : visa.loading ? <Skeleton className="h-16" /> : (
-                  <p className="text-[14px] text-ink-3">{tr("Add both nationalities in the traveller profiles to see the live entry rules.", "Ajoutez vos deux nationalités dans les profils pour voir les règles d'entrée en direct.")}</p>
-                )}
-                <Official d={d} />
+          <Block id="glance" title={tr("At a glance", "En bref")}>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <LiveNow d={d} className="md:col-span-2" />
+              <div className="card p-4">
+                <p className="text-[13px] font-semibold text-ink-3">{tr("What it's made of", "De quoi c'est fait")}</p>
+                <MoodRadar d={d} />
               </div>
-            )}
-            {tab === "places" && <Places d={d} />}
-            {tab === "practical" && <Practical d={d} />}
-            {tab === "similar" && <Similar d={d} />}
-          </div>
+              <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-3 xl:grid-cols-6">
+                <Fact icon="plane" label={tr("Travel time", "Trajet")} value={`${hoursLabel(d.flightHours)}${d.direct ? tr(" · direct", " · direct") : ""}`} />
+                <Fact icon="clock" label={tr("Time difference", "Décalage")} value={timeDiffLabel(d.timeDiff, lang)} />
+                <Fact icon="sun" label={tr("Best months", "Meilleurs mois")} value={bestMonths(d).map((m) => MONTHS[lang][m - 1]).join(", ") || "–"} />
+                <Fact icon="map" label={tr("From Paris", "Depuis Paris")} value={`${fmtNum(kmFromParis(d), lang, 0)} km`} />
+                <Fact icon="wallet" label={tr(`${s.trip.nights} nights for two`, `${s.trip.nights} nuits à deux`)} value={`≈ ${fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}`} />
+                <Rate currency={d.currency} />
+              </div>
+            </div>
+          </Block>
+
+          <Block id="story" title={tr("Why go", "Pourquoi y aller")}>
+            <Overview d={d} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />
+          </Block>
+
+          <Block id="do" title={tr("Things to do together", "À faire à deux")} kicker={tr("Book, read reviews, watch videos", "Réserver, lire les avis, voir les vidéos")}>
+            <Experiences d={d} gallery={gallery} />
+          </Block>
+
+          <Block id="days" title={tr("Sketch your days", "Esquissez vos journées")} kicker={tr("Drag the slider", "Faites glisser")}>
+            <Itinerary d={d} />
+          </Block>
+
+          <Block id="map" title={tr("Map & addresses", "Carte et adresses")} kicker="Wikivoyage · OpenStreetMap">
+            <Places d={d} />
+          </Block>
+
+          <Block id="entry" title={tr("Visas & documents", "Visas et documents")} kicker={tr("For each of you, with dates", "Pour chacun, avec les dates")}>
+            <EntryPlanner d={d} />
+          </Block>
+
+          <Block id="weather" title={tr("Weather, month by month", "La météo, mois par mois")} kicker="NASA · Open-Meteo">
+            <Weather d={d} />
+          </Block>
+
+          <Block id="budget" title={tr("What it costs", "Combien ça coûte")}>
+            <Budget d={d} />
+          </Block>
+
+          <Block id="voices" title={tr("Reviews, videos & articles", "Avis, vidéos et articles")} kicker={tr("What people say", "Ce qu'en disent les gens")}>
+            <Voices d={d} />
+          </Block>
+
+          <Block id="practical" title={tr("Practical", "Pratique")} kicker="Wikivoyage">
+            <Practical d={d} />
+          </Block>
+
+          <Block id="similar" title={tr("If you like this", "Si ça vous plaît")} className="pb-8">
+            <Similar d={d} />
+          </Block>
         </div>
       </div>
     </article>
@@ -223,14 +253,15 @@ function Official({ d }: { d: Destination }) {
 }
 
 /* ------------------------------------------------------------------ */
-function Overview({ d, gallery, extract, page, loading }: { d: Destination; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[]; extract?: string; page?: string; loading: boolean }) {
+function Overview({ d, extract, page, loading }: { d: Destination; extract?: string; page?: string; loading: boolean }) {
   const { tr, lang } = useT();
+  const { s } = useStore();
   const desc = description(d, lang);
-  const vibes = (Object.entries(d.vibes) as [Vibe, number][]).sort((a, b) => b[1] - a[1]);
+  const links = bookingLinks(d, { from: "CDG", start: s.trip.start, end: null });
   return (
-    <div className="space-y-8">
-      <section className="max-w-3xl">
-        {desc && <p className="display text-[20px] leading-relaxed text-ink-2 md:text-[22px]">{desc}</p>}
+    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div>
+        {desc && <p className="display text-[21px] leading-relaxed text-ink md:text-[24px]">{desc}</p>}
         {loading ? (
           <div className="mt-4 space-y-2"><Skeleton className="h-4" /><Skeleton className="h-4 w-5/6" /><Skeleton className="h-4 w-2/3" /></div>
         ) : extract ? (
@@ -239,55 +270,45 @@ function Overview({ d, gallery, extract, page, loading }: { d: Destination; gall
             {page && <a href={page} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-sage-700 underline">Wikipedia</a>}
           </p>
         ) : null}
-      </section>
-
-      <section>
-        <p className="eyebrow mb-3">{tr("Mood", "Ambiance")}</p>
-        <div className="flex flex-wrap gap-2">
-          {vibes.map(([v, n]) => (
-            <span key={v} className="chip">
-              {lang === "fr" ? VIBE_FR[v] : VIBE_LABELS[v]}
-              <span className="flex gap-0.5">{Array.from({ length: 5 }, (_, i) => <span key={i} className={cx("h-1.5 w-1.5 rounded-full", i < n ? "bg-sage-600" : "bg-sand")} />)}</span>
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {gallery.length > 1 && (
-        <section>
-          <p className="eyebrow mb-3">{tr("Pictures", "Photos")}</p>
-          <Carousel label={tr("Photo gallery", "Galerie photo")}>
-            {gallery.slice(1).map((g) => (
-              <Photo key={g.src} src={g.src.replace(/\/(1280|1920)px-/, "/960px-")} alt={g.alt} credit={g.credit} creditLink={g.link} className="aspect-[4/3] w-[280px] rounded-[var(--radius-md)] md:w-[340px]" />
-            ))}
-          </Carousel>
-        </section>
-      )}
-
-      {(d.highlights?.length || d.activities?.length) && (
-        <section className="grid gap-4 md:grid-cols-2">
-          {d.highlights?.length ? <ListCard icon="star" title={tr("Don't miss", "À ne pas manquer")} items={d.highlights} /> : null}
-          {d.activities?.length ? <ListCard icon="ticket" title={tr("Things to do together", "À faire à deux")} items={d.activities} /> : null}
-          {d.foods?.length ? <ListCard icon="fork" title={tr("Taste", "À goûter")} items={d.foods} /> : null}
-          {d.stayTypes?.length ? <ListCard icon="bed" title={tr("Where couples stay", "Où dorment les couples")} items={d.stayTypes} /> : null}
-        </section>
-      )}
-
-      {d.romance && (
-        <section className="bg-grain-clay rounded-[var(--radius-lg)] p-6 text-white md:p-8">
-          <p className="eyebrow mb-2 text-white/70">{tr("The honeymoon moment", "Le moment lune de miel")}</p>
-          <p className="display text-[22px] leading-snug md:text-[26px]">{d.romance}</p>
-        </section>
-      )}
-
-      {d.watchOut?.length ? (
-        <section className="rounded-[var(--radius-lg)] bg-ochre-50 p-5">
-          <p className="mb-2 flex items-center gap-2 font-semibold text-[#5d4310]"><Icon name="alert" size={17} /> {tr("Good to know", "Bon à savoir")}</p>
-          <ul className="list-disc space-y-1 pl-5 text-[14px] text-[#5d4310]">{d.watchOut.map((w) => <li key={w}>{w}</li>)}</ul>
-        </section>
-      ) : null}
-
-      <SourceLine ids={["editorial", "wikivoyage", "commons"]} note={<Link href="/sources" className="underline">{tr("all sources and dates", "toutes les sources et dates")}</Link>} />
+        {d.stayTypes?.length ? (
+          <div className="mt-6">
+            <p className="mb-2 text-[13px] font-semibold text-ink-3">{tr("Where couples stay", "Où dorment les couples")}</p>
+            <div className="flex flex-wrap gap-2">
+              {d.stayTypes.map((t) => (
+                <a key={t} href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${d.name.split(" & ")[0]} ${t}`)}&group_adults=2`} target="_blank" rel="noreferrer" className="chip">
+                  <Icon name="bed" size={15} /> {t} <Icon name="external" size={13} className="opacity-50" />
+                </a>
+              ))}
+              <a href={links.hotels} target="_blank" rel="noreferrer" className="chip">Google Hotels <Icon name="external" size={13} className="opacity-50" /></a>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div className="space-y-4">
+        {d.romance && (
+          <figure className="bg-grain-clay rounded-[var(--radius-lg)] p-6 text-white md:p-7">
+            <p className="text-[12.5px] font-semibold tracking-wide uppercase opacity-70">{tr("The honeymoon moment", "Le moment lune de miel")}</p>
+            <blockquote className="display mt-2 text-[22px] leading-snug md:text-[25px]" style={{ textIndent: "-0.45em" }}>“{d.romance}”</blockquote>
+          </figure>
+        )}
+        {d.watchOut?.length ? (
+          <div className="rounded-[var(--radius-lg)] bg-ochre-50 p-5">
+            <p className="mb-2 flex items-center gap-2 font-semibold text-[#5d4310]"><Icon name="alert" size={17} /> {tr("Honest warnings", "Mises en garde honnêtes")}</p>
+            <ul className="list-disc space-y-1 pl-5 text-[14px] text-[#5d4310]">{d.watchOut.map((w) => <li key={w}>{w}</li>)}</ul>
+          </div>
+        ) : null}
+        {d.events?.length ? (
+          <div className="card p-5">
+            <p className="mb-3 flex items-center gap-2 font-semibold"><Icon name="calendar" size={17} className="text-sage-600" /> {tr("On the calendar", "Au calendrier")}</p>
+            <ul className="space-y-2 text-[14px]">
+              {d.events.map((e) => (
+                <li key={e.name} className="flex gap-3"><span className="num w-12 shrink-0 font-semibold text-clay-600">{MONTHS[lang][e.month - 1]}</span>{e.name}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+      <SourceLine className="lg:col-span-2" ids={["editorial", "wikivoyage", "commons"]} note={<Link href="/sources" className="underline">{tr("all sources and dates", "toutes les sources et dates")}</Link>} />
     </div>
   );
 }
@@ -684,60 +705,38 @@ function Similar({ d }: { d: Destination }) {
   );
 }
 
-/** What it's like there today: weather, local time, the week ahead, and more photos. */
-function LiveNow({ d, gallery }: { d: Destination; gallery: { src: string; thumb: string; credit: string; link: string; alt: string }[] }) {
+/** What it's like there today: weather, local time and the week ahead. */
+function LiveNow({ d, className }: { d: Destination; className?: string }) {
   const { tr, lang } = useT();
   const fc = useForecast(d);
   const now = useNow();
   const c = fc.data?.current;
   const w = wmo(c?.weather_code);
-  const [open, setOpen] = useState<number | null>(null);
   return (
-    <section className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="card p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <LiveDot label={tr("Right now", "En ce moment")} />
-            {c ? (
-              <p className="mt-2 flex items-center gap-3">
-                <Icon name={w.icon} size={30} className={w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
-                <span className="display num text-[44px] leading-none"><PopNumber value={`${Math.round(c.temperature_2m)}°`} /></span>
-                <span className="text-[14px] text-ink-2">{lang === "fr" ? w.fr : w.en}</span>
-              </p>
-            ) : (
-              <p className="shimmer-text mt-3 text-[15px] font-medium">{tr("Fetching today's weather…", "Météo du jour en cours…")}</p>
-            )}
-          </div>
-          {fc.data && (
-            <div className="text-right">
-              <p className="text-[12px] text-ink-3">{tr("Local time", "Heure locale")}</p>
-              <p className="display num text-[26px] leading-tight">{localTime(fc.data.utc_offset_seconds, now, lang)}</p>
-            </div>
+    <div className={cx("card p-5", className)}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <LiveDot label={tr("Right now", "En ce moment")} />
+          {c ? (
+            <p className="mt-2 flex items-center gap-3">
+              <Icon name={w.icon} size={30} className={w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
+              <span className="display num text-[44px] leading-none"><PopNumber value={`${Math.round(c.temperature_2m)}°`} /></span>
+              <span className="text-[14px] text-ink-2">{lang === "fr" ? w.fr : w.en}</span>
+            </p>
+          ) : (
+            <p className="shimmer-text mt-3 text-[15px] font-medium">{tr("Fetching today's weather…", "Météo du jour en cours…")}</p>
           )}
         </div>
-        <WeekStrip d={d} className="mt-4 border-t border-line pt-3" />
-        <p className="mt-2 text-[12px] text-ink-3">{tr("Today's forecast from Open-Meteo. For July itself, see the Weather tab.", "Prévisions du jour par Open-Meteo. Pour juillet, voir l'onglet Météo.")}</p>
-      </div>
-      <div className="grid grid-cols-3 grid-rows-2 gap-2">
-        {(gallery.length ? gallery.slice(1, 7) : Array.from({ length: 6 }, () => null)).map((g, i) =>
-          g ? (
-            <button key={g.src} onClick={() => setOpen(i + 1)} className="group relative overflow-hidden rounded-[var(--radius-md)]" aria-label={g.alt}>
-              <Photo src={g.thumb} alt={g.alt} className="h-full min-h-[90px] w-full transition-transform duration-500 group-hover:scale-105" />
-            </button>
-          ) : (
-            <Skeleton key={i} className="min-h-[90px] rounded-[var(--radius-md)]" />
-          ),
+        {fc.data && (
+          <div className="text-right">
+            <p className="text-[12px] text-ink-3">{tr("Local time", "Heure locale")}</p>
+            <p className="display num text-[26px] leading-tight">{localTime(fc.data.utc_offset_seconds, now, lang)}</p>
+          </div>
         )}
       </div>
-      <Modal open={open != null} onClose={() => setOpen(null)} size="lg" bare>
-        {open != null && gallery[open] && (
-          <figure className="overflow-hidden rounded-[var(--radius-xl)] bg-ink">
-            <Photo src={gallery[open].src} alt={gallery[open].alt} credit={gallery[open].credit} creditLink={gallery[open].link} className="aspect-[3/2] w-full" />
-            <figcaption className="p-4 text-[13px] text-ivory/80">{gallery[open].alt}</figcaption>
-          </figure>
-        )}
-      </Modal>
-    </section>
+      <WeekStrip d={d} className="mt-4 border-t border-line pt-3" />
+      <p className="mt-2 text-[12px] text-ink-3">{tr("Live from Open-Meteo. For your month, see Weather below.", "En direct d'Open-Meteo. Pour votre mois, voir Météo plus bas.")}</p>
+    </div>
   );
 }
 

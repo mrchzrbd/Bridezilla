@@ -6,6 +6,7 @@ import { EU, SCHENGEN, countryName } from "@/lib/countries";
 import { useFetch } from "@/lib/useFetch";
 import { useStore } from "@/lib/store";
 import { cx } from "./ui";
+import { ENTRY } from "@/data/entry";
 
 export type VisaLevel = "easy" | "online" | "arrival" | "hard" | "unknown";
 const RANK: Record<VisaLevel, number> = { easy: 0, online: 1, arrival: 2, hard: 3, unknown: -1 };
@@ -23,6 +24,8 @@ function titreValid(t: Traveller) {
 /** One passport, one destination. */
 export function interpret(raw: string | undefined, passport: string, dest: Destination, t: Traveller): VisaResult {
   const cc = dest.countryCode;
+  // Hand-checked rules that are newer than the dataset
+  if (passport === "FR" && ENTRY[cc]?.frOverride) raw = ENTRY[cc].frOverride;
   if (OVERSEAS_FR.has(cc)) {
     if (EU.has(passport)) return { level: "easy", text: { en: "French territory: EU ID card or passport.", fr: "Territoire français : carte d'identité ou passeport UE." } };
     return {
@@ -41,6 +44,8 @@ export function interpret(raw: string | undefined, passport: string, dest: Desti
   if (raw === "visa required") {
     if (SCHENGEN.has(cc) && titreValid(t))
       return { level: "easy", text: { en: "No visa with the valid French titre de séjour (90 days in any 180).", fr: "Pas de visa avec le titre de séjour français valide (90 jours sur 180)." } };
+    if (ENTRY[cc]?.residentWaiver && titreValid(t))
+      return { level: "easy", text: { en: "Visa waived with the valid French titre de séjour.", fr: "Visa levé grâce au titre de séjour français valide." } };
     if (titreValid(t))
       return { level: "hard", text: { en: "Visa required. Some countries waive it for Schengen residents: check the official site.", fr: "Visa requis. Certains pays l'exemptent pour les résidents Schengen : vérifiez le site officiel." } };
     return { level: "hard", text: { en: "Visa required from the embassy. Start 2 to 3 months ahead.", fr: "Visa requis auprès de l'ambassade. Comptez 2 à 3 mois d'avance." } };
@@ -50,7 +55,7 @@ export function interpret(raw: string | undefined, passport: string, dest: Desti
 
 export interface CoupleVisa {
   level: VisaLevel;
-  people: { traveller: Traveller; passport: string; result: VisaResult }[];
+  people: { traveller: Traveller; passport: string; result: VisaResult; options: { passport: string; result: VisaResult }[] }[];
 }
 
 /** Live entry rules for the couple, for a set of destinations. */
@@ -68,7 +73,7 @@ export function useCoupleVisa(dests: Destination[]) {
       // best passport each person holds for this destination
       const options = t.nationalities.map((p) => ({ passport: p, result: interpret(data.requirements[p]?.[d.countryCode], p, d, t) }));
       options.sort((a, b) => (RANK[a.result.level] === -1 ? 9 : RANK[a.result.level]) - (RANK[b.result.level] === -1 ? 9 : RANK[b.result.level]));
-      return { traveller: t, ...options[0] };
+      return { traveller: t, ...options[0], options };
     });
     const worst = people.reduce<VisaLevel>((w, p) => (p.result.level === "unknown" ? (w === "easy" ? "unknown" : w) : RANK[p.result.level] > RANK[w] ? p.result.level : w), "easy");
     return { level: worst, people };
