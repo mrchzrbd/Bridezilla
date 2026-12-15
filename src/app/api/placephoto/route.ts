@@ -12,6 +12,9 @@ function meta(html: string, key: string) {
   return m ? (m[1] ?? m[2]).replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() : null;
 }
 
+const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+const GENERIC = new Set(["hotel", "hotels", "resort", "resorts", "villa", "villas", "spa", "boutique", "house", "guest", "guesthouse", "bungalow", "bungalows", "lodge", "suites", "restaurant", "cafe", "beach", "island", "the"]);
+
 const privateHost = (h: string) => /^(localhost|.*\.local|.*\.internal)$/i.test(h) || /^[\d.]+$/.test(h) || h.includes(":");
 
 export async function GET(req: Request) {
@@ -39,7 +42,13 @@ export async function GET(req: Request) {
     if (image?.startsWith("http://")) image = image.replace("http://", "https://");
     // logos and favicons are not photos of the place
     if (!image || /logo|favicon|icon|sprite|placeholder/i.test(image)) return none();
-    return cached({ image, title: meta(html, "og:title"), description: meta(html, "og:description"), site: new URL(r.url).hostname.replace(/^www\./, "") }, 86400 * 7);
+    // the page must still be about this place: lapsed domains get bought by spam sites
+    const title = meta(html, "og:title") ?? html.match(/<title[^>]*>([^<]+)/i)?.[1] ?? "";
+    const text = `${title} ${meta(html, "og:site_name") ?? ""} ${meta(html, "og:description") ?? ""}`.toLowerCase();
+    if (/slot|casino|gacor|togel|judi|poker|betting|game online|bandar/.test(text)) return none(86400 * 7);
+    const words = norm(l.name).split(/\s+/).filter((w) => w.length > 3 && !GENERIC.has(w));
+    if (words.length && !words.some((w) => norm(text).includes(w))) return none(86400 * 7);
+    return cached({ image, title, site: new URL(r.url).hostname.replace(/^www\./, "") }, 86400 * 7);
   } catch {
     return none(3600);
   }
