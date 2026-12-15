@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MLMap, Marker } from "maplibre-gl";
 import dynamic from "next/dynamic";
 import { cx } from "./ui";
+import { loadMaplibre } from "@/lib/maplibre";
 
 const LiteMap = dynamic(() => import("./ExploreLiteMap"), { ssr: false });
 
@@ -122,7 +123,7 @@ export function ExploreMap({
       setFailed(true);
       return;
     }
-    import("maplibre-gl")
+    loadMaplibre()
       .then((lib) => {
         if (cancelled || !box.current) return;
         ml.current = lib;
@@ -175,6 +176,10 @@ export function ExploreMap({
           }
         });
         map.current = m;
+        // the box can change size after the map starts (grid rows, panels opening): keep the canvas filling it
+        const ro = new ResizeObserver(() => m.resize());
+        ro.observe(box.current);
+        m.once("remove", () => ro.disconnect());
       })
       .catch(() => setFailed(true));
     return () => {
@@ -271,7 +276,7 @@ export function ExploreMap({
 
   return (
     <div className={cx("relative overflow-hidden bg-[#e9ede4]", className)}>
-      <div ref={box} className="absolute inset-0" />
+      <div ref={box} style={{ position: "absolute", inset: 0 }} />
       {!ready && !failed && <div className="skeleton absolute inset-0 rounded-none" />}
       {failed && (
         <LiteMap pins={pins} hover={hover} selected={selected} arcLabel={arcLabel} onHover={onHover} onSelect={onSelect} onVisible={onVisible} fitKey={fitKey} ringLabel={ringLabel} />

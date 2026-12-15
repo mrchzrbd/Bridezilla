@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MLMap, Marker } from "maplibre-gl";
 import { cx } from "./ui";
+import { loadMaplibre } from "@/lib/maplibre";
 
 export interface MapPoint {
   id: string;
@@ -45,7 +46,7 @@ export function MapView({
 
   useEffect(() => {
     let cancelled = false;
-    import("maplibre-gl")
+    loadMaplibre()
       .then((ml) => {
         if (cancelled || !box.current) return;
         const m = new ml.Map({
@@ -76,7 +77,7 @@ export function MapView({
     const m = map.current;
     if (!m || !ready) return;
     let cancelled = false;
-    import("maplibre-gl").then((ml) => {
+    loadMaplibre().then((ml) => {
       if (cancelled) return;
       markers.current.forEach((mk) => mk.remove());
       markers.current = points.map((p) => {
@@ -115,7 +116,7 @@ export function MapView({
 
   return (
     <div className={cx("relative overflow-hidden rounded-[var(--radius-lg)] bg-linen", className)}>
-      <div ref={box} className="absolute inset-0" />
+      <div ref={box} style={{ position: "absolute", inset: 0 }} />
       {!ready && !failed && <div className="skeleton absolute inset-0 rounded-none" />}
       {failed && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">Map unavailable offline</div>}
       <style>{`
