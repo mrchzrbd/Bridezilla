@@ -89,6 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const rev = useRef<number | null>(null);
   const remoteEnabled = useRef(false);
+  const preview = useRef(false);
   const dirty = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(s);
@@ -96,6 +97,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /* ---------- load ---------- */
   useEffect(() => {
+    // ?preview=1: a throwaway copy for checking pages; never reads or writes the couple's shared space
+    if (new URLSearchParams(location.search).has("preview") || sessionStorage.getItem("hq-preview")) {
+      sessionStorage.setItem("hq-preview", "1");
+      preview.current = true;
+      const now = new Date().toISOString();
+      setS({ ...initialShared(), giftOpenedAt: now, reviewedAt: now });
+      setLocalState({ ...INITIAL_LOCAL, me: initialShared().travellers[1]?.id ?? null });
+      setReady(true);
+      setSync("local");
+      return;
+    }
     const cached = normalise(read<Partial<SharedState>>(SHARED_KEY, initialShared()));
     setS(cached);
     setLocalState(read(LOCAL_KEY, INITIAL_LOCAL));
@@ -199,7 +211,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setLocal = useCallback((patch: Partial<LocalState>) => {
     setLocalState((prev) => {
       const next = { ...prev, ...patch };
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+      if (!preview.current) localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -213,7 +225,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const entry: ActivityEntry = { at: new Date().toISOString(), who: meId ?? "", text: log };
           next = { ...next, activity: [entry, ...next.activity].slice(0, 60) };
         }
-        localStorage.setItem(SHARED_KEY, JSON.stringify(next));
+        if (!preview.current) localStorage.setItem(SHARED_KEY, JSON.stringify(next));
         return next;
       });
       dirty.current = true;
