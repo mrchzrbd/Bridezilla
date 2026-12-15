@@ -16,6 +16,7 @@ import { VISA_SHORT, type VisaLevel } from "@/components/Visa";
 import { ExploreMap, type ExplorePin } from "@/components/ExploreMap";
 import { COLORS, CompareTable, SeasonsTable, useExploreRows, type Row } from "./Workspace";
 import { sectionHref } from "./nav";
+import { EntryPlanner } from "@/components/EntryPlanner";
 import { BudgetBuilder, RevealCompare } from "./Playground";
 
 /* ------------------------------------------------------------------ shared bits */
@@ -383,6 +384,8 @@ export function EntrySection({ month }: { month: number }) {
           </Link>
         </p>
       )}
+      <EntryFocus month={month} />
+      <h2 className="display mt-12 mb-3 text-[26px]">{tr("Every place, by how much paperwork", "Tous les lieux, selon la paperasse")}</h2>
       <div className="mb-5 flex h-3 overflow-hidden rounded-full" aria-hidden>
         {groups.map((g) => (
           <div key={g.lv} style={{ flex: g.items.length, background: LEVEL_COLOR[g.lv] }} />
@@ -476,5 +479,82 @@ export function CompareSection({ month }: { month: number }) {
       )}
       {ids.length ? <CompareTable ids={ids} rows={rows} onRemove={(id) => setIds(ids.filter((x) => x !== id))} onClose={() => setIds([])} /> : <p className="text-ink-3">{tr("Add two places to compare.", "Ajoutez deux lieux à comparer.")}</p>}
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ entry: deadlines and one place in depth */
+
+const MAIN_STEP_WEEKS: Record<VisaLevel, number> = { easy: 0, online: 6, arrival: 2, hard: 12, unknown: 8 };
+
+function EntryFocus({ month }: { month: number }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { rows } = useExploreRows([month]);
+  const ids = (s.shortlist.length ? s.shortlist : rows.filter((r) => r.rating !== "avoid").sort((a, b) => b.score - a.score).map((r) => r.d.id)).slice(0, 8);
+  const [pick, setPick] = useState(ids[0]);
+  const start = s.trip.start ?? (() => {
+    const w = new Date((s.wedding?.date ?? "2027-07-17") + "T12:00:00");
+    w.setDate(w.getDate() + 2);
+    return w.toISOString().slice(0, 10);
+  })();
+  const t0 = Date.now(), t1 = new Date(start + "T12:00:00").getTime();
+  const span = Math.max(1, t1 - t0);
+  const marks = ids
+    .map((id) => rows.find((r) => r.d.id === id))
+    .filter((r): r is Row => !!r && !!r.visa)
+    .flatMap((r) =>
+      r.visa!.people
+        .filter((p) => p.result.level !== "easy")
+        .map((p) => {
+          const at = t1 - MAIN_STEP_WEEKS[p.result.level] * 7 * 86400000;
+          return { id: r.d.id, name: dname(r.d, lang), who: p.traveller.name, level: p.result.level, at };
+        }),
+    )
+    .sort((a, b) => a.at - b.at);
+  const d = BY_ID[pick];
+  const fmt = (t: number) => new Date(t).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <div>
+      <div className="rounded-[24px] bg-ink p-5 text-ivory md:p-7">
+        <p className="text-[12px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("Paper deadlines", "Échéances des papiers")}</p>
+        <h2 className="display mt-1 text-[28px] leading-tight md:text-[36px]">{tr("When each of you must apply, for your shortlist", "Quand chacun doit faire sa demande, pour votre sélection")}</h2>
+        <div className="relative mt-10 mb-4 h-1.5 rounded-full bg-white/15">
+          <span className="absolute -top-7 left-0 text-[11.5px] text-ivory/60">{tr("Today", "Aujourd'hui")}</span>
+          <span className="absolute -top-7 right-0 text-[11.5px] font-semibold">{tr("Departure", "Départ")} · {fmt(t1)}</span>
+          {marks.map((m, i) => {
+            const x = Math.max(0, Math.min(100, ((m.at - t0) / span) * 100));
+            return (
+              <button
+                key={m.id + m.who}
+                onClick={() => setPick(m.id)}
+                className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${x}%` }}
+                aria-label={`${m.name}, ${m.who}: ${fmt(m.at)}`}
+              >
+                <span className="block h-4 w-4 rounded-full border-2 border-ink" style={{ background: LEVEL_COLOR[m.level] }} />
+                <span className={cx("absolute left-1/2 mt-2 -translate-x-1/2 rounded-[10px] bg-white px-2.5 py-1.5 text-left text-[11.5px] whitespace-nowrap text-ink shadow-[var(--shadow-2)]", i % 2 ? "top-full" : "top-full translate-y-8")}>
+                  <b>{m.who}</b> · {m.name}
+                  <span className="block text-ink-3">{tr("apply by", "à faire avant le")} {fmt(m.at)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="h-24" />
+        {!marks.length && <p className="text-[13.5px] text-ivory/70">{tr("Nothing to apply for on your shortlist: passports and ID cards are enough.", "Rien à demander pour votre sélection : passeports et cartes suffisent.")}</p>}
+      </div>
+
+      <div className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[13px] font-semibold">{tr("Full plan for", "Plan complet pour")}</span>
+          {ids.map((id) => (
+            <button key={id} onClick={() => setPick(id)} className={cx("chip !h-8 !text-[12.5px]", pick === id && "!bg-ink !text-ivory")}>
+              {dname(BY_ID[id], lang)}
+            </button>
+          ))}
+        </div>
+        {d && <EntryPlanner d={d} />}
+      </div>
+    </div>
   );
 }
