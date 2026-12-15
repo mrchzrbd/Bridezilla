@@ -19,7 +19,8 @@ import { dirname, join } from "node:path";
 import { ALL } from "../src/data/destinations";
 import { ADVISORY_SLUG } from "../src/data/advisory";
 import type { Destination } from "../src/data/types";
-import { commonsSearch, placeQueries as queries, rankPhotos, setFetcher, type Photo } from "../src/lib/commons";
+import { HERO_FILES } from "../src/data/heroes";
+import { commonsFiles, commonsSearch, placeQueries as queries, rankPhotos, setFetcher, type Photo } from "../src/lib/commons";
 
 const photoErrors: string[] = [];
 let photoStreak = 0; // consecutive failed requests
@@ -30,6 +31,7 @@ const ROOT = join(__dirname, "..");
 const BY_ALL = Object.fromEntries(ALL.map((d) => [d.id, d]));
 const LIVE = join(ROOT, "src/data/live.json");
 const GALLERY = join(ROOT, "public/data/gallery.json");
+const HEROES = join(ROOT, "public/data/heroes.json");
 const UA = "HoneymoonHub/1.0 (personal non-commercial travel planner; build-time data refresh)";
 
 type Json = Record<string, unknown>;
@@ -294,6 +296,32 @@ async function main() {
     },
     Object.keys(prevGallery).length ? prevGallery : null,
   );
+  // hand-picked hero photos (src/data/heroes.ts): only their author, licence and size are fetched
+  const prevHeroes: Record<string, Photo> = existsSync(HEROES) ? JSON.parse(readFileSync(HEROES, "utf8")) : {};
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (host) {
+    try {
+      const r = await get(`https://${host}/data/heroes.json`);
+      if (r.ok) Object.assign(prevHeroes, await r.json());
+    } catch {
+      /* first deploy with heroes */
+    }
+  }
+  const h = await step(
+    "heroes",
+    async () => {
+      const files = await commonsFiles(Object.values(HERO_FILES));
+      const out: Record<string, Photo> = {};
+      for (const [id, f] of Object.entries(HERO_FILES)) if (files[f]) out[id] = files[f];
+      if (!Object.keys(out).length) throw new Error("no hero answered");
+      console.log(`  heroes for ${Object.keys(out).length}/${Object.keys(HERO_FILES).length} places`);
+      return out;
+    },
+    Object.keys(prevHeroes).length ? prevHeroes : null,
+  );
+  // a pick that did not answer this time keeps last deploy's record
+  const heroes = { ...prevHeroes, ...((h.value ?? {}) as Record<string, Photo>) };
+  for (const id of Object.keys(heroes)) if (!HERO_FILES[id]) delete heroes[id];
   const t = process.env.SKIP_TEMPS === "1" ? { value: null, ok: false, at: null } : await step("temps", temps, prev.temps ? { data: prev.temps, year: prev.tempsYear } : null);
   const p = await step("prices", prices, prev.prices ?? null);
   const v = await step("visa", visaDate, prev.visaDate ?? null);
@@ -311,6 +339,7 @@ async function main() {
       climate: at("climate", c),
       temps: at("temps", t),
       photos: { ...at("photos", g), note: photoNote },
+      heroes: at("heroes", h),
       prices: at("prices", p),
       visa: at("visa", v),
       advisories: at("advisories", a),
@@ -319,14 +348,17 @@ async function main() {
     climate: climateRes.data,
     temps: tempsRes.data,
     tempsYear: tempsRes.year,
-    hero: Object.fromEntries(Object.entries(gallery).filter(([, l]) => l.length).map(([id, l]) => [id, l[0]])),
+    hero: { ...Object.fromEntries(Object.entries(gallery).filter(([, l]) => l.length).map(([id, l]) => [id, l[0]])), ...heroes },
     prices: p.value ?? {},
     visaDate: v.value ?? null,
     advisories: a.value ?? {},
   };
   mkdirSync(dirname(GALLERY), { recursive: true });
   writeFileSync(LIVE, JSON.stringify(live));
+  // the hand-picked hero leads each gallery too
+  for (const [id, ph] of Object.entries(heroes)) gallery[id] = [ph, ...(gallery[id] ?? []).filter((x) => x.t !== ph.t)];
   writeFileSync(GALLERY, JSON.stringify(gallery));
+  writeFileSync(HEROES, JSON.stringify(heroes));
   console.log(`wrote ${LIVE} and ${GALLERY}`);
 }
 

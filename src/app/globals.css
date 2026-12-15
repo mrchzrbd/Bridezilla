@@ -250,6 +250,9 @@
       rgb(0 0 0 / 0.06) 62%, rgb(0 0 0 / 0) 80%);
   }
 
+  /* search-bar selects: the whole field is the target, the arrow is drawn by the field */
+  .field-select { appearance: none; background: transparent; border: 0; padding: 2px 22px 0 0; margin: 0; width: 100%; font-size: 15.5px; font-weight: 600; color: var(--color-ink); cursor: pointer; text-overflow: ellipsis; }
+  .field-select:focus { outline: none; }
   .scroll-x { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .scroll-x::-webkit-scrollbar { display: none; }
   .snap-x { scroll-snap-type: x mandatory; }

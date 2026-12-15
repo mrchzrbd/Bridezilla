@@ -71,6 +71,37 @@ export async function commonsSearch(q: string, cat: string, limit = 24): Promise
     });
 }
 
+/** Photo records for named Commons files (the hand-picked heroes), 50 per request. */
+export async function commonsFiles(files: string[]): Promise<Record<string, Photo>> {
+  const out: Record<string, Photo> = {};
+  for (let i = 0; i < files.length; i += 50) {
+    const batch = files.slice(i, i + 50);
+    const url =
+      "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=1" +
+      `&titles=${encodeURIComponent(batch.map((f) => `File:${f}`).join("|"))}` +
+      "&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription&iiurlwidth=500";
+    const r = await getJson<{ query?: { pages: Record<string, CommonsPage>; normalized?: { from: string; to: string }[] } }>(url);
+    const back = new Map((r.query?.normalized ?? []).map((n) => [n.to, n.from]));
+    for (const p of Object.values(r.query?.pages ?? {})) {
+      const ii = p.imageinfo?.[0];
+      if (!ii?.thumburl) continue;
+      const m = ii.extmetadata ?? {};
+      const file = (back.get(p.title) ?? p.title).replace(/^File:/, "");
+      out[file] = {
+        // small originals come back unscaled: keep the original then
+        t: ii.thumburl.split("?")[0],
+        w: ii.width,
+        h: ii.height,
+        a: strip(m.Artist?.value).slice(0, 60) || "Wikimedia Commons",
+        l: strip(m.LicenseShortName?.value) || "see source",
+        p: ii.descriptionurl,
+        c: strip(m.ImageDescription?.value).slice(0, 140),
+      };
+    }
+  }
+  return out;
+}
+
 /** Specimens, ships, artworks and close-ups that slip past the title filter. */
 const NOT_A_VIEW = /(shell of own collection|specimen|MHNT|\btest\b|\b[A-Z][a-z]+ [a-z]{4,} \(|IMO \d|\bMV\b|ferry|yacht|polizia|police|accademia|gallerie|\binv\.|parish church|memorial|cemetery|graffiti|sign(s|post)?\b|road sign|strada|fossil|barnacle|urchin|elephant|terrapin|cross vault|crucifix|ports? authority|\btit\b|snake)/i;
 

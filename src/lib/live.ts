@@ -12,7 +12,7 @@ export interface Photo { t: string; w: number; h: number; a: string; l: string; 
 export interface Climate { hi: number[]; lo: number[]; rain: number[]; hum: number[]; cloud: number[] }
 interface StepMeta { ok: boolean; at: string | null; error?: string }
 interface Live {
-  meta: { generatedAt?: string; climate?: StepMeta; temps?: StepMeta; photos?: StepMeta; prices?: StepMeta; visa?: StepMeta; advisories?: StepMeta };
+  meta: { generatedAt?: string; climate?: StepMeta; temps?: StepMeta; photos?: StepMeta; heroes?: StepMeta; prices?: StepMeta; visa?: StepMeta; advisories?: StepMeta };
   climatePeriod: string;
   climate: Record<string, Climate>;
   /** Open-Meteo ERA5-Land highs and lows, one full year */
@@ -51,7 +51,10 @@ export function fmtDate(iso: string | null | undefined, lang: string) {
 /** Wikimedia serves only these widths to other sites. */
 const STEPS = [250, 330, 500, 960, 1280, 1920];
 export function photoUrl(p: Photo, want = 960) {
-  const w = Math.min(STEPS.find((x) => x >= want) ?? 1920, p.w >= 1920 ? 1920 : 1280);
+  if (!p.t.includes("/500px-")) return p.t; // small original, served as is
+  // only widths smaller than the original exist as thumbnails
+  const ok = STEPS.filter((x) => x < p.w);
+  const w = ok.find((x) => x >= want) ?? ok[ok.length - 1] ?? 500;
   return p.t.replace("/500px-", `/${w}px-`);
 }
 export const heroOf = (d: Destination): Photo | null => LIVE.hero[d.id] ?? null;

@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { Skeleton, cx } from "@/components/ui";
 import { Workspace } from "./Workspace";
 import { IDS, sectionHref, type SectionId } from "./nav";
-import { Overview } from "./Overview";
+import { Home } from "./Home";
 import { BudgetSection, CompareSection, EntrySection, MapSection, WhenSection } from "./Sections";
 import { InspirationSection } from "./Inspiration";
 
@@ -80,8 +80,8 @@ function Hub() {
       </nav>
 
       <div className="min-w-0">
-        {section === "overview" && <Overview month={month} />}
-        {section === "collections" && <Overview month={month} />}
+        {section === "overview" && <Home month={month} />}
+        {section === "collections" && <Home month={month} />}
         {section === "places" && <Workspace />}
         {section === "map" && <MapSection month={month} />}
         {section === "when" && <WhenSection month={month} />}

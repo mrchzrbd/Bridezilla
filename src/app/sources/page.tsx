@@ -158,7 +158,7 @@ export default function Sources() {
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="text-[18px] font-semibold">{tr("Photo credits", "Crédits photo")}</h2>
-          <p className="text-[12.5px] text-ink-3">{tr(`${photos.length} places, photos reviewed by the Wikimedia Commons community`, `${photos.length} lieux, photos validées par la communauté Wikimedia Commons`)}</p>
+          <p className="text-[12.5px] text-ink-3">{tr(`${photos.length} places, one hand-checked photo each, chosen by Wikidata editors for the place`, `${photos.length} lieux, une photo vérifiée à la main pour chacun, celle que Wikidata retient pour le lieu`)}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {(showAll ? photos : photos.slice(0, 12)).map((d) => {
