@@ -44,6 +44,7 @@ export async function GET(req: Request) {
       // country and region pages: fall back to the places they recommend
       return own.length >= 6 ? own : [...own, ...destinationBullets(p.wikitext, p.title)];
     });
+    await fillImages(listings);
     return cached(
       {
         source: "Wikivoyage",
@@ -54,5 +55,27 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     return fail(String(e));
+  }
+}
+
+/** Listings with a Wikidata item but no photo of their own borrow the item's main image (P18). */
+async function fillImages(listings: Listing[]) {
+  const ids = [...new Set(listings.filter((l) => !l.image && l.wikidata).map((l) => l.wikidata!))].slice(0, 120);
+  if (!ids.length) return;
+  const q = `SELECT ?i ?img WHERE { VALUES ?i { ${ids.map((x) => "wd:" + x).join(" ")} } ?i wdt:P18 ?img }`;
+  try {
+    const j = await getJson<{ results: { bindings: { i: { value: string }; img: { value: string } }[] } }>(
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`,
+      86400 * 7,
+      { headers: { Accept: "application/sparql-results+json" } },
+    );
+    const img = new Map<string, string>();
+    for (const b of j.results.bindings) {
+      const id = b.i.value.split("/").pop()!;
+      if (!img.has(id)) img.set(id, decodeURIComponent(b.img.value.split("/Special:FilePath/").pop() ?? "").replace(/_/g, " "));
+    }
+    for (const l of listings) if (!l.image && l.wikidata && img.get(l.wikidata)) l.image = img.get(l.wikidata);
+  } catch {
+    // photos are a bonus: the listings still go out without them
   }
 }

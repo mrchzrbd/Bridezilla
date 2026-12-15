@@ -1,0 +1,391 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { Destination } from "@/data/types";
+import { useStore } from "@/lib/store";
+import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
+import { dname, estimateTotal, hoursLabel, monthRating } from "@/lib/logic";
+import { monthClimate, bookingLinks } from "@/lib/live";
+import { useFetch } from "@/lib/useFetch";
+import { uid, type ItemKind } from "@/lib/model";
+import type { Listing } from "@/lib/wikivoyage";
+import { experienceLinks } from "@/lib/links";
+import { useForYou } from "@/lib/suggest";
+import { Icon, type IconName } from "@/components/Icon";
+import { Empty, Photo, Skeleton, Tip, cx } from "@/components/ui";
+import { VISA_SHORT, useCoupleVisa, type VisaLevel } from "@/components/Visa";
+import { InspirationSection } from "@/app/discover/Inspiration";
+import type { Video } from "@/app/api/videos/route";
+
+/** Thumbnail of a Commons file at a standard width (other widths are refused). */
+export function commonsThumb(file: string, w: 330 | 500 | 960 = 500) {
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, "_"))}?width=${w}`;
+}
+
+export const guideUrl = (d: Destination) => `/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`;
+
+/** The couple's own trip dates: first day and the day they fly home. */
+export function useTripDates() {
+  const { s } = useStore();
+  const start = s.trip.start || null;
+  const end = start ? new Date(new Date(start + "T12:00").getTime() + s.trip.nights * 86400000).toISOString().slice(0, 10) : null;
+  const month = start ? Number(start.slice(5, 7)) : 7;
+  return { start, end, month, nights: s.trip.nights };
+}
+
+const VISA_TONE: Record<VisaLevel, string> = { easy: "bg-sage-100 text-sage-800", online: "bg-ochre-50 text-[#5d4310]", arrival: "bg-ochre-50 text-[#5d4310]", hard: "bg-clay-100 text-clay-800", unknown: "bg-linen text-ink-2" };
+
+/* ================================================================== decision bar */
+
+/** Everything that decides "is this for us?" in one row, each tile jumping to its section. */
+export function DecisionBar({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { month, nights } = useTripDates();
+  const mc = monthClimate(d, month);
+  const r = monthRating(d, month);
+  const total = Math.round(estimateTotal(d, nights, s.trip.level) / 50) * 50;
+  const visa = useCoupleVisa([d]).get(d);
+  const pick = useForYou().picks.find((p) => p.d.id === d.id);
+  const best = Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => monthRating(d, m) === "great").slice(0, 4);
+  const tiles: { href: string; icon: IconName; label: string; big: string; small: string; tone?: string }[] = [
+    {
+      href: "#weather",
+      icon: "sun",
+      label: MONTHS_LONG[lang][month - 1],
+      big: r === "great" ? tr("Ideal", "Idéal") : r === "fine" ? tr("Fine", "Correct") : tr("Off season", "Hors saison"),
+      small: mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm` : "",
+      tone: r === "great" ? "text-sage-700" : r === "fine" ? "text-ochre" : "text-clay-600",
+    },
+    { href: "#getting-there", icon: "plane", label: tr("From Paris", "Depuis Paris"), big: hoursLabel(d.flightHours), small: d.direct ? tr("Direct flights", "Vols directs") : tr("Usually 1 stop", "Souvent 1 escale") },
+    {
+      href: "#budget",
+      icon: "wallet",
+      label: tr(`${nights} nights for two`, `${nights} nuits à deux`),
+      big: `≈ ${fmtMoney(total, lang)}`,
+      small: total <= s.trip.budget ? tr("Within budget", "Dans le budget") : tr(`${fmtMoney(total - s.trip.budget, lang)} over`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus`),
+      tone: total <= s.trip.budget ? undefined : "text-clay-600",
+    },
+    { href: "#weather", icon: "calendar", label: tr("Best months", "Meilleurs mois"), big: best.map((m) => MONTHS[lang][m - 1]).join(", ") || "—", small: best.includes(month) ? tr("Your month is one", "Votre mois en fait partie") : tr("Not your month", "Pas votre mois") },
+    { href: "#weather", icon: "clock", label: tr("Time difference", "Décalage"), big: d.timeDiff === 0 ? "0 h" : `${d.timeDiff > 0 ? "+" : "−"}${Math.abs(d.timeDiff)} h`, small: Math.abs(d.timeDiff) >= 5 ? tr("Plan a jet-lag day", "Prévoir un jour de décalage") : tr("No real jet lag", "Pas de vrai décalage") },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-line bg-line sm:grid-cols-4 lg:grid-cols-8">
+      {pick && (
+        <a href="#story" className="flex flex-col justify-between bg-ink p-4 text-ivory">
+          <span className="text-[12px] text-ivory/60">{tr("Fit for you two", "Pour vous deux")}</span>
+          <span className="display num text-[34px] leading-none">{pick.score}%</span>
+          <span className="text-[12px] text-ivory/60">{tr("Season, budget, flight, papers", "Saison, budget, vol, papiers")}</span>
+        </a>
+      )}
+      {tiles.map((t) => (
+        <a key={t.label} href={t.href} className="group flex flex-col gap-1 bg-white p-4 transition-colors hover:bg-linen/60">
+          <span className="flex items-center gap-1.5 text-[12px] text-ink-3"><Icon name={t.icon} size={14} />{t.label}</span>
+          <span className={cx("num text-[19px] leading-tight font-semibold", t.tone)}>{t.big}</span>
+          <span className="text-[12px] text-ink-3">{t.small}</span>
+        </a>
+      ))}
+      <a href="#entry" className="col-span-2 flex flex-col gap-1.5 bg-white p-4 transition-colors hover:bg-linen/60">
+        <span className="flex items-center gap-1.5 text-[12px] text-ink-3"><Icon name="passport" size={14} />{tr("Papers", "Papiers")}</span>
+        {visa ? (
+          visa.people.map((p) => (
+            <span key={p.traveller.id} className="flex items-center justify-between gap-2 text-[12.5px]">
+              <span className="truncate font-medium">{p.traveller.name}</span>
+              <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", VISA_TONE[p.result.level])}>{VISA_SHORT[p.result.level][lang]}</span>
+            </span>
+          ))
+        ) : (
+          <span className="text-[12.5px] text-ink-3">{tr("Add nationalities", "Ajoutez les nationalités")}</span>
+        )}
+      </a>
+    </div>
+  );
+}
+
+/* ================================================================== where to stay */
+
+type Tier = "budget" | "mid" | "splurge";
+
+/** Hotels from the guide, by price band, with booking, reviews and the map one tap away. */
+export function WhereToStay({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { start, end } = useTripDates();
+  const { data, loading } = useFetch<{ listings: Listing[] }>(guideUrl(d));
+  const stays = useMemo(() => (data?.listings ?? []).filter((l) => l.kind === "sleep"), [data]);
+  const want: Tier = s.trip.level === "luxury" ? "splurge" : s.trip.level === "budget" ? "budget" : "mid";
+  const counts = { budget: 0, mid: 0, splurge: 0, none: 0 } as Record<Tier | "none", number>;
+  stays.forEach((l) => counts[l.tier ?? "none"]++);
+  const [tier, setTier] = useState<Tier | "all">("all");
+  const shown = useMemo(() => {
+    const list = tier === "all" ? stays : stays.filter((l) => l.tier === tier);
+    // the couple's own style first, photos first
+    const rank = (l: Listing) => (l.tier === "splurge" ? 0 : l.tier === want ? 1 : 2) * 2 + (l.image ? 0 : 1);
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }, [stays, tier, want]);
+  const place = d.guidePages[0] ?? d.name;
+  const links = bookingLinks(d, { from: "PAR", start, end });
+  const fmtD = (iso: string) => new Date(iso + "T12:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
+  const searches = [
+    { label: "Booking.com", url: links.booking },
+    { label: "Google Hotels", url: links.hotels },
+    { label: "Airbnb", url: `https://www.airbnb.com/s/${encodeURIComponent(place)}/homes?adults=2${start && end ? `&checkin=${start}&checkout=${end}` : ""}` },
+    { label: "Tripadvisor", url: `https://www.tripadvisor.com/Search?q=${encodeURIComponent(place + " hotels")}` },
+    { label: "Mr & Mrs Smith", url: `https://www.mrandmrssmith.com/search?q=${encodeURIComponent(place)}` },
+  ];
+  const TIER: Record<Tier, string> = { budget: tr("Simple", "Simple"), mid: tr("Comfortable", "Confortable"), splurge: tr("Splurge", "Folie") };
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[16px] bg-linen/70 p-3">
+        <span className="flex items-center gap-1.5 px-1 text-[13px] font-semibold">
+          <Icon name="calendar" size={15} />
+          {start && end ? `${fmtD(start)} → ${fmtD(end)}` : tr("Your dates", "Vos dates")} · {tr("2 adults", "2 adultes")}
+        </span>
+        <span className="flex-1" />
+        {searches.map((x) => (
+          <a key={x.label} href={x.url} target="_blank" rel="noreferrer" className="chip !h-8 !bg-white !text-[12.5px]">
+            {x.label} <Icon name="external" size={12} className="opacity-50" />
+          </a>
+        ))}
+      </div>
+
+      {d.stayTypes?.length ? (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {d.stayTypes.map((t) => (
+            <a key={t} href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${place} ${t}`)}&group_adults=2${start && end ? `&checkin=${start}&checkout=${end}` : ""}`} target="_blank" rel="noreferrer" className="chip">
+              <Icon name="bed" size={15} /> {t}
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-64" />)}</div>
+      ) : !stays.length ? (
+        <Empty icon="bed" title={tr("No hotels in the guide for this place", "Pas d'hôtels dans le guide pour ce lieu")} body={tr("Use the searches above: they open with your dates.", "Utilisez les recherches ci-dessus : elles s'ouvrent à vos dates.")} />
+      ) : (
+        <>
+          <div className="scroll-x mb-4 flex gap-2">
+            <button className="chip" aria-pressed={tier === "all"} onClick={() => setTier("all")}>
+              {tr("All", "Tous")} <span className="num opacity-60">{stays.length}</span>
+            </button>
+            {(["splurge", "mid", "budget"] as const).filter((t) => counts[t]).map((t) => (
+              <button key={t} className="chip" aria-pressed={tier === t} onClick={() => setTier(t)}>
+                {"€".repeat(t === "budget" ? 1 : t === "mid" ? 2 : 3)} {TIER[t]} <span className="num opacity-60">{counts[t]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.slice(0, 12).map((l, i) => (
+              <PlaceTile key={l.name + i} l={l} d={d} badge={l.tier ? `${"€".repeat(l.tier === "budget" ? 1 : l.tier === "mid" ? 2 : 3)} ${TIER[l.tier]}` : undefined} book={{ label: "Booking", url: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${l.name} ${place}`)}&group_adults=2${start && end ? `&checkin=${start}&checkout=${end}` : ""}` }} />
+            ))}
+          </div>
+          {shown.length > 12 && <p className="mt-3 text-[12.5px] text-ink-3">{tr(`${shown.length - 12} more on the map below`, `${shown.length - 12} de plus sur la carte plus bas`)}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+const KIND_TO_ITEM: Record<Listing["kind"], ItemKind> = { see: "activity", do: "activity", eat: "food", drink: "food", buy: "other", sleep: "stay" };
+
+/** One place from the guide as a photo card: price, two lines, then reviews, map, booking and "save". */
+export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; badge?: string; book?: { label: string; url: string } }) {
+  const { tr } = useT();
+  const { s, update, me, toast } = useStore();
+  const L = experienceLinks(l.name, d);
+  const saved = s.items.some((i) => i.destId === d.id && i.title === l.name);
+  const save = () => {
+    if (!me || saved) return;
+    update(
+      (p) => ({ ...p, items: [...p.items, { id: uid(), kind: KIND_TO_ITEM[l.kind], title: l.name, status: "idea", destId: d.id, link: l.url, address: l.address, lat: l.lat, lon: l.lon, notes: l.description, likes: [me.id], createdBy: me.id, updatedAt: new Date().toISOString() }] }),
+      { en: `saved ${l.name}`, fr: `a gardé ${l.name}` },
+    );
+    toast({ text: tr(`${l.name} saved to your trip`, `${l.name} gardé pour le voyage`), tone: "success" });
+  };
+  return (
+    <article className="flex flex-col overflow-hidden rounded-[16px] border border-line bg-white">
+      {l.image ? (
+        <div className="relative">
+          <Photo src={commonsThumb(l.image)} alt={l.name} className="h-40 w-full" />
+          {badge && <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-semibold backdrop-blur">{badge}</span>}
+        </div>
+      ) : badge ? (
+        <span className="mx-4 mt-4 self-start rounded-full bg-linen px-2 py-0.5 text-[11.5px] font-semibold">{badge}</span>
+      ) : null}
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-[15.5px] leading-snug font-semibold">{l.name}</h3>
+          {me && (
+            <Tip text={saved ? tr("Saved", "Gardé") : tr("Save to our trip", "Garder pour le voyage")}>
+              <button onClick={save} className={cx("grid size-7 shrink-0 place-items-center rounded-full", saved ? "bg-sage-600 text-white" : "bg-linen text-ink-2 hover:bg-sand")} aria-label={tr("Save", "Garder")}>
+                <Icon name={saved ? "check" : "plus"} size={14} />
+              </button>
+            </Tip>
+          )}
+        </div>
+        {l.price && <p className="num mt-0.5 line-clamp-1 text-[13px] font-medium text-sage-700">{l.price}</p>}
+        {l.description && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2">{l.description}</p>}
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
+          {book && <a href={book.url} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold text-ivory">{book.label}</a>}
+          <a href={L.tripadvisor} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">{tr("Reviews", "Avis")}</a>
+          <a href={l.lat != null ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lon}` : L.maps} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">Maps</a>
+          {l.url && <a href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">{tr("Website", "Site")}</a>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ================================================================== getting there */
+
+export function GettingThere({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { start, end } = useTripDates();
+  const from = s.travellers[0]?.airport || "CDG";
+  const links = bookingLinks(d, { from: "Paris", start, end });
+  const page = d.country.includes("(") ? d.guidePages[0] : d.country === "Türkiye" ? "Turkey" : d.country;
+  const local = useFetch<{ sections: Record<string, string>; url: string }>(`/api/guide?pages=${encodeURIComponent(d.guidePages[0] ?? page)}&practical=1`);
+  const fmtD = (iso: string) => new Date(iso + "T12:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
+  const city = d.guidePages[0] ?? d.name;
+  const kayak = `https://www.kayak.fr/flights/PAR-${encodeURIComponent(city)}${start && end ? `/${start}/${end}` : ""}/2adults`;
+  const snip = (t?: string) => (t ? t.split(/(?<=\.)\s+/).slice(0, 3).join(" ") : "");
+  const getIn = snip(local.data?.sections["Get in"]);
+  const around = snip(local.data?.sections["Get around"]);
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="rounded-[18px] bg-ink p-5 text-ivory md:p-6">
+        <div className="flex items-center gap-3">
+          <div>
+            <p className="display text-[28px] leading-none">{from}</p>
+            <p className="text-[12px] text-ivory/60">Paris</p>
+          </div>
+          <div className="relative mx-2 h-px flex-1 border-t border-dashed border-ivory/40">
+            <Icon name="plane" size={18} className="absolute -top-[10px] left-1/2 -translate-x-1/2 bg-ink px-0.5 text-clay-300" />
+          </div>
+          <div className="text-right">
+            <p className="display text-[28px] leading-none">{dname(d, lang).split(/ & | et | and /)[0]}</p>
+            <p className="text-[12px] text-ivory/60">{d.country}</p>
+          </div>
+        </div>
+        <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-ivory/15 pt-4">
+          <div><dt className="text-[11.5px] text-ivory/60">{tr("Door to door", "Trajet")}</dt><dd className="num text-[18px] font-semibold">{hoursLabel(d.flightHours)}</dd></div>
+          <div><dt className="text-[11.5px] text-ivory/60">{tr("Stops", "Escales")}</dt><dd className="text-[18px] font-semibold">{d.direct ? tr("Direct", "Direct") : tr("1 usually", "1 en général")}</dd></div>
+          <div><dt className="text-[11.5px] text-ivory/60">{tr("Return, each", "A/R, chacun")}</dt><dd className="num text-[18px] font-semibold">{fmtMoney(d.flightCost[0], lang)}–{fmtMoney(d.flightCost[1], lang).replace(/\s?€/, "")}</dd></div>
+        </dl>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-sm bg-clay-500 text-white hover:bg-clay-600">
+            <Icon name="plane" size={15} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}
+          </a>
+          <a href={links.skyscanner} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Skyscanner</a>
+          <a href={kayak} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Kayak</a>
+        </div>
+        <p className="mt-3 text-[11.5px] text-ivory/50">{tr("Fares are typical ranges; the buttons open live prices for your dates.", "Fourchettes habituelles ; les boutons ouvrent les prix du jour à vos dates.")}</p>
+      </div>
+      <div className="grid gap-3">
+        {[
+          { icon: "plane" as const, t: tr("Arriving", "Arriver"), text: getIn },
+          { icon: "car" as const, t: tr("Getting around", "Se déplacer"), text: around },
+        ].map((x) => (
+          <div key={x.t} className="rounded-[18px] border border-line bg-white p-5">
+            <p className="flex items-center gap-2 text-[14px] font-semibold"><Icon name={x.icon} size={16} className="text-sage-600" />{x.t}</p>
+            {local.loading ? <Skeleton className="mt-3 h-16" /> : <p className="mt-2 line-clamp-4 text-[13.5px] text-ink-2">{x.text || tr("See the practical guide below.", "Voir le guide pratique plus bas.")}</p>}
+          </div>
+        ))}
+        {local.data?.url && <a href="#practical" className="text-[12.5px] font-semibold text-clay-600 hover:underline">{tr("Full practical guide ↓", "Tout le guide pratique ↓")}</a>}
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== videos */
+
+/** Real videos about the place, played right here, plus the couple's own saved clips. */
+export function Videos({ d }: { d: Destination }) {
+  const { tr } = useT();
+  const place = d.name.split(/ & | and /)[0];
+  const tabs = [
+    { k: "guide", label: tr("Travel guide", "Guide de voyage"), q: `${place} travel guide` },
+    { k: "honeymoon", label: tr("Honeymoon", "Lune de miel"), q: `${place} honeymoon` },
+    { k: "hotels", label: tr("Hotels", "Hôtels"), q: `best hotels ${place}` },
+    { k: "drone", label: tr("From above", "Vu du ciel"), q: `${place} 4k drone` },
+    { k: "fr", label: tr("In French", "En français"), q: `${place} voyage vlog` },
+  ];
+  const [k, setK] = useState(tabs[0].k);
+  const tab = tabs.find((t) => t.k === k)!;
+  const { data, loading, error } = useFetch<{ videos: Video[] }>(`/api/videos?q=${encodeURIComponent(tab.q)}`);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const vids = data?.videos ?? [];
+  const main = vids.find((v) => v.id === playing) ?? vids[0];
+  return (
+    <div>
+      <div className="scroll-x mb-4 flex gap-2">
+        {tabs.map((t) => (
+          <button key={t.k} className="chip" aria-pressed={k === t.k} onClick={() => { setK(t.k); setPlaying(null); }}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {loading ? (
+        <Skeleton className="aspect-video w-full" />
+      ) : error || !main ? (
+        <Empty icon="camera" title={tr("Videos didn't load", "Les vidéos n'ont pas chargé")} body={<a className="underline" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(tab.q)}`} target="_blank" rel="noreferrer">{tr("Open on YouTube", "Ouvrir sur YouTube")}</a>} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div>
+            <div className="relative aspect-video overflow-hidden rounded-[16px] bg-ink">
+              {playing ? (
+                <iframe
+                  key={main.id}
+                  src={`https://www.youtube-nocookie.com/embed/${main.id}?autoplay=1&rel=0&modestbranding=1`}
+                  title={main.title}
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full"
+                />
+              ) : (
+                <button onClick={() => setPlaying(main.id)} className="group absolute inset-0" aria-label={tr("Play", "Lire")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`https://i.ytimg.com/vi/${main.id}/hqdefault.jpg`} alt="" className="h-full w-full object-cover opacity-90" />
+                  <span className="absolute inset-0 grid place-items-center">
+                    <span className="grid size-16 place-items-center rounded-full bg-white/95 text-ink shadow-lg transition-transform group-hover:scale-110"><Icon name="play" size={26} /></span>
+                  </span>
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[14.5px] font-semibold">{main.title}</p>
+            <p className="text-[12.5px] text-ink-3">{[main.channel, main.views, main.ago].filter(Boolean).join(" · ")}</p>
+          </div>
+          <ul className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto pr-1 lg:grid-cols-1">
+            {vids.filter((v) => v.id !== main.id).slice(0, 8).map((v) => (
+              <li key={v.id}>
+                <button onClick={() => setPlaying(v.id)} className="flex w-full gap-2.5 rounded-[12px] p-1 text-left hover:bg-linen">
+                  <span className="relative w-[120px] shrink-0 overflow-hidden rounded-[8px]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="aspect-video w-full object-cover" loading="lazy" />
+                    {v.length && <span className="num absolute right-1 bottom-1 rounded bg-black/75 px-1 text-[10.5px] text-white">{v.length}</span>}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-[12.5px] leading-snug font-semibold">{v.title}</span>
+                    <span className="mt-0.5 block truncate text-[11.5px] text-ink-3">{v.channel}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-8">
+        <p className="mb-2 text-[15px] font-semibold">{tr("Your saved clips", "Vos clips gardés")}</p>
+        <p className="mb-3 text-[12.5px] text-ink-3">{tr("Paste a TikTok, Reel or any link: it plays here for both of you.", "Collez un TikTok, un Reel ou un lien : il se lit ici pour vous deux.")}</p>
+        <InspirationSection destId={d.id} />
+      </div>
+      <p className="mt-4 text-[11.5px] text-ink-3">
+        YouTube · <Link href="/sources" className="underline">{tr("sources", "sources")}</Link>
+      </p>
+    </div>
+  );
+}

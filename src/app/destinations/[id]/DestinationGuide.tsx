@@ -21,6 +21,7 @@ import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { VISA_SHORT, VisaBadge, useCoupleVisa } from "@/components/Visa";
 import { EntryPlanner } from "@/components/EntryPlanner";
+import { DecisionBar, GettingThere, Videos, WhereToStay } from "./decide";
 import { Block, Experiences, HeroMosaic, Itinerary, MoodRadar, SectionNav, Voices } from "./sections";
 import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
 import { ScoreWhy, SourceLine } from "@/components/Trust";
@@ -59,15 +60,16 @@ export function DestinationGuide({ id }: { id: string }) {
   const hero = gallery[0] ?? (photo.data?.src ? { src: photo.data.src, credit: photo.data.credit ?? "", link: photo.data.creditLink ?? "" } : null);
 
   const sections = [
-    { id: "glance", label: tr("At a glance", "En bref") },
-    { id: "story", label: tr("Why go", "Pourquoi y aller") },
+    { id: "glance", label: tr("Overview", "En bref") },
     { id: "do", label: tr("Things to do", "À faire") },
+    { id: "stay", label: tr("Where to stay", "Où dormir") },
+    { id: "getting-there", label: tr("Getting there", "Y aller") },
+    { id: "watch", label: tr("Videos & reviews", "Vidéos et avis") },
     { id: "days", label: tr("Your days", "Vos journées") },
-    { id: "map", label: tr("Map & addresses", "Carte et adresses") },
-    { id: "entry", label: tr("Visas & documents", "Visas et documents") },
+    { id: "map", label: tr("Map", "Carte") },
+    { id: "entry", label: tr("Papers", "Papiers") },
     { id: "weather", label: tr("Weather", "Météo") },
     { id: "budget", label: tr("Budget", "Budget") },
-    { id: "voices", label: tr("Reviews & videos", "Avis et vidéos") },
     { id: "practical", label: tr("Practical", "Pratique") },
     { id: "similar", label: tr("Similar", "Similaires") },
   ];
@@ -97,6 +99,8 @@ export function DestinationGuide({ id }: { id: string }) {
           {v && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold backdrop-blur">{VISA_SHORT[v.level][lang]}</span>}
         </div>
       </HeroMosaic>
+
+      <div className="mt-4"><DecisionBar d={d} /></div>
 
       <SectionNav items={sections} />
 
@@ -152,23 +156,34 @@ export function DestinationGuide({ id }: { id: string }) {
                 <p className="text-[13px] font-semibold text-ink-3">{tr("What it's made of", "De quoi c'est fait")}</p>
                 <MoodRadar d={d} />
               </div>
-              <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-3 xl:grid-cols-6">
-                <Fact icon="plane" label={tr("Travel time", "Trajet")} value={`${hoursLabel(d.flightHours)}${d.direct ? tr(" · direct", " · direct") : ""}`} />
-                <Fact icon="clock" label={tr("Time difference", "Décalage")} value={timeDiffLabel(d.timeDiff, lang)} />
-                <Fact icon="sun" label={tr("Best months", "Meilleurs mois")} value={bestMonths(d).map((m) => MONTHS[lang][m - 1]).join(", ") || "–"} />
+              <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-3">
                 <Fact icon="map" label={tr("From Paris", "Depuis Paris")} value={`${fmtNum(kmFromParis(d), lang, 0)} km`} />
-                <Fact icon="wallet" label={tr(`${s.trip.nights} nights for two`, `${s.trip.nights} nuits à deux`)} value={`≈ ${fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}`} />
                 <Rate currency={d.currency} />
               </div>
             </div>
-          </Block>
-
-          <Block id="story" title={tr("Why go", "Pourquoi y aller")}>
-            <Overview d={d} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />
+            <div id="story" className="mt-8 scroll-mt-32">
+              <Overview d={d} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />
+            </div>
           </Block>
 
           <Block id="do" title={tr("Things to do together", "À faire à deux")} kicker={tr("Book, read reviews, watch videos", "Réserver, lire les avis, voir les vidéos")}>
             <Experiences d={d} gallery={gallery} />
+          </Block>
+
+          <Block id="stay" title={tr("Where to stay", "Où dormir")} kicker={tr("From the guide, by price", "Du guide, par prix")}>
+            <WhereToStay d={d} />
+          </Block>
+
+          <Block id="getting-there" title={tr("Getting there", "Y aller")}>
+            <GettingThere d={d} />
+          </Block>
+
+          <Block id="watch" title={tr("Watch before you go", "À regarder avant de partir")}>
+            <Videos d={d} />
+            <div className="mt-10">
+              <p className="mb-3 text-[15px] font-semibold">{tr("Reviews and trip reports", "Avis et récits de voyage")}</p>
+              <Voices d={d} />
+            </div>
           </Block>
 
           <Block id="days" title={tr("Sketch your days", "Esquissez vos journées")} kicker={tr("Drag the slider", "Faites glisser")}>
@@ -189,10 +204,6 @@ export function DestinationGuide({ id }: { id: string }) {
 
           <Block id="budget" title={tr("What it costs", "Combien ça coûte")}>
             <Budget d={d} />
-          </Block>
-
-          <Block id="voices" title={tr("Reviews, videos & articles", "Avis, vidéos et articles")} kicker={tr("What people say", "Ce qu'en disent les gens")}>
-            <Voices d={d} />
           </Block>
 
           <Block id="practical" title={tr("Practical", "Pratique")} kicker="Wikivoyage">

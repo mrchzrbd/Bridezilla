@@ -12,8 +12,23 @@ export interface Listing {
   url?: string;
   lat?: number;
   lon?: number;
+  /** Commons file name of the listing's own photo */
+  image?: string;
+  /** Wikidata item, used to find a photo when the guide has none */
+  wikidata?: string;
+  /** price band from the guide's own sub-heading (Sleep and Eat sections) */
+  tier?: "budget" | "mid" | "splurge";
   /** the guide page it came from */
   page: string;
+}
+
+/** "Budget", "Mid-range", "Splurge" and their usual variants. */
+function tierOf(heading: string): Listing["tier"] {
+  const h = heading.toLowerCase();
+  if (/splurge|luxury|upscale|high[- ]end|top end|expensive/.test(h)) return "splurge";
+  if (/mid|moderate|middle/.test(h)) return "mid";
+  if (/budget|cheap|inexpensive|backpack|hostel/.test(h)) return "budget";
+  return undefined;
 }
 
 /** Index of the "}}" that closes the template opened at `start` (pointing at "{{"). */
@@ -70,6 +85,20 @@ export function plain(s: string) {
 
 export function parseListings(wikitext: string, page: string): Listing[] {
   const out: Listing[] = [];
+  // sub-headings (=== Budget ===) give the price band of the listings under them
+  const heads: { at: number; level: number; title: string }[] = [];
+  const hre = /^(={2,4})\s*([^=\n]+?)\s*\1\s*$/gm;
+  let h: RegExpExecArray | null;
+  while ((h = hre.exec(wikitext))) heads.push({ at: h.index, level: h[1].length, title: h[2] });
+  const tierAt = (pos: number) => {
+    for (let i = heads.length - 1; i >= 0; i--) {
+      if (heads[i].at > pos) continue;
+      if (heads[i].level <= 2) return undefined;
+      const t = tierOf(heads[i].title);
+      if (t) return t;
+    }
+    return undefined;
+  };
   const re = /\{\{\s*(see|do|eat|drink|buy|sleep|listing)\s*[|}\n]/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(wikitext))) {
@@ -102,6 +131,9 @@ export function parseListings(wikitext: string, page: string): Listing[] {
       url: /^https?:\/\//.test(p.url || "") ? p.url : undefined,
       lat: Number.isFinite(lat) && p.lat ? lat : undefined,
       lon: Number.isFinite(lon) && (p.long || p.lon) ? lon : undefined,
+      image: (p.image || "").replace(/^(File|Image):/i, "").trim() || undefined,
+      wikidata: /^Q\d+$/.test((p.wikidata || "").trim()) ? p.wikidata.trim() : undefined,
+      tier: kind === "sleep" || kind === "eat" ? tierAt(start) : undefined,
       page,
     });
   }

@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { experienceLinks, voicesFor, type Voice } from "@/lib/links";
 import type { Listing } from "@/lib/wikivoyage";
+import { commonsThumb } from "./decide";
 import { ideasFor } from "@/data/ideas";
 import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
@@ -182,7 +183,7 @@ export function MoodRadar({ d }: { d: Destination }) {
 /*  Experiences: what to do, with booking, reviews and video links     */
 /* ------------------------------------------------------------------ */
 type ExpKind = "must" | "together" | "taste" | "guide";
-interface Exp { title: string; kind: ExpKind; text?: string; url?: string }
+interface Exp { title: string; kind: ExpKind; text?: string; url?: string; image?: string }
 
 const EXP_ICON: Record<ExpKind, IconName> = { must: "star", together: "ticket", taste: "fork", guide: "book" };
 
@@ -211,19 +212,23 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
     // hand-written picks first; places without them borrow the guide's own "see" list and ideas by vibe
     const must = d.highlights?.length
       ? d.highlights.map((t) => ({ title: t, kind: "must" as const }))
-      : listings.filter((l) => l.kind === "see").slice(0, 4).map((l) => ({ title: l.name, kind: "must" as const, text: l.description || undefined, url: l.url }));
+      : listings.filter((l) => l.kind === "see").slice(0, 4).map((l) => ({ title: l.name, kind: "must" as const, text: l.description || undefined, url: l.url, image: l.image }));
     const ideas = ideasFor(d, lang);
     const together: Exp[] = d.activities?.length
       ? d.activities.map((t) => ({ title: t, kind: "together" as const }))
       : [
-          ...listings.filter((l) => l.kind === "do").slice(0, 5).map((l) => ({ title: l.name, kind: "together" as const, text: l.description || undefined, url: l.url })),
+          ...listings.filter((l) => l.kind === "do").slice(0, 5).map((l) => ({ title: l.name, kind: "together" as const, text: l.description || undefined, url: l.url, image: l.image })),
           ...ideas.filter((i) => !i.food).map((i) => ({ title: i.title, kind: "together" as const })),
         ].slice(0, 8);
     const taste = d.foods?.length ? d.foods.map((t) => ({ title: t, kind: "taste" as const })) : ideas.filter((i) => i.food).map((i) => ({ title: i.title, kind: "taste" as const }));
     const out: Exp[] = [...must, ...together, ...taste];
     const used = new Set(out.map((e) => e.title));
     const fromGuide = listings.filter((l) => (l.kind === "do" || l.kind === "see") && (l.description || l.kind === "do") && !used.has(l.name)).slice(0, 9);
-    fromGuide.forEach((l) => out.push({ title: l.name, kind: "guide", text: l.description || undefined, url: l.url }));
+    // listings with a photo first: they read at a glance
+    fromGuide.sort((a, b) => (a.image ? 0 : 1) - (b.image ? 0 : 1)).forEach((l) => out.push({ title: l.name, kind: "guide", text: l.description || undefined, url: l.url, image: l.image }));
+    // hand-written picks borrow the photo of the guide listing with the same name
+    const pic = new Map(listings.filter((l) => l.image).map((l) => [l.name.toLowerCase(), l.image!]));
+    out.forEach((e) => { if (!e.image) e.image = pic.get(e.title.toLowerCase()); });
     return out;
   }, [d, guide.data, lang]);
   const list = kind === "all" ? all : all.filter((e) => e.kind === kind);
@@ -247,7 +252,7 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
 
       {feature && (
         <div className="mb-4 grid overflow-hidden rounded-[var(--radius-lg)] bg-ink text-ivory md:grid-cols-[1.2fr_1fr]">
-          <Photo src={gallery[1]?.src.replace(/\/(1280|1920)px-/, "/960px-") ?? gallery[0]?.src ?? null} alt={feature.title} className="h-56 w-full md:h-full md:min-h-[260px]" />
+          <Photo src={feature.image ? commonsThumb(feature.image, 960) : gallery[1]?.src.replace(/\/(1280|1920)px-/, "/960px-") ?? gallery[0]?.src ?? null} alt={feature.title} className="h-56 w-full md:h-full md:min-h-[260px]" />
           <div className="flex flex-col justify-between gap-5 p-6 md:p-8">
             <div>
               <p className="text-[12.5px] font-semibold tracking-wide text-clay-300 uppercase">{labels[feature.kind]}</p>
@@ -268,13 +273,18 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
               <ExpLinks e={e} d={d} plan={plan} compact />
             </div>
           ) : e.kind === "guide" ? (
-            <div key={e.title + i} className="mb-4 break-inside-avoid border-l-4 border-sage-400 bg-white p-4 shadow-[var(--shadow-1)]">
+            <div key={e.title + i} className={cx("mb-4 break-inside-avoid bg-white shadow-[var(--shadow-1)]", e.image ? "overflow-hidden rounded-[var(--radius-md)]" : "border-l-4 border-sage-400 p-4")}>
+              {e.image && <Photo src={commonsThumb(e.image)} alt={e.title} className="h-40 w-full" />}
+              <div className={e.image ? "p-4" : undefined}>
               <p className="font-semibold">{e.title}</p>
-              {e.text && <p className="mt-1 line-clamp-5 text-[13.5px] text-ink-2">{e.text}</p>}
+              {e.text && <p className="mt-1 line-clamp-3 text-[13.5px] text-ink-2">{e.text}</p>}
               <ExpLinks e={e} d={d} plan={plan} compact />
+              </div>
             </div>
           ) : (
-            <div key={e.title + i} className="card mb-4 break-inside-avoid p-4">
+            <div key={e.title + i} className="card mb-4 break-inside-avoid overflow-hidden">
+              {e.image && <Photo src={commonsThumb(e.image)} alt={e.title} className="h-40 w-full" />}
+              <div className="p-4">
               <div className="flex items-start gap-3">
                 <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full", e.kind === "must" ? "bg-clay-100 text-clay-700" : "bg-sage-100 text-sage-700")}>
                   <Icon name={EXP_ICON[e.kind]} size={17} />
@@ -285,14 +295,13 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
                 </div>
               </div>
               <ExpLinks e={e} d={d} plan={plan} compact />
+              </div>
             </div>
           ),
         )}
         {guide.loading && kind !== "must" && kind !== "together" && kind !== "taste" && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="mb-4 h-28 break-inside-avoid" />)}
       </div>
-      <p className="mt-2 text-[12.5px] text-ink-3">
-        {tr("Booking and review buttons open a live search on each site, with no affiliate links. Guide picks are live from Wikivoyage.", "Les boutons ouvrent une recherche en direct sur chaque site, sans lien affilié. Les idées du guide viennent de Wikivoyage en direct.")}
-      </p>
+      <p className="mt-2 text-[11.5px] text-ink-3">Wikivoyage · Wikimedia Commons</p>
     </div>
   );
 }

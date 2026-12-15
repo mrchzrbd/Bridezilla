@@ -64,6 +64,7 @@ const P: Record<string, string> = {
   board: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z",
   undo: "M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-1",
   star: "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  play: "M7 4.5v15l12.5-7.5z",
   temp: "M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z",
   languages: "M5 8h8M9 5v3M7 8c0 4 3 7 6 8M11 8c0 3-3 7-7 8M13 20l4-9 4 9M14.5 17h5",
   menu: "M4 6h16M4 12h16M4 18h16",
