@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 import { useFetch } from "@/lib/useFetch";
 import { experienceLinks, voicesFor, type Voice } from "@/lib/links";
 import type { Listing } from "@/lib/wikivoyage";
+import { ideasFor } from "@/data/ideas";
 import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { Icon, type IconName } from "@/components/Icon";
@@ -201,20 +202,25 @@ function useAddToPlanner() {
 }
 
 export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const plan = useAddToPlanner();
   const guide = useFetch<{ listings: Listing[] }>(`/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`);
   const [kind, setKind] = useState<ExpKind | "all">("all");
   const all: Exp[] = useMemo(() => {
-    const out: Exp[] = [
-      ...(d.highlights ?? []).map((t) => ({ title: t, kind: "must" as const })),
-      ...(d.activities ?? []).map((t) => ({ title: t, kind: "together" as const })),
-      ...(d.foods ?? []).map((t) => ({ title: t, kind: "taste" as const })),
-    ];
-    const fromGuide = (guide.data?.listings ?? []).filter((l) => (l.kind === "do" || l.kind === "see") && l.description).slice(0, 9);
-    fromGuide.forEach((l) => out.push({ title: l.name, kind: "guide", text: l.description, url: l.url }));
+    const listings = guide.data?.listings ?? [];
+    // hand-written picks first; places without them borrow the guide's own "see" list and ideas by vibe
+    const must = d.highlights?.length
+      ? d.highlights.map((t) => ({ title: t, kind: "must" as const }))
+      : listings.filter((l) => l.kind === "see").slice(0, 4).map((l) => ({ title: l.name, kind: "must" as const, text: l.description || undefined, url: l.url }));
+    const ideas = ideasFor(d, lang);
+    const together = d.activities?.length ? d.activities.map((t) => ({ title: t, kind: "together" as const })) : ideas.filter((i) => !i.food).map((i) => ({ title: i.title, kind: "together" as const }));
+    const taste = d.foods?.length ? d.foods.map((t) => ({ title: t, kind: "taste" as const })) : ideas.filter((i) => i.food).map((i) => ({ title: i.title, kind: "taste" as const }));
+    const out: Exp[] = [...must, ...together, ...taste];
+    const used = new Set(out.map((e) => e.title));
+    const fromGuide = listings.filter((l) => (l.kind === "do" || l.kind === "see") && (l.description || l.kind === "do") && !used.has(l.name)).slice(0, 9);
+    fromGuide.forEach((l) => out.push({ title: l.name, kind: "guide", text: l.description || undefined, url: l.url }));
     return out;
-  }, [d, guide.data]);
+  }, [d, guide.data, lang]);
   const list = kind === "all" ? all : all.filter((e) => e.kind === kind);
   const labels: Record<ExpKind, string> = { must: tr("Don't miss", "Incontournables"), together: tr("Together", "À deux"), taste: tr("Taste", "À goûter"), guide: tr("From the guide", "Du guide") };
   const feature = list[0];
@@ -333,14 +339,17 @@ function ExpLinks({ e, d, dark, compact, plan }: { e: Exp; d: Destination; dark?
 /*  Itinerary sketch: drag the nights, see the days                    */
 /* ------------------------------------------------------------------ */
 export function Itinerary({ d }: { d: Destination }) {
-  const { tr } = useT();
+  const { tr, lang } = useT();
   const { s } = useStore();
   const plan = useAddToPlanner();
   const [nights, setNights] = useState(Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 4)));
+  const guide = useFetch<{ listings: Listing[] }>(`/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`);
   const days = useMemo(() => {
-    const must = [...(d.highlights ?? [])];
-    const act = [...(d.activities ?? [])];
-    const food = [...(d.foods ?? [])];
+    const listings = guide.data?.listings ?? [];
+    const ideas = ideasFor(d, lang, 12);
+    const must = d.highlights?.length ? [...d.highlights] : listings.filter((l) => l.kind === "see").map((l) => l.name).slice(0, 8);
+    const act = d.activities?.length ? [...d.activities] : [...listings.filter((l) => l.kind === "do").map((l) => l.name).slice(0, 6), ...ideas.filter((i) => !i.food).map((i) => i.title)];
+    const food = d.foods?.length ? [...d.foods] : [...listings.filter((l) => l.kind === "eat").map((l) => l.name).slice(0, 6), ...ideas.filter((i) => i.food).map((i) => i.title)];
     const out: { title: string; am: string; pm: string; eve: string; rest?: boolean }[] = [];
     for (let i = 0; i <= nights; i++) {
       if (i === 0) {
@@ -352,7 +361,7 @@ export function Itinerary({ d }: { d: Destination }) {
       else out.push({ title: must[0] ?? act[0] ?? tr("Explore", "Explorer"), am: must.shift() ?? act.shift() ?? tr("Wander", "Flâner"), pm: act.shift() ?? must.shift() ?? tr("Free afternoon", "Après-midi libre"), eve: food.shift() ?? tr("Sunset drinks", "Apéro au coucher du soleil") });
     }
     return out;
-  }, [d, nights, tr]);
+  }, [d, nights, tr, lang, guide.data]);
   const [sent, setSent] = useState(false);
   return (
     <div>

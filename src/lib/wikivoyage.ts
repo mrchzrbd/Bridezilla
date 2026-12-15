@@ -140,3 +140,41 @@ export function lead(wikitext: string) {
     .filter((p) => p.length > 40);
   return paras.slice(0, 2).join("\n\n");
 }
+
+/**
+ * Region and country pages have few listings. Their "Cities" and "Other destinations"
+ * sections are bullet lists of places with a one-line description (kept as "see" ideas),
+ * and their "Do" section is often plain bullets of activities (kept as "do" ideas).
+ */
+export function destinationBullets(wikitext: string, page: string): Listing[] {
+  const out: Listing[] = [];
+  const parts = wikitext.replace(/&mdash;|&ndash;/g, "—").split(/^==([^=].*?)==\s*$/m);
+  for (let i = 1; i < parts.length; i += 2) {
+    const title = parts[i].trim().toLowerCase();
+    const body = (parts[i + 1] ?? "").replace(/<!--[\s\S]*?-->/g, "");
+    const lines = body.split("\n").filter((l) => /^\*[^*]/.test(l) && !/\{\{\s*(see|do|eat|drink|buy|sleep|listing)\b/i.test(l));
+    if (["cities", "other destinations", "towns", "islands", "destinations"].includes(title)) {
+      for (const line of lines) {
+        const raw = line.replace(/^\*\s*/, "");
+        const named = /name\s*=\s*\[\[([^|\]]+)(?:\|([^\]]+))?\]\]/i.exec(raw) ?? /^\s*\[\[([^|\]]+)(?:\|([^\]]+))?\]\]/.exec(raw);
+        if (!named) continue;
+        const name = plain((named[2] ?? named[1]).trim());
+        const rest = raw.replace(/^\s*\{\{[^{}]*\}\}/, "").replace(/^\s*\[\[[^\]]*\]\]/, "");
+        const description = plain(rest.replace(/^[^—–,:-]*?(?:\s[—–-]\s?|—|–|,|:)\s*/, ""));
+        if (!name || name.length > 60) continue;
+        const lat = /\blat\s*=\s*(-?[\d.]+)/.exec(raw), lon = /\blong\s*=\s*(-?[\d.]+)/.exec(raw);
+        out.push({ kind: "see", name, description: description.charAt(0).toUpperCase() + description.slice(1), lat: lat ? Number(lat[1]) : undefined, lon: lon ? Number(lon[1]) : undefined, page });
+      }
+    } else if (title === "do") {
+      for (const line of lines) {
+        const text = plain(line.replace(/^\*\s*/, ""));
+        if (text.length < 20) continue;
+        const cut = text.search(/[.:;]\s/);
+        const name = (cut > 0 && cut < 90 ? text.slice(0, cut) : text.split(/,\s/)[0]).slice(0, 90);
+        const description = cut > 0 && cut < 90 ? text.slice(cut + 1).trim() : "";
+        out.push({ kind: "do", name, description, page });
+      }
+    }
+  }
+  return out.slice(0, 18);
+}

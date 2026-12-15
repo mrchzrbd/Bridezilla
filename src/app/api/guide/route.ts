@@ -1,5 +1,5 @@
 import { cached, fail, getJson } from "@/lib/server";
-import { lead, parseListings, sections, type Listing } from "@/lib/wikivoyage";
+import { destinationBullets, lead, parseListings, sections, type Listing } from "@/lib/wikivoyage";
 
 interface Parse { parse?: { title: string; wikitext: string } }
 
@@ -39,7 +39,11 @@ export async function GET(req: Request) {
         WEEK,
       );
     }
-    const listings: Listing[] = found.flatMap((p) => parseListings(p.wikitext, p.title));
+    const listings: Listing[] = found.flatMap((p) => {
+      const own = parseListings(p.wikitext, p.title);
+      // country and region pages: fall back to the places they recommend
+      return own.length >= 6 ? own : [...own, ...destinationBullets(p.wikitext, p.title)];
+    });
     return cached(
       {
         source: "Wikivoyage",
