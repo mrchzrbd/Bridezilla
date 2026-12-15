@@ -15,7 +15,7 @@ import { VISA_SHORT } from "@/components/Visa";
 import { usePhoto, useHeart } from "@/components/DestinationCard";
 import { useExploreRows, type Row } from "./Workspace";
 import { sectionHref } from "./nav";
-import { Duel } from "./Playground";
+import { Duel, SeasonGlobe, TripMixer } from "./Playground";
 
 /* ------------------------------------------------------------------ search state */
 
@@ -212,6 +212,10 @@ export function Home({ month }: { month: number }) {
       <Rail title={tr("Short hop, long weekend feel", "Vol court, dépaysement total")} sub={tr("In season and under 3 h 30 from Paris", "En saison et à moins de 3 h 30 de Paris")} all={short.length} href={placesHref({ ...q, hours: "3" }, month, { h: "3.5" })} rows={short.slice(0, 12)} month={month} />
       <Rail title={tr("No paperwork for both of you", "Aucune démarche pour vous deux")} sub={tr("Both passports enter without a visa", "Les deux passeports entrent sans visa")} all={noPapers.length} href={placesHref({ ...q, visa: true }, month)} rows={noPapers.slice(0, 12)} month={month} />
       <Rail title={tr("The once-in-a-lifetime trip", "Le voyage d'une vie")} sub={tr("Far away, worth every hour of the flight", "Loin, mais chaque heure de vol en vaut la peine")} all={far.length} href={placesHref(q, month, { sort: "flight" })} rows={far.slice(0, 12)} month={month} />
+
+      {/* ---------------------------------------------------------- explore by season and taste */}
+      <SeasonGlobe month={month} />
+      <TripMixer month={month} />
 
       {/* ---------------------------------------------------------- tools */}
       <Tools month={month} rows={rows} />
