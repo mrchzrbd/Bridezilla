@@ -76,13 +76,13 @@ function toUrl(w: WS) {
   if (w.view !== "list") p.set("view", w.view);
   if (w.color !== "fit") p.set("color", w.color);
   if (w.compare.length) p.set("c", w.compare.join(","));
-  const s = p.toString();
-  return s ? `/discover?${s}` : "/discover";
+  p.set("s", "places");
+  return `/discover?${p.toString()}`;
 }
 
 /* ------------------------------------------------------------------ rows */
 
-interface Row {
+export interface Row {
   d: Destination;
   total: number;
   km: number;
@@ -99,7 +99,7 @@ interface Row {
 }
 
 type Key = "q" | "months" | "vibes" | "regions" | "budget" | "hours" | "direct" | "visaFree" | "warm";
-const RANK: Record<MonthRating, number> = { great: 2, fine: 1, avoid: 0 };
+export const RANK: Record<MonthRating, number> = { great: 2, fine: 1, avoid: 0 };
 
 function passes(r: Row, w: WS, skip?: Key, extra?: Partial<WS>) {
   const f = { ...w, ...extra };
@@ -115,7 +115,44 @@ function passes(r: Row, w: WS, skip?: Key, extra?: Partial<WS>) {
   return true;
 }
 
-const COLORS = { great: "#4f6b3a", fine: "#a3b38a", avoid: "#9a9a92", clay: "#c2643c", ochre: "#c99a2e", ink: "#2a2c27" };
+export const COLORS = { great: "#4f6b3a", fine: "#a3b38a", avoid: "#9a9a92", clay: "#c2643c", ochre: "#c99a2e", ink: "#2a2c27" };
+
+
+/** One row per place for the months in focus: cost, distance, weather, fit score and entry for both. */
+const NO_VIBES: Vibe[] = [];
+export function useExploreRows(focus: number[], vibes: Vibe[] = NO_VIBES, monthsPicked = true) {
+  const { s } = useStore();
+  const fy = useForYou();
+  const visa = useCoupleVisa(ALL);
+  const mine = useMemo(() => new Map(fy.picks.map((p) => [p.d.id, p])), [fy.picks]);
+  const focusKey = focus.join(",");
+  const rows: Row[] = useMemo(
+    () =>
+      ALL.map((d) => {
+        const ratings = focus.map((m) => ({ m, r: monthRating(d, m), mc: monthClimate(d, m) }));
+        const best = ratings.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || (b.mc?.comfort ?? 0) - (a.mc?.comfort ?? 0))[0];
+        const useMine = !vibes.length && !monthsPicked && mine.get(d.id);
+        const parts = useMine ? mine.get(d.id)!.parts : fitParts(d, { vibes, month: best.m, nights: s.trip.nights, budget: s.trip.budget });
+        return {
+          d,
+          total: estimateTotal(d, s.trip.nights, s.trip.level),
+          km: kmFromParis(d),
+          hours: d.flightHours,
+          month: best.m,
+          mc: best.mc,
+          rating: best.r,
+          bestRating: best.r,
+          hi: best.mc ? Math.round(best.mc.hi) : null,
+          score: useMine ? mine.get(d.id)!.score : sumParts(parts),
+          parts,
+          visa: visa.get(d),
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [focusKey, vibes, monthsPicked, mine, s.trip.nights, s.trip.level, s.trip.budget, visa.get],
+  );
+  return { rows, visa };
+}
 
 /* ------------------------------------------------------------------ workspace */
 
@@ -134,6 +171,8 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
   const [mobileFilters, setMobileFilters] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)");
+  const huge = useMediaQuery("(min-width: 1760px)");
+  const [mapStrip, setMapStrip] = useState(true);
   const set = useCallback((patch: Partial<WS>) => setW((x) => ({ ...x, ...patch })), []);
 
   // links from elsewhere (home, search) can still set a mood, region or month
@@ -158,34 +197,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
   const focusKey = focus.join(",");
   useEffect(() => onMonth?.(focus[0]), [focusKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fy = useForYou();
-  const visa = useCoupleVisa(ALL);
-  const mine = useMemo(() => new Map(fy.picks.map((p) => [p.d.id, p])), [fy.picks]);
-
-  const rows: Row[] = useMemo(
-    () =>
-      ALL.map((d) => {
-        const ratings = focus.map((m) => ({ m, r: monthRating(d, m), mc: monthClimate(d, m) }));
-        const best = ratings.slice().sort((a, b) => RANK[b.r] - RANK[a.r] || (b.mc?.comfort ?? 0) - (a.mc?.comfort ?? 0))[0];
-        const parts = !w.vibes.length && !w.months.length && mine.get(d.id) ? mine.get(d.id)!.parts : fitParts(d, { vibes: w.vibes, month: best.m, nights: s.trip.nights, budget: s.trip.budget });
-        return {
-          d,
-          total: estimateTotal(d, s.trip.nights, s.trip.level),
-          km: kmFromParis(d),
-          hours: d.flightHours,
-          month: best.m,
-          mc: best.mc,
-          rating: best.r,
-          bestRating: best.r,
-          hi: best.mc ? Math.round(best.mc.hi) : null,
-          score: !w.vibes.length && !w.months.length && mine.get(d.id) ? mine.get(d.id)!.score : sumParts(parts),
-          parts,
-          visa: visa.get(d),
-        };
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [focusKey, w.vibes, mine, s.trip.nights, s.trip.level, s.trip.budget, visa.get],
-  );
+  const { rows, visa } = useExploreRows(focus, w.vibes, w.months.length > 0);
 
   const results = useMemo(() => {
     const list = rows.filter((r) => passes(r, w));
@@ -324,7 +336,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="display text-[34px] leading-none md:text-[46px]">
-            {tr("Explore", "Explorer")} <span className="text-clay-600 italic">{tr("the world", "le monde")}</span>
+            {tr("All", "Tous les")} <span className="text-clay-600 italic">{tr("places", "lieux")}</span>
           </h1>
           <p className="mt-2 text-[14px] text-ink-3" aria-live="polite">
             <span className="num font-semibold text-ink">
@@ -379,7 +391,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
 
       {w.compare.length > 0 && compareOpen && <CompareTable ids={w.compare} rows={rows} onRemove={toggleCompare} onClose={() => setCompareOpen(false)} />}
 
-      <div className="grid gap-5 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)] min-[1760px]:grid-cols-[270px_minmax(0,1fr)_minmax(0,1fr)]">
         {wide && (
           <aside className="sticky top-20 max-h-[calc(100svh-6rem)] self-start overflow-y-auto pr-1 pb-6" aria-label={tr("Filters", "Filtres")}>
             {filters}
@@ -387,6 +399,17 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
         )}
 
         <div className="min-w-0">
+          {wide && !huge && (
+            <div className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-[13px] text-ink-3">{tr("Hover a place to see its flight line from Paris", "Survolez un lieu pour voir sa ligne de vol depuis Paris")}</p>
+                <button className="chip !h-8 !text-[12.5px]" onClick={() => setMapStrip(!mapStrip)} aria-expanded={mapStrip}>
+                  <Icon name="map" size={14} /> {mapStrip ? tr("Hide map", "Masquer la carte") : tr("Show map", "Afficher la carte")}
+                </button>
+              </div>
+              {mapStrip && <div className="h-[380px] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)]">{map}</div>}
+            </div>
+          )}
           {!listed.length ? (
             <NoMatch rows={rows} w={w} set={set} clear={clear} inView={inView} />
           ) : w.view === "seasons" ? (
@@ -425,13 +448,9 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
           )}
         </div>
 
-        {wide && (
-          <div className="sticky top-20 hidden h-[calc(100svh-6rem)] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)] xl:block">{map}</div>
+        {huge && (<div className="sticky top-20 h-[calc(100svh-6rem)] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)]">{map}</div>
         )}
       </div>
-      {wide && (
-        <div className="mt-5 h-[480px] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)] xl:hidden">{map}</div>
-      )}
 
       <CompareTray ids={w.compare} open={compareOpen} onOpen={() => { setCompareOpen(true); document.getElementById("browse")?.scrollIntoView({ behavior: "smooth" }); }} onClose={() => setCompareOpen(false)} onRemove={toggleCompare} onClear={() => set({ compare: [] })} />
     </section>
@@ -871,7 +890,7 @@ function NoMatch({ rows, w, set, clear, inView }: { rows: Row[]; w: WS; set: (p:
 
 /* ------------------------------------------------------------------ seasons */
 
-function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: number[] }) {
+export function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: number[] }) {
   const { tr, lang } = useT();
   const [by, setBy] = useState<number | null>(null);
   const list = by ? rows.slice().sort((a, b) => RANK[monthRating(b.d, by)] - RANK[monthRating(a.d, by)] || (monthClimate(b.d, by)?.comfort ?? 0) - (monthClimate(a.d, by)?.comfort ?? 0)) : rows;
@@ -954,7 +973,7 @@ function CompareTray({ ids, open, onOpen, onClose, onRemove, onClear }: { ids: s
   );
 }
 
-function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; rows: Row[]; onRemove: (id: string) => void; onClose: () => void }) {
+export function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; rows: Row[]; onRemove: (id: string) => void; onClose: () => void }) {
   const { tr, lang } = useT();
   const { s } = useStore();
   const list = ids.map((id) => rows.find((r) => r.d.id === id)!).filter(Boolean);

@@ -30,10 +30,10 @@ export function Landing({ month }: { month: number }) {
   const top = fy.picks.slice(0, 3);
 
   return (
-    <div className="space-y-14 border-t border-line pt-12 pb-6">
+    <div className="space-y-14 pb-6">
       <div>
-        <p className="mb-1 text-[13px] font-semibold text-clay-600">{tr("Not sure yet?", "Pas encore d'idée ?")}</p>
-        <h2 className="display text-[32px] leading-tight md:text-[44px]">{tr("Ideas to get you started", "Des idées pour commencer")}</h2>
+        <h1 className="display text-[32px] leading-[1.05] md:text-[40px]">{tr("Collections", "Collections")}</h1>
+        <p className="mt-2 text-[14px] text-ink-3">{tr("Hand-picked ways in when you don't know where to start.", "Des portes d'entrée quand vous ne savez pas par où commencer.")}</p>
       </div>
 
       {/* Magazine spread: top 3 for you */}
