@@ -322,6 +322,12 @@ function mergeShared(remote: SharedState, mine: SharedState): SharedState {
     memos: mergeMemos(remote.memos, mine.memos),
     packing: byId(remote.packing, mine.packing),
     inspo: byId(remote.inspo ?? [], mine.inspo ?? []),
+    itin: Object.fromEntries(
+      [...new Set([...Object.keys(remote.itin ?? {}), ...Object.keys(mine.itin ?? {})])].map((k) => {
+        const a = remote.itin?.[k], b = mine.itin?.[k];
+        return [k, !a ? b! : !b ? a : (b.updatedAt >= a.updatedAt ? b : a)];
+      }),
+    ),
     activity: [...new Map([...mine.activity, ...remote.activity].map((a) => [a.at + a.who, a])).values()]
       .sort((x, y) => y.at.localeCompare(x.at))
       .slice(0, 60),

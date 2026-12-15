@@ -187,7 +187,7 @@ interface Exp { title: string; kind: ExpKind; text?: string; url?: string; image
 
 const EXP_ICON: Record<ExpKind, IconName> = { must: "star", together: "ticket", taste: "fork", guide: "book" };
 
-function useAddToPlanner() {
+export function useAddToPlanner() {
   const { s, toast } = useStore();
   const { tr } = useT();
   const { addCard } = usePlanner();
@@ -344,71 +344,6 @@ function ExpLinks({ e, d, dark, compact, plan }: { e: Exp; d: Destination; dark?
             <Icon name={on ? "check" : "plus"} size={14} />
           </button>
         </Tip>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Itinerary sketch: drag the nights, see the days                    */
-/* ------------------------------------------------------------------ */
-export function Itinerary({ d }: { d: Destination }) {
-  const { tr, lang } = useT();
-  const { s } = useStore();
-  const plan = useAddToPlanner();
-  const [nights, setNights] = useState(Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 4)));
-  const guide = useFetch<{ listings: Listing[] }>(`/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`);
-  const days = useMemo(() => {
-    const listings = guide.data?.listings ?? [];
-    const ideas = ideasFor(d, lang, 12);
-    const must = d.highlights?.length ? [...d.highlights] : listings.filter((l) => l.kind === "see").map((l) => l.name).slice(0, 8);
-    const act = d.activities?.length ? [...d.activities] : [...listings.filter((l) => l.kind === "do").map((l) => l.name).slice(0, 6), ...ideas.filter((i) => !i.food).map((i) => i.title)];
-    const food = d.foods?.length ? [...d.foods] : [...listings.filter((l) => l.kind === "eat").map((l) => l.name).slice(0, 6), ...ideas.filter((i) => i.food).map((i) => i.title)];
-    const out: { title: string; am: string; pm: string; eve: string; rest?: boolean }[] = [];
-    for (let i = 0; i <= nights; i++) {
-      if (i === 0) {
-        const f0 = food.shift();
-        out.push({ title: tr("Arrive", "Arrivée"), am: tr("Fly from Paris", "Vol depuis Paris"), pm: tr("Check in, unpack, nap", "Check-in, installation, sieste"), eve: f0 ? tr(`First dinner: ${f0}`, `Premier dîner : ${f0}`) : tr("A slow first dinner", "Un premier dîner tranquille") });
-      }
-      else if (i === nights) out.push({ title: tr("Fly home", "Retour"), am: tr("Last swim or coffee", "Dernière baignade ou dernier café"), pm: tr("Transfer and flight", "Transfert et vol"), eve: tr("Home, married", "À la maison, mariés") });
-      else if (i % 3 === 0) out.push({ title: tr("Do nothing day", "Journée farniente"), am: tr("Sleep in", "Grasse matinée"), pm: d.vibes.wellness ? tr("Spa or massage for two", "Spa ou massage à deux") : tr("Beach, pool or a long walk", "Plage, piscine ou longue balade"), eve: food.shift() ?? tr("Dinner with a view", "Dîner avec vue"), rest: true });
-      else out.push({ title: must[0] ?? act[0] ?? tr("Explore", "Explorer"), am: must.shift() ?? act.shift() ?? tr("Wander", "Flâner"), pm: act.shift() ?? must.shift() ?? tr("Free afternoon", "Après-midi libre"), eve: food.shift() ?? tr("Sunset drinks", "Apéro au coucher du soleil") });
-    }
-    return out;
-  }, [d, nights, tr, lang, guide.data]);
-  const [sent, setSent] = useState(false);
-  return (
-    <div>
-      <div className="mb-5 grid gap-4 md:grid-cols-[320px_1fr] md:items-end">
-        <Range value={nights} onChange={setNights} min={Math.max(2, d.idealNights[0] - 2)} max={Math.max(14, d.idealNights[1])} label={tr("Nights there", "Nuits sur place")} format={(n) => tr(`${n} nights`, `${n} nuits`)} />
-        <p className="text-[13.5px] text-ink-3">
-          {tr(`Guides suggest ${d.idealNights[0]} to ${d.idealNights[1]} nights here. A rest day every third day is built in: honeymoons are not marathons.`, `Les guides conseillent ${d.idealNights[0]} à ${d.idealNights[1]} nuits ici. Une journée de repos tous les trois jours : une lune de miel n'est pas un marathon.`)}
-        </p>
-      </div>
-      <div className="scroll-x -mx-4 flex snap-x gap-3 px-4 pb-2 md:mx-0 md:px-0">
-        {days.map((day, i) => (
-          <div key={i} className={cx("w-[230px] shrink-0 snap-start rounded-[var(--radius-lg)] p-4", day.rest ? "bg-ochre-50" : i === 0 || i === days.length - 1 ? "bg-ink text-ivory" : "bg-white shadow-[var(--shadow-1)]")}>
-            <p className="num text-[12px] font-semibold tracking-wide uppercase opacity-60">{tr(`Day ${i + 1}`, `Jour ${i + 1}`)}</p>
-            <p className="display mt-0.5 line-clamp-2 min-h-[2.4em] text-[19px] leading-tight">{day.title}</p>
-            <ul className="mt-3 space-y-2 text-[13px]">
-              <li className="flex gap-2"><Icon name="sun" size={15} className="mt-0.5 shrink-0 opacity-60" />{day.am}</li>
-              <li className="flex gap-2"><Icon name="camera" size={15} className="mt-0.5 shrink-0 opacity-60" />{day.pm}</li>
-              <li className="flex gap-2"><Icon name="fork" size={15} className="mt-0.5 shrink-0 opacity-60" />{day.eve}</li>
-            </ul>
-          </div>
-        ))}
-      </div>
-      {plan.ready && (
-        <button
-          className="btn btn-secondary mt-4"
-          disabled={sent}
-          onClick={() => {
-            days.forEach((day, i) => plan.add(`${tr(`Day ${i + 1}`, `Jour ${i + 1}`)} · ${day.title}`, { destId: d.id }, true));
-            setSent(true);
-          }}
-        >
-          <Icon name={sent ? "check" : "board"} size={16} /> {sent ? tr("Days added to the Planner", "Jours ajoutés au planner") : tr("Send these days to the Planner", "Envoyer ces jours au planner")}
-        </button>
       )}
     </div>
   );

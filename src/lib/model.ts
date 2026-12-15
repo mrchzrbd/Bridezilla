@@ -101,7 +101,12 @@ export interface SharedState {
   memos: Memo[];
   /** Inspiration wall: links they paste (TikTok, YouTube, Instagram, Maps, reviews), optionally tied to a place */
   inspo?: InspoItem[];
+  /** day-by-day plans the couple edited, per destination */
+  itin?: Record<string, DayPlan>;
 }
+
+export interface DaySlot { am?: string; pm?: string; eve?: string }
+export interface DayPlan { nights: number; days: DaySlot[]; updatedAt: string }
 
 export interface InspoItem {
   id: string;

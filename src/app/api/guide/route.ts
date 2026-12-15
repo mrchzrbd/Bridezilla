@@ -1,7 +1,7 @@
 import { cached, fail, getJson } from "@/lib/server";
-import { destinationBullets, lead, parseListings, sections, type Listing } from "@/lib/wikivoyage";
+import { lead, sections, type Listing } from "@/lib/wikivoyage";
+import { listingsOf, loadPages } from "@/lib/guide";
 
-interface Parse { parse?: { title: string; wikitext: string } }
 
 const PRACTICAL = ["Understand", "Get in", "Get around", "Talk", "Stay safe", "Stay healthy", "Respect", "Connect", "Climate"];
 
@@ -17,20 +17,7 @@ export async function GET(req: Request) {
   const practical = sp.get("practical") === "1";
   const WEEK = 86400 * 7;
   try {
-    const results = await Promise.all(
-      pages.map(async (page) => {
-        try {
-          const j = await getJson<Parse>(
-            `https://en.wikivoyage.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=wikitext&format=json&formatversion=2&redirects=1`,
-            WEEK,
-          );
-          return j.parse ?? null;
-        } catch {
-          return null;
-        }
-      }),
-    );
-    const found = results.filter((r): r is NonNullable<typeof r> => !!r);
+    const found = await loadPages(pages);
     if (!found.length) return fail("No guide pages found");
     if (practical) {
       const p = found[0];
@@ -39,11 +26,7 @@ export async function GET(req: Request) {
         WEEK,
       );
     }
-    const listings: Listing[] = found.flatMap((p) => {
-      const own = parseListings(p.wikitext, p.title);
-      // country and region pages: fall back to the places they recommend
-      return own.length >= 6 ? own : [...own, ...destinationBullets(p.wikitext, p.title)];
-    });
+    const listings: Listing[] = listingsOf(found);
     await fillImages(listings);
     return cached(
       {

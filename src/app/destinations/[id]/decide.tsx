@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
 import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Empty, Photo, Skeleton, Tip, cx } from "@/components/ui";
 import { VISA_SHORT, useCoupleVisa, type VisaLevel } from "@/components/Visa";
 import { InspirationSection } from "@/app/discover/Inspiration";
+import { MapView, type MapPoint } from "@/components/MapView";
 import type { Video } from "@/app/api/videos/route";
 
 /** Thumbnail of a Commons file at a standard width (other widths are refused). */
@@ -197,6 +198,9 @@ export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; b
   const { s, update, me, toast } = useStore();
   const L = experienceLinks(l.name, d);
   const saved = s.items.some((i) => i.destId === d.id && i.title === l.name);
+  // no photo in the guide: borrow the one the place shows on its own website
+  const own = useFetch<{ image: string | null; site?: string }>(!l.image && l.url ? `/api/placephoto?pages=${encodeURIComponent(d.guidePages.join(","))}&name=${encodeURIComponent(l.name)}` : null);
+  const photo = l.image ? commonsThumb(l.image) : own.data?.image ?? null;
   const save = () => {
     if (!me || saved) return;
     update(
@@ -206,11 +210,12 @@ export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; b
     toast({ text: tr(`${l.name} saved to your trip`, `${l.name} gardé pour le voyage`), tone: "success" });
   };
   return (
-    <article className="flex flex-col overflow-hidden rounded-[16px] border border-line bg-white">
-      {l.image ? (
+    <article className="flex w-full flex-col overflow-hidden rounded-[16px] border border-line bg-white">
+      {photo || own.loading ? (
         <div className="relative">
-          <Photo src={commonsThumb(l.image)} alt={l.name} className="h-40 w-full" />
+          <Photo src={photo} alt={l.name} className="h-44 w-full" />
           {badge && <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-semibold backdrop-blur">{badge}</span>}
+          {own.data?.site && <span className="absolute right-2 bottom-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white">{own.data.site}</span>}
         </div>
       ) : badge ? (
         <span className="mx-4 mt-4 self-start rounded-full bg-linen px-2 py-0.5 text-[11.5px] font-semibold">{badge}</span>
@@ -226,7 +231,10 @@ export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; b
             </Tip>
           )}
         </div>
-        {l.price && <p className="num mt-0.5 line-clamp-1 text-[13px] font-medium text-sage-700">{l.price}</p>}
+        <p className="mt-0.5 flex flex-wrap gap-x-2 text-[12.5px] text-ink-3">
+          {l.price && <span className="num line-clamp-1 font-medium text-sage-700">{l.price}</span>}
+          {d.guidePages.length > 1 && <span className="flex items-center gap-0.5"><Icon name="pin" size={12} />{l.page}</span>}
+        </p>
         {l.description && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2">{l.description}</p>}
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
           {book && <a href={book.url} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold text-ivory">{book.label}</a>}
@@ -237,6 +245,12 @@ export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; b
       </div>
     </article>
   );
+}
+
+export function distKm(a: number, b: number, c: number, e: number) {
+  const R = 6371, r = Math.PI / 180;
+  const x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((e - b) * r) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
 }
 
 /* ================================================================== getting there */
@@ -386,6 +400,77 @@ export function Videos({ d }: { d: Destination }) {
       <p className="mt-4 text-[11.5px] text-ink-3">
         YouTube · <Link href="/sources" className="underline">{tr("sources", "sources")}</Link>
       </p>
+    </div>
+  );
+}
+
+/* ================================================================== map */
+
+const MAP_KINDS: { k: Listing["kind"] | "mine"; icon: IconName; en: string; fr: string }[] = [
+  { k: "see", icon: "camera", en: "See", fr: "Voir" },
+  { k: "do", icon: "ticket", en: "Do", fr: "Faire" },
+  { k: "eat", icon: "fork", en: "Eat", fr: "Manger" },
+  { k: "drink", icon: "sparkle", en: "Drink", fr: "Boire" },
+  { k: "sleep", icon: "bed", en: "Sleep", fr: "Dormir" },
+  { k: "buy", icon: "gift", en: "Shop", fr: "Shopping" },
+  { k: "mine", icon: "heart", en: "Saved", fr: "Gardés" },
+];
+
+/** Map first, the places underneath as photo cards; pins and cards follow each other. */
+export function MapSection({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { data, loading } = useFetch<{ listings: Listing[]; pages: { title: string; url: string }[] }>(guideUrl(d));
+  const [kind, setKind] = useState<(typeof MAP_KINDS)[number]["k"]>("see");
+  const [sel, setSel] = useState<string | null>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const all = data?.listings ?? [];
+  const mine = new Set(s.items.filter((i) => i.destId === d.id).map((i) => i.title));
+  const list = (kind === "mine" ? all.filter((l) => mine.has(l.name)) : all.filter((l) => l.kind === kind)).sort((a, b) => (a.image ? 0 : 1) - (b.image ? 0 : 1));
+  const key = (l: Listing, i: number) => `${l.name}#${i}`;
+  const points: MapPoint[] = list.flatMap((l, i) => (l.lat != null && l.lon != null ? [{ id: key(l, i), lat: l.lat, lon: l.lon, label: l.name, tone: mine.has(l.name) ? ("sage" as const) : ("clay" as const), number: i + 1 }] : []));
+  const pick = (id: string) => {
+    setSel(id);
+    rail.current?.querySelector(`[data-k="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  };
+  const count = (k: (typeof MAP_KINDS)[number]["k"]) => (k === "mine" ? all.filter((l) => mine.has(l.name)).length : all.filter((l) => l.kind === k).length);
+  return (
+    <div>
+      <div className="relative overflow-hidden rounded-[20px] border border-line">
+        {loading ? <Skeleton className="h-[460px] w-full" /> : <MapView points={points} selected={sel} onSelect={pick} className="h-[420px] w-full md:h-[480px]" />}
+        <div className="scroll-x pointer-events-none absolute inset-x-0 top-0 flex gap-1.5 p-3">
+          {MAP_KINDS.map((m) => {
+            const n = count(m.k);
+            return (
+              <button key={m.k} disabled={!n} onClick={() => { setKind(m.k); setSel(null); }} className={cx("pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold shadow-[var(--shadow-1)] transition-colors disabled:opacity-40", kind === m.k ? "bg-ink text-ivory" : "bg-white/95 text-ink backdrop-blur")}>
+                <Icon name={m.icon} size={14} />{lang === "fr" ? m.fr : m.en}<span className="num opacity-60">{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {!loading && !list.length ? (
+        <p className="mt-4 text-[13.5px] text-ink-3">{kind === "mine" ? tr("Tap + on any place to keep it here.", "Touchez + sur un lieu pour le garder ici.") : tr("Nothing in this category.", "Rien dans cette catégorie.")}</p>
+      ) : (
+        <div ref={rail} className="scroll-x -mx-4 mt-4 flex snap-x gap-3 px-4 pb-2 md:mx-0 md:px-0">
+          {list.map((l, i) => (
+            <div key={key(l, i)} data-k={key(l, i)} onMouseEnter={() => setSel(key(l, i))} className={cx("flex w-[270px] shrink-0 snap-start rounded-[18px] transition-shadow", sel === key(l, i) && "ring-2 ring-clay-400")}>
+              <div className="relative flex w-full">
+                <span className="num absolute top-2.5 right-2.5 z-10 grid size-6 place-items-center rounded-full bg-ink text-[11px] font-semibold text-ivory">{i + 1}</span>
+                <PlaceTile l={l} d={d} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {data?.pages && (
+        <p className="mt-3 text-[11.5px] text-ink-3">
+          Wikivoyage · OpenStreetMap ·{" "}
+          {data.pages.map((p, i) => (
+            <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className="underline">{p.title}{i < data.pages.length - 1 ? ", " : ""}</a>
+          ))}
+        </p>
+      )}
     </div>
   );
 }

@@ -21,8 +21,10 @@ import { usePlanner } from "@/app/board/usePlanner";
 import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 import { VISA_SHORT, VisaBadge, useCoupleVisa } from "@/components/Visa";
 import { EntryPlanner } from "@/components/EntryPlanner";
-import { DecisionBar, GettingThere, Videos, WhereToStay } from "./decide";
-import { Block, Experiences, HeroMosaic, Itinerary, MoodRadar, SectionNav, Voices } from "./sections";
+import { KnowBefore, MoneyThere } from "./money";
+import { DayPlanner } from "./days";
+import { DecisionBar, GettingThere, MapSection, Videos, WhereToStay } from "./decide";
+import { Block, Experiences, HeroMosaic, MoodRadar, SectionNav, Voices } from "./sections";
 import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
 import { ScoreWhy, SourceLine } from "@/components/Trust";
 import { useForYou } from "@/lib/suggest";
@@ -70,6 +72,7 @@ export function DestinationGuide({ id }: { id: string }) {
     { id: "entry", label: tr("Papers", "Papiers") },
     { id: "weather", label: tr("Weather", "Météo") },
     { id: "budget", label: tr("Budget", "Budget") },
+    { id: "money", label: tr("Prices there", "Prix sur place") },
     { id: "practical", label: tr("Practical", "Pratique") },
     { id: "similar", label: tr("Similar", "Similaires") },
   ];
@@ -161,6 +164,9 @@ export function DestinationGuide({ id }: { id: string }) {
                 <Rate currency={d.currency} />
               </div>
             </div>
+            <div className="mt-4">
+              <KnowBefore d={d} month={s.trip.start ? Number(s.trip.start.slice(5, 7)) : 7} />
+            </div>
             <div id="story" className="mt-8 scroll-mt-32">
               <Overview d={d} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />
             </div>
@@ -187,11 +193,11 @@ export function DestinationGuide({ id }: { id: string }) {
           </Block>
 
           <Block id="days" title={tr("Sketch your days", "Esquissez vos journées")} kicker={tr("Drag the slider", "Faites glisser")}>
-            <Itinerary d={d} />
+            <DayPlanner d={d} />
           </Block>
 
           <Block id="map" title={tr("Map & addresses", "Carte et adresses")} kicker="Wikivoyage · OpenStreetMap">
-            <Places d={d} />
+            <MapSection d={d} />
           </Block>
 
           <Block id="entry" title={tr("Visas & documents", "Visas et documents")} kicker={tr("For each of you, with dates", "Pour chacun, avec les dates")}>
@@ -204,6 +210,10 @@ export function DestinationGuide({ id }: { id: string }) {
 
           <Block id="budget" title={tr("What it costs", "Combien ça coûte")}>
             <Budget d={d} />
+          </Block>
+
+          <Block id="money" title={tr("Your money there", "Votre argent là-bas")} kicker={tr("Compared with Paris", "Comparé à Paris")}>
+            <MoneyThere d={d} />
           </Block>
 
           <Block id="practical" title={tr("Practical", "Pratique")} kicker="Wikivoyage">
@@ -579,87 +589,6 @@ function Row({ label, value, muted }: { label: string; value: string; muted?: bo
     <div className={cx("flex justify-between gap-4", muted && "text-ink-3")}>
       <dt>{label}</dt>
       <dd className="num font-semibold">{value}</dd>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-const KIND_ICON: Record<ListingKind, IconName> = { see: "camera", do: "ticket", eat: "fork", drink: "sparkle", buy: "gift", sleep: "bed" };
-const KIND_TO_ITEM: Record<ListingKind, ItemKind> = { see: "activity", do: "activity", eat: "food", drink: "food", buy: "other", sleep: "stay" };
-
-function Places({ d }: { d: Destination }) {
-  const { tr, lang } = useT();
-  const { s, update, me, toast } = useStore();
-  const { data, loading, error } = useFetch<{ listings: Listing[]; pages: { title: string; url: string }[] }>(`/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`);
-  const [kind, setKind] = useState<ListingKind>("see");
-  const [sel, setSel] = useState<string | null>(null);
-  const counts = useMemo(() => Object.fromEntries(LISTING_KINDS.map((k) => [k, data?.listings.filter((l) => l.kind === k).length ?? 0])), [data]);
-  const list = data?.listings.filter((l) => l.kind === kind) ?? [];
-  const points: MapPoint[] = list.filter((l) => l.lat != null).map((l, i) => ({ id: l.name + i, lat: l.lat!, lon: l.lon!, label: l.name, tone: "clay" }));
-  const saved = new Set(s.items.filter((i) => i.destId === d.id).map((i) => i.title));
-
-  const save = (l: Listing) => {
-    if (!me) return;
-    update(
-      (p) => ({
-        ...p,
-        items: [
-          ...p.items,
-          { id: uid(), kind: KIND_TO_ITEM[l.kind], title: l.name, status: "idea", destId: d.id, link: l.url, address: l.address, lat: l.lat, lon: l.lon, notes: l.description, likes: [me.id], createdBy: me.id, updatedAt: new Date().toISOString() },
-        ],
-      }),
-      { en: `saved ${l.name} to the board`, fr: `a ajouté ${l.name} au tableau` },
-    );
-    toast({ text: tr(`${l.name} saved to the trip board`, `${l.name} ajouté au tableau`), tone: "success" });
-  };
-
-  if (loading) return <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20" />)}</div>;
-  if (error || !data) return <Empty icon="pin" title={tr("No guide listings yet", "Pas encore d'adresses")} body={tr("Wikivoyage didn't answer. Try again shortly.", "Wikivoyage ne répond pas. Réessayez bientôt.")} />;
-  const label: Record<ListingKind, string> = { see: tr("See", "Voir"), do: tr("Do", "Faire"), eat: tr("Eat", "Manger"), drink: tr("Drink", "Boire"), buy: tr("Shop", "Shopping"), sleep: tr("Sleep", "Dormir") };
-  return (
-    <div>
-      <div className="scroll-x mb-5 flex gap-2">
-        {LISTING_KINDS.map((k) => (
-          <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)} disabled={!counts[k]}>
-            <Icon name={KIND_ICON[k]} size={15} /> {label[k]} <span className="num opacity-60">{counts[k]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
-        <ul className="space-y-3">
-          {!list.length && <Empty icon={KIND_ICON[kind]} title={tr("Nothing listed here", "Rien dans cette catégorie")} />}
-          {list.map((l, i) => (
-            <li key={l.name + i} className={cx("card p-4 transition-shadow", sel === l.name + i && "ring-2 ring-clay-300")} onMouseEnter={() => setSel(l.name + i)}>
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{l.name}</p>
-                  {l.description && <p className="mt-1 line-clamp-3 text-[13.5px] text-ink-2">{l.description}</p>}
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-ink-3">
-                    {l.price && <span>{l.price}</span>}
-                    {l.hours && <span>{l.hours}</span>}
-                    {l.address && <span>{l.address}</span>}
-                    {l.url && <a href={l.url} target="_blank" rel="noreferrer" className="font-medium text-sage-700 underline">{tr("Website", "Site web")}</a>}
-                    <span className="opacity-70">{l.page}</span>
-                  </div>
-                </div>
-                <Tip text={saved.has(l.name) ? tr("On the board", "Sur le tableau") : tr("Save to the trip board", "Ajouter au tableau")}>
-                  <button className={cx("icon-btn shrink-0", saved.has(l.name) && "text-sage-600")} onClick={() => !saved.has(l.name) && save(l)} aria-label={tr("Save to board", "Ajouter au tableau")}>
-                    <Icon name={saved.has(l.name) ? "check" : "plus"} />
-                  </button>
-                </Tip>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {points.length > 0 && <MapView points={points} className="h-[420px] lg:sticky lg:top-32" selected={sel} onSelect={setSel} />}
-      </div>
-      <p className="mt-6 text-[12.5px] text-ink-3">
-        {tr("Live from Wikivoyage (CC BY-SA): ", "En direct de Wikivoyage (CC BY-SA) : ")}
-        {data.pages.map((p, i) => (
-          <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className="underline">{p.title}{i < data.pages.length - 1 ? ", " : ""}</a>
-        ))}
-        {lang === "fr" && tr("", " · fiches en anglais")}
-      </p>
     </div>
   );
 }
