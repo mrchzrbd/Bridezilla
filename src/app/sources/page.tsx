@@ -141,8 +141,8 @@ export default function Sources() {
           <Method
             title={tr("Prices", "Les prix")}
             body={tr(
-              "Daily costs and fares are our planning ranges for a couple, set from typical double-room rates and economy fares from Paris. World Bank price levels show how far a euro goes locally. They are not quotes: each destination links to live searches with your dates.",
-              "Les coûts par jour et les vols sont nos fourchettes pour un couple, établies à partir des prix habituels d'une chambre double et des tarifs éco depuis Paris. Les niveaux de prix de la Banque mondiale montrent ce que vaut un euro sur place. Ce ne sont pas des devis : chaque destination renvoie vers des recherches en direct à vos dates.",
+              "Daily costs and fares are our planning ranges for a couple, set from typical double-room rates and economy fares from Paris. World Bank price levels show how far a euro goes locally; “Your money there” multiplies Paris reference prices by that level, and the fast-food menu follows The Economist's Big Mac index (July 2026). Plugs, tap water, tipping, driving side and emergency numbers were checked by hand on 15 December 2026; hotel photos come from each hotel's own website when the guide has none. They are not quotes: each destination links to live searches with your dates.",
+              "Les coûts par jour et les vols sont nos fourchettes pour un couple, établies à partir des prix habituels d'une chambre double et des tarifs éco depuis Paris. Les niveaux de prix de la Banque mondiale montrent ce que vaut un euro sur place ; « Votre argent là-bas » multiplie des prix de référence parisiens par ce niveau, et le menu fast-food suit l'indice Big Mac de The Economist (juillet 2026). Prises, eau du robinet, pourboires, sens de conduite et numéros d'urgence ont été vérifiés à la main le 15 décembre 2026 ; les photos d'hôtels viennent du site de chaque hôtel quand le guide n'en a pas. Ce ne sont pas des devis : chaque destination renvoie vers des recherches en direct à vos dates.",
             )}
           />
           <Method
