@@ -114,7 +114,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
           </div>
 
           {/* the month's ideal places, hover to fly */}
-          <p className="mt-6 mb-2 text-[13px] font-semibold">{tr("Ideal this month, closest first", "Idéal ce mois-ci, les plus proches d'abord")}</p>
+          <p className="mt-6 mb-2 text-[13px] font-semibold">{tr("Ideal this month: your shortlist, then the closest", "Idéal ce mois-ci : votre sélection, puis les plus proches")}</p>
           <div className="scroll-x -mx-1 flex gap-2 px-1 pb-2">
             {ideal.slice(0, 14).map(({ d, hi }) => (
               <Link
