@@ -79,6 +79,8 @@ export interface PhotoQuery { q: string; cat: string }
 const SCENIC = /\b(view|views|vista|panorama|panoramic|beach|coast|coastline|bay|cove|lagoon|sunset|sunrise|skyline|harbou?r|island|islands|lake|mountain|mountains|peak|valley|village|old town|terraces?|cliffs?|sea|ocean|fjord|waterfall|landscape|seen from|aerial|dunes?|desert|rice|reef|atoll|caldera|bridge)\b/i;
 const DULL = /\b(vault|crucifix|cross|authority|office|station|building|facade|façade|door|window|altar|stairs|street|road|parking|hotel|apartment|tower block|construction|detail|inside|interior|chapel|church|cathedral|basilica|monument to|plaque|tomb|ship|cruise|vessel|trawler|ferry|boats?|kayaks?|school|bell|knocker|pediment|airport|lamp|shadow|tuff|pyroclastic|outcrop(ping)?|rock sample|museum|statue|sculpture|painting|papilio|butterfly|insect|beehives?|ape|car|bus|train station|fortress gate|summit cross)\b/i;
 
+const VEHICLE = /\b(ship|cruise|vessel|trawler|ferry|yacht|tanker|tugboat|aircraft|airliner|boeing|airbus|locomotive|car|bus|truck|captured in)\b/;
+
 /** Order a place's photos so the first one is a wide, recognisable view of that place. */
 export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
   const words = [d.name, d.wiki, ...(d.highlights ?? [])]
@@ -91,6 +93,8 @@ export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
     let s = 0;
     if (SCENIC.test(text)) s += 3;
     if (DULL.test(text)) s -= 4;
+    // ships, planes and cars are never the view of a place, however scenic the caption
+    if (VEHICLE.test(text)) s -= 10;
     s += Math.min(3, words.filter((w) => text.includes(w)).length);
     const r = p.w / p.h;
     if (r >= 1.4 && r <= 1.9) s += 1;
@@ -99,7 +103,8 @@ export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
   const ranked = list.map((p, i) => ({ p, s: score(p) - i * 0.05 })).sort((a, b) => b.s - a.s);
   // Keep the gallery to real views of the place: drop details, vehicles and objects once enough good ones remain.
   const good = ranked.filter((x) => x.s >= 0);
-  return (good.length >= 3 ? good : ranked).map((x) => x.p);
+  // too few good ones: keep the so-so ones too, but never a vehicle
+  return (good.length >= 3 ? good : ranked.filter((x) => x.s > -6)).map((x) => x.p);
 }
 
 /**
@@ -111,7 +116,8 @@ export function placeQueries(d: Destination): PhotoQuery[] {
   const clean = (x: string) => x.replace(/[,"()&]/g, " ").replace(/\s+/g, " ").trim();
   const name = clean(d.name.split(/[&,(]/)[0]);
   const wiki = clean(d.wiki.replace(/\s*\(.*\)/, "").split(",")[0]);
-  const near = (km: number) => `nearcoord:${km}km,${d.lat},${d.lon}`;
+  const [lat, lon] = d.photoAt ?? [d.lat, d.lon];
+  const near = (km: number) => `nearcoord:${km}km,${lat},${lon}`;
   const QI = "Quality_images";
   const FP = "Featured_pictures_on_Wikimedia_Commons";
   return [

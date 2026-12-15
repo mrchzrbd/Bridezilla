@@ -114,6 +114,8 @@ export interface Destination {
   guidePages: string[];
   /** Wikipedia page used for the live photo and summary */
   wiki: string;
+  /** where to look for photos when the map point (often the airport city) is not the view */
+  photoAt?: [number, number];
   tier?: "flagship" | "explore";
   fr?: { tagline?: string; description?: string };
   /** honest warnings */

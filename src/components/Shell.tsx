@@ -65,7 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <TopBar path={path} onSearch={() => setSearch(true)} />
-      <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
+      <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : path === "/discover" ? "mx-auto w-full max-w-[1720px] px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-20" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
         {children}
       </main>
       <BottomTabs path={path} />
@@ -87,7 +87,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
   }, []);
   return (
     <header className={cx("sticky top-0 z-30 transition-[background-color,box-shadow] duration-300", scrolled ? "bg-ivory/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl" : "bg-transparent")}>
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-4 md:px-8">
+      <div className={cx("mx-auto flex h-16 items-center gap-2 px-4", path === "/discover" ? "max-w-[1720px] md:px-6" : "max-w-[1240px] md:px-8")}>
         <button className="icon-btn -ml-2 md:hidden" onClick={() => setMenu(true)} aria-label={tr("Menu", "Menu")}>
           <Icon name="menu" />
         </button>
@@ -98,10 +98,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
           </span>
         </Link>
         <nav className="hidden items-center gap-0.5 md:flex" aria-label={tr("Main", "Principal")}>
-          {NAV.map((n) =>
-            n.href === "/discover" ? (
-              <DiscoverMega key={n.href} on={active(path, n.href)} />
-            ) : (
+          {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
@@ -114,8 +111,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
                 {tr(n.en, n.fr)}
                 {n.href === "/shortlist" && <MatchCount />}
               </Link>
-            ),
-          )}
+          ))}
         </nav>
         <div className="flex-1" />
         <button
@@ -142,94 +138,6 @@ function MatchCount() {
   const n = Object.values(s.hearts).filter((w) => w.length >= 2).length;
   if (!n) return null;
   return <span key={n} className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[11.5px] font-bold text-white" style={{ animation: "pop 400ms var(--ease-spring) both" }}>{n}</span>;
-}
-
-/** Mega menu: every way into the catalogue, one hover away. */
-function DiscoverMega({ on }: { on: boolean }) {
-  const { tr, lang } = useT();
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const show = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(true), 120);
-  };
-  const hide = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), 160);
-  };
-  const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
-  return (
-    <div className="relative" onPointerEnter={show} onPointerLeave={hide}>
-      <Link
-        href="/discover"
-        aria-current={on ? "page" : undefined}
-        aria-expanded={open}
-        onFocus={show}
-        className={cx("flex items-center gap-1 rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors", on ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:text-ink")}
-      >
-        {tr("Explore", "Explorer")}
-        <Icon name="chevronDown" size={14} className={cx("transition-transform duration-200", open && "rotate-180")} />
-      </Link>
-      {open && (
-        <div className="absolute top-full left-0 pt-2" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}>
-          <div className="grid w-[760px] grid-cols-[1fr_1fr_1fr_200px] gap-6 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-3)]" style={{ animation: "modal-in 220ms var(--ease-out) both", transformOrigin: "top left" }}>
-            <MegaCol title={tr("By mood", "Par envie")}>
-              {VIBES.map((v) => (
-                <MegaLink key={v} href={`/discover?vibe=${v}`}>{lang === "fr" ? VIBE_FR[v] : VIBE_LABELS[v]}</MegaLink>
-              ))}
-            </MegaCol>
-            <MegaCol title={tr("By region", "Par région")}>
-              {REGIONS.map((r) => (
-                <MegaLink key={r} href={`/discover?region=${encodeURIComponent(r)}`}>{lang === "fr" ? REGION_FR[r] : r}</MegaLink>
-              ))}
-            </MegaCol>
-            <MegaCol title={tr("By month", "Par mois")}>
-              <div className="grid grid-cols-2 gap-x-3">
-                {MONTHS_LONG[lang].map((m, i) => (
-                  <MegaLink key={m} href={`/discover?month=${i + 1}`}><span className="capitalize">{m}</span></MegaLink>
-                ))}
-              </div>
-            </MegaCol>
-            <div className="flex flex-col gap-2">
-              <p className="eyebrow mb-1">{tr("Shortcuts", "Raccourcis")}</p>
-              <Link href="/discover?view=map" className="rounded-[var(--radius-md)] bg-contour p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
-                <Icon name="map" className="mb-1.5 text-sage-700" />
-                {tr("Explore the map", "Explorer la carte")}
-              </Link>
-              <Link href="/discover?easy=1" className="rounded-[var(--radius-md)] bg-clay-50 p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
-                <Icon name="plane" className="mb-1.5 text-clay-600" />
-                {tr("Easy from France", "Facile depuis la France")}
-              </Link>
-              <Link href="/discover?compare=seasons" className="rounded-[var(--radius-md)] bg-sage-50 p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
-                <Icon name="sun" className="mb-1.5 text-sage-700" />
-                {tr("Where's good in July?", "Où partir en juillet ?")}
-              </Link>
-              <Link href="/guides" className="rounded-[var(--radius-md)] bg-linen p-3 text-[13.5px] font-semibold transition-shadow hover:shadow-[var(--shadow-2)]">
-                <Icon name="book" className="mb-1.5 text-ink-2" />
-                {tr("Guides: visas, budget, timing", "Guides : visas, budget, calendrier")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-function MegaCol({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="eyebrow mb-2">{title}</p>
-      <div className="flex flex-col">{children}</div>
-    </div>
-  );
-}
-function MegaLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="-mx-2 rounded-lg px-2 py-1 text-[13.5px] text-ink-2 transition-colors hover:bg-linen hover:text-ink">
-      {children}
-    </Link>
-  );
 }
 
 function AccountMenu() {

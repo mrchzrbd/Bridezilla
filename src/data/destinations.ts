@@ -567,6 +567,7 @@ export const DESTINATIONS: Destination[] = [
     events: [],
     guidePages: ["Bergen", "Lofoten"],
     wiki: "Geirangerfjord",
+    photoAt: [62.1, 7.1],
     watchOut: ["Expensive", "Rain is common in Bergen"],
   },
   {

@@ -280,7 +280,9 @@ async function main() {
           /* first deploy */
         }
       }
-      const have = (id: string) => ((prevGallery[id] as Photo[] | undefined)?.length ?? 0) >= 4;
+      // places whose earlier photos were judged wrong by hand are searched again
+      const REDO = new Set(["norway"]);
+      const have = (id: string) => !REDO.has(id) && ((prevGallery[id] as Photo[] | undefined)?.length ?? 0) >= 4;
       await commonsSearch("Eiffel Tower Paris", "Quality_images", 1); // preflight
       // one at a time: Wikimedia asks API clients not to run requests in parallel
       const res = await pool(ALL, 1, async (d) => [d.id, rankPhotos(d, have(d.id) ? (prevGallery[d.id] as Photo[]) : await photosFor(d))] as const);
