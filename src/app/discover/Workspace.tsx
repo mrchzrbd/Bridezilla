@@ -468,7 +468,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
   const { tr, lang } = useT();
   const { s } = useStore();
   // how many places each option would give, with everything else as it is
-  const countWith = (extra: Partial<WS>, skip: Key) => rows.filter((r) => passes(r, w, skip, extra)).length;
+  const countWith = (extra: Partial<WS>, _key?: Key) => rows.filter((r) => passes(r, w, undefined, extra)).length;
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const totals = rows.map((r) => r.total);
   const tMax = Math.ceil(Math.max(...totals) / 1000) * 1000;
@@ -592,7 +592,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
 
       {activeCount > 0 && (
         <button className="btn btn-ghost mt-2 w-full" onClick={clear}>
-          <Icon name="x" size={15} /> {tr(`Clear ${activeCount} filters`, `Effacer ${activeCount} filtres`)}
+          <Icon name="x" size={15} /> {tr(`Clear filters (${activeCount})`, `Effacer les filtres (${activeCount})`)}
         </button>
       )}
     </div>
