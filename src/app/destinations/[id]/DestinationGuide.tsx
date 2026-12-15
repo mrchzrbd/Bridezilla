@@ -23,6 +23,9 @@ import { VISA_SHORT, VisaBadge, useCoupleVisa } from "@/components/Visa";
 import { EntryPlanner } from "@/components/EntryPlanner";
 import { KnowBefore, MoneyThere } from "./money";
 import { DayPlanner } from "./days";
+import { LiveStays } from "./stays";
+import { BeforeYouGo, Phrasebook, SmartPacking } from "./kit";
+import { Romance } from "./romance";
 import { DecisionBar, GettingThere, MapSection, Videos, WhereToStay } from "./decide";
 import { Block, Experiences, HeroMosaic, MoodRadar, SectionNav, Voices } from "./sections";
 import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
@@ -64,7 +67,8 @@ export function DestinationGuide({ id }: { id: string }) {
   const sections = [
     { id: "glance", label: tr("Overview", "En bref") },
     { id: "do", label: tr("Things to do", "À faire") },
-    { id: "stay", label: tr("Where to stay", "Où dormir") },
+    { id: "stay", label: tr("Hotels & prices", "Hôtels et prix") },
+    { id: "romance", label: tr("Honeymoon", "Lune de miel") },
     { id: "getting-there", label: tr("Getting there", "Y aller") },
     { id: "watch", label: tr("Videos & reviews", "Vidéos et avis") },
     { id: "days", label: tr("Your days", "Vos journées") },
@@ -73,6 +77,9 @@ export function DestinationGuide({ id }: { id: string }) {
     { id: "weather", label: tr("Weather", "Météo") },
     { id: "budget", label: tr("Budget", "Budget") },
     { id: "money", label: tr("Prices there", "Prix sur place") },
+    { id: "before", label: tr("Before you go", "Avant de partir") },
+    { id: "speak", label: tr("Phrasebook", "Phrases utiles") },
+    { id: "pack", label: tr("Packing", "Valise") },
     { id: "practical", label: tr("Practical", "Pratique") },
     { id: "similar", label: tr("Similar", "Similaires") },
   ];
@@ -176,8 +183,16 @@ export function DestinationGuide({ id }: { id: string }) {
             <Experiences d={d} gallery={gallery} />
           </Block>
 
-          <Block id="stay" title={tr("Where to stay", "Où dormir")} kicker={tr("From the guide, by price", "Du guide, par prix")}>
-            <WhereToStay d={d} />
+          <Block id="stay" title={tr("Where to stay", "Où dormir")} kicker={tr("Live prices for your dates", "Prix en direct à vos dates")}>
+            <LiveStays d={d} />
+            <div className="mt-10">
+              <p className="mb-3 text-[15px] font-semibold">{tr("The guide's own picks, by price", "Les adresses du guide, par prix")}</p>
+              <WhereToStay d={d} />
+            </div>
+          </Block>
+
+          <Block id="romance" title={tr("Make it a honeymoon", "En faire une lune de miel")} kicker={tr("Golden hour, couple experiences, hotel perks", "Heure dorée, expériences à deux, attentions")}>
+            <Romance d={d} />
           </Block>
 
           <Block id="getting-there" title={tr("Getting there", "Y aller")}>
@@ -214,6 +229,18 @@ export function DestinationGuide({ id }: { id: string }) {
 
           <Block id="money" title={tr("Your money there", "Votre argent là-bas")} kicker={tr("Compared with Paris", "Comparé à Paris")}>
             <MoneyThere d={d} />
+          </Block>
+
+          <Block id="before" title={tr("Before you go", "Avant de partir")} kicker={tr("Health, money, phone, transport, dress", "Santé, argent, téléphone, transport, tenue")}>
+            <BeforeYouGo d={d} />
+          </Block>
+
+          <Block id="speak" title={tr("Say it like a local", "Parler comme sur place")} kicker={tr("Tap to hear", "Touchez pour écouter")}>
+            <Phrasebook d={d} />
+          </Block>
+
+          <Block id="pack" title={tr("Your packing list for here", "Votre valise pour ici")}>
+            <SmartPacking d={d} />
           </Block>
 
           <Block id="practical" title={tr("Practical", "Pratique")} kicker="Wikivoyage">

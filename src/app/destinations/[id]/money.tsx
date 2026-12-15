@@ -161,7 +161,7 @@ function Row3({ icon, label, a, b }: { icon: IconName; label: string; a: number;
 /* ================================================================== know before you go */
 
 /** Sunrise and sunset (local clock) in the middle of a month, from latitude, longitude and the UTC offset. */
-function sunTimes(lat: number, lon: number, month: number, utcOffset: number) {
+export function sunTimes(lat: number, lon: number, month: number, utcOffset: number) {
   const N = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349][month - 1];
   const r = Math.PI / 180;
   const decl = 23.44 * Math.sin(((360 / 365) * (N - 81)) * r);

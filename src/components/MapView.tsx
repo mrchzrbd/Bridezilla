@@ -13,6 +13,8 @@ export interface MapPoint {
   label: string;
   sub?: string;
   tone?: "sage" | "clay" | "ink" | "muted";
+  /** show the label as a price-style pill instead of a dot */
+  pill?: boolean;
   number?: number;
   href?: string;
 }
@@ -84,13 +86,15 @@ export function MapView({
         const el = document.createElement("button");
         el.type = "button";
         el.setAttribute("aria-label", p.label);
-        el.className = cx("map-pin", `map-pin-${p.tone ?? "sage"}`, selected === p.id && "is-selected");
-        el.innerHTML = `<span class="map-dot">${p.number ?? ""}</span><span class="map-label">${escapeHtml(p.label)}</span>`;
+        el.className = cx("map-pin", `map-pin-${p.tone ?? "sage"}`, selected === p.id && "is-selected", p.pill && "map-pin-pill");
+        el.innerHTML = p.pill
+          ? `<span class="map-pill">${escapeHtml(p.label)}</span>`
+          : `<span class="map-dot">${p.number ?? ""}</span><span class="map-label">${escapeHtml(p.label)}</span>`;
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           onSelect?.(p.id);
         });
-        return new ml.Marker({ element: el, anchor: "left", offset: [-9, 0] }).setLngLat([p.lon, p.lat]).addTo(m);
+        return new ml.Marker(p.pill ? { element: el, anchor: "bottom" } : { element: el, anchor: "left", offset: [-9, 0] }).setLngLat([p.lon, p.lat]).addTo(m);
       });
 
       const src = m.getSource("route") as GeoJSONSource | undefined;
@@ -129,6 +133,8 @@ export function MapView({
         .map-label{font:600 11.5px var(--font-sans);color:var(--color-ink);background:rgb(255 255 255/.92);padding:2px 7px;border-radius:99px;box-shadow:0 1px 3px rgb(0 0 0/.12);white-space:nowrap;opacity:0;transform:translateX(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
         .map-pin:hover .map-label,.map-pin:focus-visible .map-label,.map-pin.is-selected .map-label,.map-pin-clay .map-label,.map-pin-ink .map-label{opacity:1;transform:none}
         .map-pin:hover .map-dot,.map-pin.is-selected .map-dot{transform:scale(1.25)}
+        .map-pill{display:block;font:700 12px var(--font-sans);color:var(--color-ink);background:white;padding:4px 9px;border-radius:99px;box-shadow:0 1px 5px rgb(0 0 0/.25);white-space:nowrap;transition:transform .15s,background .15s,color .15s}
+        .map-pin-pill.is-selected .map-pill,.map-pin-pill:hover .map-pill{background:var(--color-ink);color:white;transform:scale(1.12)}
         .map-pin{z-index:1}.map-pin:hover,.map-pin.is-selected{z-index:5}
       `}</style>
     </div>
