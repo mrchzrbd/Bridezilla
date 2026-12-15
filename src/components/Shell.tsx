@@ -65,7 +65,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <TopBar path={path} onSearch={() => setSearch(true)} />
-      <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : path === "/discover" ? "mx-auto w-full max-w-[1720px] px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-20" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
+      <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : path === "/discover" ? "mx-auto w-full max-w-[1720px] px-4 pt-0 pb-28 md:px-6 md:pb-20" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
         {children}
       </main>
       <BottomTabs path={path} />

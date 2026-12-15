@@ -1,5 +1,5 @@
-export type SectionId = "overview" | "places" | "map" | "when" | "budget" | "entry" | "collections" | "compare";
-export const IDS: SectionId[] = ["overview", "places", "map", "when", "budget", "entry", "collections", "compare"];
+export type SectionId = "overview" | "places" | "map" | "when" | "budget" | "entry" | "collections" | "compare" | "inspiration";
+export const IDS: SectionId[] = ["overview", "places", "map", "when", "budget", "entry", "collections", "compare", "inspiration"];
 
 /** Link to a section, keeping the month they picked. */
 export function sectionHref(id: SectionId, month?: number | null, extra?: Record<string, string>) {

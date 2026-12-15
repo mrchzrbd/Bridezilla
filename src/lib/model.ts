@@ -99,6 +99,18 @@ export interface SharedState {
   /** Planner: Trello-style boards and the sticky-notes wall */
   boards: Board[];
   memos: Memo[];
+  /** Inspiration wall: links they paste (TikTok, YouTube, Instagram, Maps, reviews), optionally tied to a place */
+  inspo?: InspoItem[];
+}
+
+export interface InspoItem {
+  id: string;
+  url: string;
+  destId: string | null;
+  by: string;
+  at: string;
+  updatedAt?: string;
+  deleted?: boolean;
 }
 
 /** Per device only. */

@@ -377,7 +377,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
 
       {/* phone: filters and map inline, never a sheet over the results */}
       {!wide && (
-        <div className="sticky top-16 z-20 -mx-4 mb-3 flex gap-2 border-b border-line bg-ivory/95 px-4 py-2 backdrop-blur">
+        <div className="sticky top-[113px] z-20 -mx-4 mb-3 flex gap-2 border-b border-line bg-ivory/95 px-4 py-2 backdrop-blur">
           <button className={cx("chip", mobileFilters && "!bg-ink !text-ivory")} onClick={() => setMobileFilters(!mobileFilters)} aria-expanded={mobileFilters}>
             <Icon name="sliders" size={15} /> {tr("Filters", "Filtres")} {activeCount > 0 && <span className="num">· {activeCount}</span>}
           </button>
@@ -393,7 +393,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
 
       <div className="grid gap-5 lg:grid-cols-[270px_minmax(0,1fr)] min-[1760px]:grid-cols-[270px_minmax(0,1fr)_minmax(0,1fr)]">
         {wide && (
-          <aside className="sticky top-20 max-h-[calc(100svh-6rem)] self-start overflow-y-auto pr-1 pb-6" aria-label={tr("Filters", "Filtres")}>
+          <aside className="sticky top-[130px] max-h-[calc(100svh-9rem)] self-start overflow-y-auto pr-1 pb-6" aria-label={tr("Filters", "Filtres")}>
             {filters}
           </aside>
         )}
@@ -448,7 +448,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
           )}
         </div>
 
-        {huge && (<div className="sticky top-20 h-[calc(100svh-6rem)] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)]">{map}</div>
+        {huge && (<div className="sticky top-[130px] h-[calc(100svh-9rem)] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)]">{map}</div>
         )}
       </div>
 

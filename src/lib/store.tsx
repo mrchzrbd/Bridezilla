@@ -74,6 +74,7 @@ function normalise(s: Partial<SharedState>): SharedState {
     choice: { ...base.choice, ...(s.choice ?? {}) },
     boards: s.boards ?? [],
     memos: s.memos ?? [],
+    inspo: s.inspo ?? [],
     passes: s.passes ?? {},
     travellers: (s.travellers ?? base.travellers).map((t, i) => ({ ...base.travellers[i % base.travellers.length], ...t })),
   } as SharedState;
@@ -320,6 +321,7 @@ function mergeShared(remote: SharedState, mine: SharedState): SharedState {
     boards: mergeBoards(remote.boards, mine.boards),
     memos: mergeMemos(remote.memos, mine.memos),
     packing: byId(remote.packing, mine.packing),
+    inspo: byId(remote.inspo ?? [], mine.inspo ?? []),
     activity: [...new Map([...mine.activity, ...remote.activity].map((a) => [a.at + a.who, a])).values()]
       .sort((x, y) => y.at.localeCompare(x.at))
       .slice(0, 60),
