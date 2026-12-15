@@ -77,7 +77,7 @@ const NOT_A_VIEW = /(shell of own collection|specimen|MHNT|\btest\b|\b[A-Z][a-z]
 export interface PhotoQuery { q: string; cat: string }
 
 const SCENIC = /\b(view|views|vista|panorama|panoramic|beach|coast|coastline|bay|cove|lagoon|sunset|sunrise|skyline|harbou?r|island|islands|lake|mountain|mountains|peak|valley|village|old town|terraces?|cliffs?|sea|ocean|fjord|waterfall|landscape|seen from|aerial|dunes?|desert|rice|reef|atoll|caldera|bridge)\b/i;
-const DULL = /\b(vault|crucifix|cross|authority|office|station|building|facade|façade|door|window|altar|stairs|street|road|parking|hotel|apartment|tower block|construction|detail|inside|interior|chapel|church|cathedral|basilica|monument to|plaque|tomb)\b/i;
+const DULL = /\b(vault|crucifix|cross|authority|office|station|building|facade|façade|door|window|altar|stairs|street|road|parking|hotel|apartment|tower block|construction|detail|inside|interior|chapel|church|cathedral|basilica|monument to|plaque|tomb|ship|cruise|vessel|trawler|ferry|boats?|kayaks?|school|bell|knocker|pediment|airport|lamp|shadow|tuff|pyroclastic|outcrop(ping)?|rock sample|museum|statue|sculpture|painting|papilio|butterfly|insect|beehives?|ape|car|bus|train station|fortress gate|summit cross)\b/i;
 
 /** Order a place's photos so the first one is a wide, recognisable view of that place. */
 export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
@@ -96,7 +96,10 @@ export function rankPhotos(d: Destination, list: Photo[]): Photo[] {
     if (r >= 1.4 && r <= 1.9) s += 1;
     return s;
   };
-  return list.map((p, i) => ({ p, s: score(p) - i * 0.05 })).sort((a, b) => b.s - a.s).map((x) => x.p);
+  const ranked = list.map((p, i) => ({ p, s: score(p) - i * 0.05 })).sort((a, b) => b.s - a.s);
+  // Keep the gallery to real views of the place: drop details, vehicles and objects once enough good ones remain.
+  const good = ranked.filter((x) => x.s >= 0);
+  return (good.length >= 3 ? good : ranked).map((x) => x.p);
 }
 
 /**
