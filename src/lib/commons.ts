@@ -74,10 +74,12 @@ export async function commonsSearch(q: string, cat: string, limit = 24): Promise
 /** Photo records for named Commons files (the hand-picked heroes), 50 per request. */
 export async function commonsFiles(files: string[]): Promise<Record<string, Photo>> {
   const out: Record<string, Photo> = {};
-  for (let i = 0; i < files.length; i += 50) {
-    const batch = files.slice(i, i + 50);
+  for (let i = 0; i < files.length; i += 25) {
+    if (i) await new Promise((res) => setTimeout(res, 3000)); // Commons answers 429 to bursts from shared build IPs
+    const batch = files.slice(i, i + 25);
+    // asked through Wikipedia, which serves Commons files too and is less strict with build servers
     const url =
-      "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=1" +
+      "https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=1" +
       `&titles=${encodeURIComponent(batch.map((f) => `File:${f}`).join("|"))}` +
       "&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|ImageDescription&iiurlwidth=500";
     const r = await getJson<{ query?: { pages: Record<string, CommonsPage>; normalized?: { from: string; to: string }[] } }>(url);

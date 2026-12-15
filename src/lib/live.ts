@@ -1,6 +1,7 @@
 import live from "@/data/live.json";
 import type { Destination } from "@/data/types";
 import { advisoryUrl, ADVISORY_SLUG } from "@/data/advisory";
+import { HERO_DIR, HERO_FILES, HERO_NARROW } from "@/data/heroes";
 import { useFetch } from "./useFetch";
 
 /**
@@ -57,7 +58,22 @@ export function photoUrl(p: Photo, want = 960) {
   const w = ok.find((x) => x >= want) ?? ok[ok.length - 1] ?? 500;
   return p.t.replace("/500px-", `/${w}px-`);
 }
-export const heroOf = (d: Destination): Photo | null => LIVE.hero[d.id] ?? null;
+/** The hand-picked photo, or the curated search result; if the build could not reach Commons, the pick is built from its file name. */
+export const heroOf = (d: Destination): Photo | null => {
+  const live = LIVE.hero[d.id];
+  const file = HERO_FILES[d.id];
+  if (!file || (live && decodeURIComponent(live.p).replace(/_/g, " ").endsWith(file))) return live ?? null;
+  const name = encodeURIComponent(file.replace(/ /g, "_"));
+  return {
+    t: `https://upload.wikimedia.org/wikipedia/commons/thumb/${HERO_DIR[d.id]}/${name}/500px-${name}`,
+    w: HERO_NARROW[d.id] ?? 1000, // size unknown here: stay at or under 960 px
+    h: 700,
+    a: "Wikimedia Commons",
+    l: "see source",
+    p: `https://commons.wikimedia.org/wiki/File:${name}`,
+    c: "",
+  };
+};
 export const creditOf = (p: Photo) => `${p.a} · ${p.l}`;
 
 export function useGallery(id: string) {
