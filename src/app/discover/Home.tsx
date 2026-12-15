@@ -469,7 +469,7 @@ function ThisOrThat({ month }: { month: number }) {
 
 /* ------------------------------------------------------------------ data */
 
-function DataStrip() {
+export function DataStrip() {
   const { tr, lang } = useT();
   const m = LIVE.meta;
   const items: { icon: IconName; what: string; who: string; when: string | null }[] = [

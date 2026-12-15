@@ -14,6 +14,7 @@ import { cx } from "@/components/ui";
 import { Globe, type GlobePoint } from "@/components/Globe";
 import { Thumb } from "./Sections";
 import { sectionHref } from "./nav";
+import { SourceTag } from "./SourceTag";
 
 const LEVEL = { avoid: 0, fine: 1, great: 2 } as const;
 
@@ -71,6 +72,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
             <br />
             <span className="text-clay-600 italic">{tr("Pick your month.", "Choisissez le mois.")}</span>
           </h1>
+          <SourceTag k="climate" className="mt-2" />
 
           {/* the scrubber */}
           <div className="mt-7 rounded-[20px] bg-white/80 p-4 shadow-[var(--shadow-1)] backdrop-blur">
@@ -244,9 +246,9 @@ export function TripMixer({ month }: { month: number }) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[12px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("The trip mixer", "La table de mixage")}</p>
-          <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag what matters. Watch the podium change.", "Réglez ce qui compte. Le podium bouge.")}</h2>
+          <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag what matters.", "Réglez ce qui compte.")}</h2>
         </div>
-        <p className="text-[12.5px] text-ivory/60">{tr(`For ${MONTHS_LONG.en[month - 1]}, ${s.trip.nights} nights for two`, `Pour ${MONTHS_LONG.fr[month - 1]}, ${s.trip.nights} nuits à deux`)}</p>
+        <div className="text-right"><p className="text-[12.5px] text-ivory/60">{tr(`For ${MONTHS_LONG.en[month - 1]}, ${s.trip.nights} nights for two`, `Pour ${MONTHS_LONG.fr[month - 1]}, ${s.trip.nights} nuits à deux`)}</p><SourceTag dark k={["climate", "prices", "visa"]} /></div>
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-5 rounded-[20px] bg-white/[.06] p-5 [&_.text-ink-3]:text-ivory/55">
@@ -405,10 +407,23 @@ export function Duel({ month }: { month: number }) {
               {tr("Save my top 3 to our shortlist", "Mettre mon top 3 dans la sélection")}
             </button>
           )}
-          {s.travellers.length > 1 && <p className="mt-3 text-[11.5px] text-ink-3">{tr("Each of you plays on your own phone; Together compares your two rankings.", "Chacun joue sur son téléphone ; À deux compare vos deux classements.")}</p>}
         </div>
       </div>
     </section>
+  );
+}
+
+/** "+ Any of the N places" select, used next to the couple's own picks. */
+function AnyPlace({ onPick, not }: { onPick: (id: string) => void; not?: string }) {
+  const { tr, lang } = useT();
+  const sorted = useMemo(() => [...ALL].sort((x, y) => dname(x, lang).localeCompare(dname(y, lang), lang)), [lang]);
+  return (
+    <select value="" onChange={(e) => e.target.value && onPick(e.target.value)} aria-label={tr("Pick any place", "Choisir un lieu")} className="chip !h-8 cursor-pointer !pr-3 !text-[12.5px]">
+      <option value="">{tr(`+ Any of the ${ALL.length} places`, `+ Un des ${ALL.length} lieux`)}</option>
+      {sorted.filter((x) => x.id !== not).map((x) => (
+        <option key={x.id} value={x.id}>{dname(x, lang)}</option>
+      ))}
+    </select>
   );
 }
 
@@ -418,9 +433,11 @@ export function Duel({ month }: { month: number }) {
 export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: string; b?: string }) {
   const { tr, lang } = useT();
   const { s } = useStore();
-  const opts = useMemo(() => [...new Set([...s.shortlist, "bali", "norway", "provence", "iceland", "polynesia", "tanzania"])].filter((id) => BY_ID[id]), [s.shortlist]);
-  const [a, setA] = useState(a0 ?? opts[0]);
-  const [b, setB] = useState(b0 ?? opts[1]);
+  // their own picks first; anything else comes from the full list
+  const mine = useMemo(() => [...new Set([...s.shortlist, ...Object.keys(s.hearts)])].filter((id) => BY_ID[id]).slice(0, 5), [s.shortlist, s.hearts]);
+  const fallback = useMemo(() => [...ALL].filter((x) => monthRating(x, month) === "great").sort((x, y) => x.flightHours - y.flightHours).map((x) => x.id), [month]);
+  const [a, setA] = useState(a0 ?? mine[0] ?? fallback[0]);
+  const [b, setB] = useState(b0 ?? mine.find((x) => x !== (a0 ?? mine[0])) ?? fallback.find((x) => x !== a0 && x !== mine[0]) ?? fallback[1]);
   const [pos, setPos] = useState(50);
   const box = useRef<HTMLDivElement>(null);
   const da = BY_ID[a], db = BY_ID[b];
@@ -441,19 +458,20 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
   };
   const fa = facts(da), fb = facts(db);
   const Picker = ({ value, set, not }: { value: string; set: (id: string) => void; not: string }) => (
-    <div className="scroll-x flex gap-1.5">
-      {opts.filter((id) => id !== not).map((id) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {(mine.includes(value) ? mine : [...mine, value]).filter((id) => id !== not).map((id) => (
         <button key={id} onClick={() => set(id)} className={cx("chip !h-8 shrink-0 !text-[12.5px]", value === id && "!bg-ink !text-ivory")}>
           {dname(BY_ID[id], lang)}
         </button>
       ))}
+      <AnyPlace onPick={set} not={not} />
     </div>
   );
   return (
     <section>
       <div className="mb-4">
         <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Side by side", "Côte à côte")}</p>
-        <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag the line between two trips.", "Glissez la ligne entre deux voyages.")}</h2>
+        <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag between two trips.", "Glissez entre deux voyages.")}</h2>
       </div>
       <div className="mb-3 grid grid-cols-1 gap-2 md:grid-cols-2">
         <div className="min-w-0"><Picker value={a} set={setA} not={b} /></div>
@@ -503,7 +521,7 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
           })}
         </div>
       </div>
-      <p className="mt-2 text-[12px] text-ink-3">{tr(`Green tiles are where the place on show wins, for ${MONTHS_LONG.en[month - 1]}.`, `Les tuiles vertes indiquent où le lieu affiché gagne, en ${MONTHS_LONG.fr[month - 1]}.`)} <Link href={sectionHref("compare", month, { c: `${a},${b}` })} className="font-semibold text-clay-600 underline">{tr("Full comparison", "Comparaison complète")}</Link></p>
+      <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px]"><SourceTag k={["climate", "prices"]} /><Link href={sectionHref("compare", month, { c: `${a},${b}` })} className="font-semibold text-clay-600 underline">{tr("Full comparison", "Comparaison complète")}</Link></p>
     </section>
   );
 }
@@ -514,8 +532,11 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
 export function BudgetBuilder({ month }: { month: number }) {
   const { tr, lang } = useT();
   const { s } = useStore();
-  const opts = useMemo(() => [...new Set([...s.shortlist, "bali", "norway", "provence", "maldives", "japan"])].filter((id) => BY_ID[id]), [s.shortlist]);
-  const [id, setId] = useState(opts[0]);
+  // their own picks first (shortlist, then hearts); any of the places can be chosen from the list
+  const mine = useMemo(() => [...new Set([...s.shortlist, ...Object.keys(s.hearts)])].filter((id) => BY_ID[id]).slice(0, 6), [s.shortlist, s.hearts]);
+  const [id, setId] = useState(mine[0] ?? [...ALL].filter((x) => monthRating(x, month) === "great").sort((a, b) => a.flightHours - b.flightHours)[0]?.id ?? ALL[0].id);
+  const opts = mine.includes(id) ? mine : [...mine, id];
+  const [cap, setCap] = useState(s.trip.budget);
   const [fly, setFly] = useState(35);
   const [stay, setStay] = useState(50);
   const [nights, setNights] = useState(s.trip.nights);
@@ -526,7 +547,6 @@ export function BudgetBuilder({ month }: { month: number }) {
   const flights = 2 * lerp(d.flightCost[0], d.flightCost[1], fly / 100);
   const days = nights * daily;
   const total = Math.round(flights + days);
-  const cap = s.trip.budget;
   const scale = Math.max(cap, total) * 1.08;
   const flyLabel = fly < 34 ? tr("Cheapest, with stops", "Le moins cher, avec escales") : fly < 67 ? tr("Good economy, fewer stops", "Bonne éco, moins d'escales") : tr("Premium or business", "Premium ou affaires");
   const stayLabel = stay < 34 ? tr("Simple guesthouses", "Maisons d'hôtes simples") : stay < 67 ? tr("Nice hotels, good dinners", "Beaux hôtels, bons dîners") : tr("Palaces and villas", "Palaces et villas");
@@ -538,12 +558,13 @@ export function BudgetBuilder({ month }: { month: number }) {
           <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Budget builder", "Construire le budget")}</p>
           <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("How nice can it be?", "Jusqu'où se faire plaisir ?")}</h2>
         </div>
-        <div className="scroll-x flex max-w-full gap-1.5">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5">
           {opts.map((x) => (
             <button key={x} onClick={() => setId(x)} className={cx("chip !h-8 shrink-0 !text-[12.5px]", id === x && "!bg-ink !text-ivory")}>
               {dname(BY_ID[x], lang)}
             </button>
           ))}
+          <AnyPlace onPick={setId} />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -557,6 +578,10 @@ export function BudgetBuilder({ month }: { month: number }) {
             <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="bed" size={16} />{tr("Hotels, food and outings", "Hôtels, repas et sorties")}</span><span className="num">{fmtMoney(Math.round(days), lang)}</span></span>
             <input type="range" min={0} max={100} value={stay} onChange={(e) => setStay(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-clay-600)]" />
             <span className="text-[12px] text-ink-3">{stayLabel} · {fmtMoney(Math.round(daily), lang)} {tr("a day for two", "par jour à deux")}</span>
+          </label>
+          <label className="block">
+            <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="wallet" size={16} />{tr("Our budget", "Notre budget")}</span><span className="num">{fmtMoney(cap, lang)}</span></span>
+            <input type="range" min={2000} max={30000} step={500} value={cap} onChange={(e) => setCap(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-clay-500)]" />
           </label>
           <label className="block">
             <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="calendar" size={16} />{tr("Nights", "Nuits")}</span><span className="num">{nights}</span></span>
@@ -584,7 +609,7 @@ export function BudgetBuilder({ month }: { month: number }) {
             {tr(`At this comfort, ${others} other places in season fit your budget.`, `À ce niveau de confort, ${others} autres lieux de saison entrent dans votre budget.`)}{" "}
             <Link href={sectionHref("budget", month)} className="font-semibold text-clay-600 underline">{tr("See them", "Les voir")}</Link>
           </p>
-          <p className="mt-2 text-[11.5px] text-ink-3">{tr("Estimates from World Bank price levels and typical fares from Paris; book through the trip page for real prices.", "Estimations d'après les niveaux de prix de la Banque mondiale et les tarifs habituels depuis Paris ; les vrais prix sont dans la page voyage.")}</p>
+          <SourceTag k="prices" className="mt-2" />
         </div>
       </div>
     </section>

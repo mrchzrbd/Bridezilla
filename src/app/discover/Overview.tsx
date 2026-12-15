@@ -15,10 +15,11 @@ import { COLORS, useExploreRows, type Row } from "./Workspace";
 import { LEVEL_COLOR, MonthBar, Thumb, usePins, useArcLabel } from "./Sections";
 import { sectionHref } from "./nav";
 import { BudgetBuilder, Duel, RevealCompare, SeasonGlobe, TripMixer } from "./Playground";
-import { SearchHero } from "./Home";
+import { DataStrip, SearchHero } from "./Home";
+import { SourceTag } from "./SourceTag";
 
 /** A dashboard card: title, one line of context, a body and a link to the full section. */
-function Widget({ title, sub, href, cta, children, className, bare }: { title: string; sub?: string; href?: string; cta?: string; children: ReactNode; className?: string; bare?: boolean }) {
+function Widget({ title, sub, href, cta, children, className, bare, src }: { title: string; sub?: string; href?: string; cta?: string; children: ReactNode; className?: string; bare?: boolean; src?: ReactNode }) {
   return (
     <section className={cx("flex min-w-0 flex-col rounded-[18px] border border-line bg-white", !bare && "p-5", className)}>
       <div className={cx("flex items-start justify-between gap-3", bare && "px-5 pt-4")}>
@@ -33,6 +34,7 @@ function Widget({ title, sub, href, cta, children, className, bare }: { title: s
         )}
       </div>
       <div className={cx("min-h-0 flex-1", !bare ? "mt-4" : "flex flex-col")}>{children}</div>
+      {src && <div className={cx("mt-3", bare && "px-5 pb-3")}>{src}</div>}
     </section>
   );
 }
@@ -61,8 +63,7 @@ export function Overview({ month }: { month: number }) {
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11.5px] font-semibold tracking-[.08em] text-ink-3 uppercase">{tr("Plan with tools", "Planifier avec les outils")}</p>
-            <h2 className="display mt-1 text-[28px] leading-tight md:text-[34px]">{tr("Every question in one tile", "Chaque question dans une tuile")}</h2>
+            <h2 className="display text-[28px] leading-tight md:text-[34px]">{tr("Your questions, answered", "Vos questions, en un coup d'œil")}</h2>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[12.5px] text-ink-3">{tr("Trip month", "Mois du voyage")}</span>
@@ -70,7 +71,7 @@ export function Overview({ month }: { month: number }) {
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <Widget bare title={tr("How far is it from Paris?", "C'est loin de Paris ?")} sub={tr(`${good.filter((r) => r.hours <= 3).length} places under 3 h · ${good.filter((r) => r.d.direct).length} direct`, `${good.filter((r) => r.hours <= 3).length} lieux à moins de 3 h · ${good.filter((r) => r.d.direct).length} en direct`)} href={link("map")} cta={tr("Open the map", "Ouvrir la carte")} className="overflow-hidden">
+          <Widget bare title={tr("How far is it from Paris?", "C'est loin de Paris ?")} sub={tr(`${good.filter((r) => r.hours <= 3).length} places under 3 h · ${good.filter((r) => r.d.direct).length} direct`, `${good.filter((r) => r.hours <= 3).length} lieux à moins de 3 h · ${good.filter((r) => r.d.direct).length} en direct`)} href={link("map")} cta={tr("Open the map", "Ouvrir la carte")} className="overflow-hidden" src={<SourceTag k="map" />}>
             <div className="relative mt-3 h-[260px] flex-1">
               <ExploreMap
                 pins={pins}
@@ -104,7 +105,6 @@ export function Overview({ month }: { month: number }) {
                 </span>
               ))}
             </div>
-            <p className="mt-3 text-[12.5px] text-ink-3">{tr("Paste any link and it plays inside the app, for both of you.", "Collez un lien : il se lit dans l'app, pour vous deux.")}</p>
           </Widget>
         </div>
       </section>
@@ -112,6 +112,7 @@ export function Overview({ month }: { month: number }) {
       <Duel month={month} />
       <RevealCompare month={month} />
       <BudgetBuilder month={month} />
+      <DataStrip />
     </div>
   );
 }
@@ -200,7 +201,7 @@ function EntryWidget({ rows, href }: { rows: Row[]; href: string }) {
   const counts = levels.map((lv) => ({ lv, n: rows.filter((r) => (r.visa?.level ?? "unknown") === lv).length })).filter((x) => x.n);
   const names = s.travellers.map((t) => t.name).join(" & ");
   return (
-    <Widget title={tr("What papers do we each need?", "Quels papiers pour chacun ?")} sub={names} href={href} cta={tr("Details", "Détails")}>
+    <Widget title={tr("What papers do we each need?", "Quels papiers pour chacun ?")} sub={names} href={href} cta={tr("Details", "Détails")} src={<SourceTag k="visa" />}>
       <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
         {counts.map((c) => (
           <div key={c.lv} style={{ flex: c.n, background: LEVEL_COLOR[c.lv] }} />
@@ -217,7 +218,6 @@ function EntryWidget({ rows, href }: { rows: Row[]; href: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[11.5px] text-ink-3">{tr("Places in season, worst case of the two passports.", "Lieux de saison, le cas le plus contraignant des deux passeports.")}</p>
     </Widget>
   );
 }
@@ -229,7 +229,7 @@ function WhenWidget({ rows, month, href }: { rows: Row[]; month: number; href: s
   const { s } = useStore();
   const list = (s.shortlist.length ? s.shortlist.map((id) => BY_ID[id]).filter(Boolean) : [...rows].sort((a, b) => b.score - a.score).map((r) => r.d)).slice(0, 5);
   return (
-    <Widget title={tr(`Is it a good month there?`, `Est-ce la bonne saison ?`)} sub={s.shortlist.length ? tr("Your shortlist, month by month", "Votre sélection, mois par mois") : tr("Top picks, month by month", "Meilleurs choix, mois par mois")} href={href} cta={tr("All places", "Tous")}>
+    <Widget title={tr(`Is it a good month there?`, `Est-ce la bonne saison ?`)} sub={s.shortlist.length ? tr("Your shortlist", "Votre sélection") : tr("Top picks", "Meilleurs choix")} href={href} cta={tr("All places", "Tous")} src={<SourceTag k="climate" />}>
       <div className="grid grid-cols-[minmax(0,92px)_repeat(12,minmax(0,1fr))] items-center gap-[3px] text-[11px]">
         <span />
         {MONTHS[lang].map((m, i) => (
@@ -272,7 +272,7 @@ function BudgetWidget({ rows, href }: { rows: Row[]; href: string }) {
   const top = Math.max(...bins, 1);
   const fit = rows.filter((r) => r.total <= s.trip.budget && r.rating !== "avoid").length;
   return (
-    <Widget title={tr(`What does ${fmtMoney(s.trip.budget, "en")} buy?`, `Que permet ${fmtMoney(s.trip.budget, "fr")} ?`)} sub={tr(`For two, ${s.trip.nights} nights, flights included`, `À deux, ${s.trip.nights} nuits, vols compris`)} href={href} cta={tr("Explore", "Explorer")}>
+    <Widget title={tr(`What does ${fmtMoney(s.trip.budget, "en")} buy?`, `Que permet ${fmtMoney(s.trip.budget, "fr")} ?`)} sub={tr(`For two, ${s.trip.nights} nights, flights included`, `À deux, ${s.trip.nights} nuits, vols compris`)} href={href} cta={tr("Explore", "Explorer")} src={<SourceTag k="prices" />}>
       <div className="relative flex h-24 items-end gap-1" aria-hidden>
         {bins.map((n, i) => (
           <div key={i} className="flex-1 rounded-t-[4px]" style={{ height: `${(n / top) * 100}%`, minHeight: n ? 3 : 0, background: (i + 1) * 2000 <= s.trip.budget ? COLORS.great : "#d6d0c2" }} />
@@ -284,7 +284,7 @@ function BudgetWidget({ rows, href }: { rows: Row[]; href: string }) {
         <span>{fmtMoney(max, lang)}</span>
       </div>
       <p className="mt-3 text-[13.5px]">
-        <b className="num">{fit}</b> {tr("places in season fit your budget", "lieux de saison entrent dans votre budget")}
+        <b className="num">{fit}</b> {tr("in season and in budget", "de saison et dans le budget")}
       </p>
     </Widget>
   );
@@ -304,7 +304,7 @@ function CompareWidget({ rows, best, month }: { rows: Row[]; best: Row[]; month:
     { k: tr("Entry", "Entrée"), va: a.visa ? VISA_SHORT[a.visa.level][lang] : "—", vb: b.visa ? VISA_SHORT[b.visa.level][lang] : "—", win: null },
   ];
   return (
-    <Widget title={`${dname(a.d, lang)} ${tr("or", "ou")} ${dname(b.d, lang)} ?`} sub={tr("Head to head for your month", "Face à face pour votre mois")} href={sectionHref("compare", month, { c: ids.join(",") })} cta={tr("Compare more", "Comparer plus")}>
+    <Widget title={`${dname(a.d, lang)} ${tr("or", "ou")} ${dname(b.d, lang)} ?`} src={<SourceTag k={["climate", "prices"]} />} href={sectionHref("compare", month, { c: ids.join(",") })} cta={tr("Compare more", "Comparer plus")}>
       <div className="grid grid-cols-2 gap-2">
         <Thumb d={a.d} className="h-20 rounded-[10px]" />
         <Thumb d={b.d} className="h-20 rounded-[10px]" />
