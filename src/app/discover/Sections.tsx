@@ -16,6 +16,7 @@ import { VISA_SHORT, type VisaLevel } from "@/components/Visa";
 import { ExploreMap, type ExplorePin } from "@/components/ExploreMap";
 import { COLORS, CompareTable, SeasonsTable, useExploreRows, type Row } from "./Workspace";
 import { sectionHref } from "./nav";
+import { BudgetBuilder, RevealCompare } from "./Playground";
 
 /* ------------------------------------------------------------------ shared bits */
 
@@ -303,6 +304,9 @@ export function BudgetSection({ month }: { month: number }) {
       >
         <MonthBar month={month} compact />
       </SectionHead>
+      <div className="mb-6">
+        <BudgetBuilder month={month} />
+      </div>
       <div className="rounded-[var(--radius-lg)] border border-line bg-white p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[15px]">
@@ -454,6 +458,9 @@ export function CompareSection({ month }: { month: number }) {
       >
         <MonthBar month={month} compact />
       </SectionHead>
+      <div className="mb-8">
+        <RevealCompare month={month} a={ids[0]} b={ids[1]} />
+      </div>
       {ids.length < 4 && (
         <div className="mb-4 rounded-[var(--radius-lg)] border border-line bg-white p-3">
           <div className="flex flex-wrap items-center gap-2">

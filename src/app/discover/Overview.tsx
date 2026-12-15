@@ -14,6 +14,7 @@ import { ExploreMap } from "@/components/ExploreMap";
 import { COLORS, useExploreRows, type Row } from "./Workspace";
 import { LEVEL_COLOR, MonthBar, Thumb, usePins, useArcLabel } from "./Sections";
 import { sectionHref } from "./nav";
+import { BudgetBuilder, Duel, RevealCompare, SeasonGlobe, TripMixer } from "./Playground";
 
 /** A dashboard card: title, one line of context, a body and a link to the full section. */
 function Widget({ title, sub, href, cta, children, className, bare }: { title: string; sub?: string; href?: string; cta?: string; children: ReactNode; className?: string; bare?: boolean }) {
@@ -50,8 +51,10 @@ export function Overview({ month }: { month: number }) {
   const inspo = (s.inspo ?? []).filter((x) => !x.deleted);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-16">
+      <SeasonGlobe month={month} />
       <Catalogue rows={rows} month={month} />
+      <TripMixer month={month} />
 
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -104,35 +107,9 @@ export function Overview({ month }: { month: number }) {
         </div>
       </section>
 
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[11.5px] font-semibold tracking-[.08em] text-ink-3 uppercase">{tr("For the two of you", "Pour vous deux")}</p>
-            <h2 className="display mt-1 text-[28px] leading-tight md:text-[34px]">{tr(`Best for you in ${M}`, `Le mieux pour vous en ${M}`)}</h2>
-          </div>
-          <Link href={link("places", { m: String(month) })} className="text-[13px] font-semibold text-clay-600 hover:underline">
-            {tr(`All ${good.length} →`, `Les ${good.length} →`)}
-          </Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {best.map((r) => (
-            <Link key={r.d.id} href={`/destinations/${r.d.id}`} className="group overflow-hidden rounded-[18px] border border-line bg-white transition-shadow hover:shadow-[var(--shadow-2)]">
-              <Thumb d={r.d} className="h-44 w-full" />
-              <div className="p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="display truncate text-[20px]">{dname(r.d, lang)}</p>
-                  <span className="num text-[13px] font-bold text-sage-700">{r.score}%</span>
-                </div>
-                <p className="num mt-1 text-[12.5px] text-ink-3">
-                  {r.hi != null ? `${r.hi}° · ` : ""}
-                  {fmtMoney(r.total, lang)} · {hoursLabel(r.hours)}
-                  {r.d.direct ? ` · ${tr("direct", "direct")}` : ""}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Duel month={month} />
+      <RevealCompare month={month} />
+      <BudgetBuilder month={month} />
     </div>
   );
 }
@@ -170,7 +147,7 @@ function Catalogue({ rows, month }: { rows: Row[]; month: number }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11.5px] font-semibold tracking-[.08em] text-ink-3 uppercase">{tr("The catalogue", "Le catalogue")}</p>
-          <h1 className="display mt-1 text-[34px] leading-[1.05] md:text-[44px]">{tr("Start from a kind of trip", "Partez d'un type de voyage")}</h1>
+          <h2 className="display mt-1 text-[34px] leading-[1.05] md:text-[44px]">{tr("Start from a kind of trip", "Partez d'un type de voyage")}</h2>
         </div>
         <Link href={sectionHref("places", month)} className="text-[13px] font-semibold text-clay-600 hover:underline">
           {tr(`Browse all ${rows.length} places →`, `Parcourir les ${rows.length} lieux →`)}
