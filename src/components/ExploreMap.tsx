@@ -3,7 +3,19 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MLMap, Marker } from "maplibre-gl";
+import dynamic from "next/dynamic";
 import { cx } from "./ui";
+
+const LiteMap = dynamic(() => import("./ExploreLiteMap"), { ssr: false });
+
+function hasWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 /** Paris-Charles de Gaulle: every distance and flight line starts here. */
 export const CDG: [number, number] = [49.0097, 2.5479];
@@ -39,7 +51,7 @@ export function greatCircle(a: [number, number], b: [number, number], n = 96): [
 }
 
 /** A circle of `km` around a point, as a closed line. */
-function geoCircle(c: [number, number], km: number, n = 128): [number, number][] {
+export function geoCircle(c: [number, number], km: number, n = 128): [number, number][] {
   const out: [number, number][] = [];
   const dr = km / 6371, la = rad(c[0]), lo = rad(c[1]);
   for (let i = 0; i <= n; i++) {
@@ -106,6 +118,10 @@ export function ExploreMap({
   // the map itself, once
   useEffect(() => {
     let cancelled = false;
+    if (!hasWebGL()) {
+      setFailed(true);
+      return;
+    }
     import("maplibre-gl")
       .then((lib) => {
         if (cancelled || !box.current) return;
@@ -152,7 +168,11 @@ export function ExploreMap({
           f(cb.current.pins.filter((p) => b.contains([p.lon, p.lat]) || b.contains([p.lon + 360, p.lat]) || b.contains([p.lon - 360, p.lat])).map((p) => p.id));
         });
         m.on("error", (e: { error?: { message?: string } }) => {
-          if (String(e.error?.message ?? "").includes("style")) setFailed(true);
+          if (String(e.error?.message ?? "").includes("style")) {
+            setFailed(true);
+            m.remove();
+            map.current = null;
+          }
         });
         map.current = m;
       })
@@ -253,7 +273,9 @@ export function ExploreMap({
     <div className={cx("relative overflow-hidden bg-[#e9ede4]", className)}>
       <div ref={box} className="absolute inset-0" />
       {!ready && !failed && <div className="skeleton absolute inset-0 rounded-none" />}
-      {failed && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">Map unavailable</div>}
+      {failed && (
+        <LiteMap pins={pins} hover={hover} selected={selected} arcLabel={arcLabel} onHover={onHover} onSelect={onSelect} onVisible={onVisible} fitKey={fitKey} ringLabel={ringLabel} />
+      )}
       {overlay}
       <style>{`
         .xp-pin{display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;cursor:pointer;transition:opacity .2s}

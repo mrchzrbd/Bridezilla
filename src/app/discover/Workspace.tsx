@@ -496,7 +496,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
                 >
                   <span className={cx("absolute inset-x-0 bottom-0", on ? "bg-clay-500/70" : "bg-sage-200/80")} style={{ height: `${Math.round((n / rows.length) * 100)}%` }} />
                   <span className="relative num text-[12px] font-semibold">{n}</span>
-                  <span className="relative leading-none">{name.slice(0, 3)}</span>
+                  <span className="relative leading-none">{mon3(name)}</span>
                 </button>
               </Tip>
             );
@@ -884,7 +884,7 @@ function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: number[] })
             {MONTHS[lang].map((m, i) => (
               <th key={m} className="px-0.5 py-2 text-center">
                 <button onClick={() => setBy(by === i + 1 ? null : i + 1)} className={cx("w-full rounded-md py-1 font-semibold capitalize hover:bg-linen", (by === i + 1 || highlight.includes(i + 1)) && "text-ink", by === i + 1 && "bg-linen")} aria-pressed={by === i + 1} title={tr("Sort by this month", "Trier par ce mois")}>
-                  {m.slice(0, 3)}
+                  {mon3(m)}
                 </button>
               </th>
             ))}
@@ -1064,4 +1064,12 @@ function CompareHead({ r, onRemove }: { r: Row; onRemove: () => void }) {
       </Link>
     </div>
   );
+}
+
+/** Three-letter month labels that keep June and July apart in French. */
+function mon3(name: string) {
+  const n = name.toLowerCase();
+  if (n.startsWith("juin")) return "Juin";
+  if (n.startsWith("juil")) return "Juil";
+  return name.slice(0, 3);
 }
