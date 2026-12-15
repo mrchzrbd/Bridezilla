@@ -75,8 +75,8 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
     ?a schema:about ?i ; schema:isPartOf <https://en.wikivoyage.org/> ; schema:name "${title}"@en .
     OPTIONAL { ?i wdt:P3134 ?own }
     OPTIONAL { ?i wdt:P625 ?c }
-    OPTIONAL { ?i wdt:P131 ?p . ?p wdt:P3134 ?up }
-  } LIMIT 20`).catch(() => []);
+    OPTIONAL { ?i wdt:P131+ ?p . ?p wdt:P3134 ?up }
+  } LIMIT 40`).catch(() => []);
   const list: Candidate[] = [];
   let at = fallback;
   for (const r of rows) {
@@ -95,7 +95,7 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
   } ORDER BY DESC(?sl) LIMIT 4`).catch(() => []);
   near.forEach((r) => add(r.ta?.value, false));
   rows.forEach((r) => add(r.up?.value, false));
-  return { list: list.slice(0, 5), at };
+  return { list: list.slice(0, 6), at };
 }
 
 const big = (u?: string) => (u ? u.replace(/\?.*$/, "") : null);
@@ -105,30 +105,51 @@ async function listOf(geo: string, limit = 40) {
   return j.result ?? null;
 }
 
-/** Hotels for one area, checked to really be there (within 45 km unless the ID is the page's own). */
+const geoInUrl = (u: string) => u.match(/-g(\d+)-d\d+/)?.[1] ?? null;
+
+function toHotels(r: NonNullable<Awaited<ReturnType<typeof listOf>>>, page: string): Hotel[] {
+  return r.list
+    .filter((h) => h.geo && h.name)
+    .map((h) => ({
+      key: h.key,
+      name: h.name,
+      type: h.accommodation_type ?? "Hotel",
+      url: h.url,
+      rating: h.review_summary?.rating ?? null,
+      reviews: h.review_summary?.count ?? 0,
+      lat: h.geo!.latitude,
+      lon: h.geo!.longitude,
+      image: big(h.image),
+      labels: h.merchandising_labels ?? [],
+      area: page,
+    }));
+}
+
+/**
+ * Hotels for one area. The page's own Tripadvisor ID is trusted. Otherwise a wider area is listed,
+ * the hotels that really sit within 10 km tell us the town's own Tripadvisor ID (it is in their URLs),
+ * and that town is listed instead, so Ubud never shows Sanur.
+ */
 export async function areaHotels(page: string, fallback: [number, number]): Promise<Area> {
   const { list, at } = await candidates(page, fallback);
+  const dist = (h: Hotel) => km(at[0], at[1], h.lat, h.lon);
   for (const c of list) {
     try {
-      const r = await listOf(c.geo);
+      const r = await listOf(c.geo, c.exact ? 40 : 100);
       if (!r?.list?.length) continue;
-      const hotels: Hotel[] = r.list
-        .filter((h) => h.geo && h.name)
-        .map((h) => ({
-          key: h.key,
-          name: h.name,
-          type: h.accommodation_type ?? "Hotel",
-          url: h.url,
-          rating: h.review_summary?.rating ?? null,
-          reviews: h.review_summary?.count ?? 0,
-          lat: h.geo!.latitude,
-          lon: h.geo!.longitude,
-          image: big(h.image),
-          labels: h.merchandising_labels ?? [],
-          area: page,
-        }));
-      const near = c.exact ? hotels : hotels.filter((h) => km(at[0], at[1], h.lat, h.lon) < 45);
-      if (near.length >= 4) return { page, geo: c.geo, total: c.exact ? r.total_count : near.length, hotels: near };
+      const hotels = toHotels(r, page);
+      if (c.exact) return { page, geo: c.geo, total: r.total_count, hotels: hotels.slice(0, 40) };
+      const near = hotels.filter((h) => dist(h) < 10);
+      if (!near.length) continue;
+      const count = new Map<string, number>();
+      near.forEach((h) => { const g = geoInUrl(h.url); if (g) count.set(g, (count.get(g) ?? 0) + 1); });
+      const town = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+      if (town && `g${town}` !== c.geo) {
+        const t = await listOf(`g${town}`, 40);
+        const th = t ? toHotels(t, page).filter((h) => dist(h) < 25) : [];
+        if (th.length >= 4) return { page, geo: `g${town}`, total: t!.total_count, hotels: th };
+      }
+      if (near.length >= 4) return { page, geo: c.geo, total: near.length, hotels: near };
     } catch {
       /* try the next candidate */
     }
