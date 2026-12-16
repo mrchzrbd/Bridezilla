@@ -176,7 +176,7 @@ export function LiveStays({ d }: { d: Destination }) {
 
   if (loading) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-36" />)}</div>
         <Skeleton className="h-[520px]" />
       </div>
@@ -241,9 +241,9 @@ export function LiveStays({ d }: { d: Destination }) {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         {/* list */}
-        <div className="scroll-x flex gap-3 lg:max-h-[640px] lg:flex-col lg:overflow-y-auto lg:pr-1" style={{ scrollSnapType: "x mandatory" }}>
+        <div className="scroll-x flex gap-3 xl:max-h-[640px] xl:flex-col xl:overflow-y-auto xl:pr-1" style={{ scrollSnapType: "x mandatory" }}>
           {list.length === 0 && <p className="p-6 text-[14px] text-ink-3">{tr("Nothing matches: loosen a filter.", "Rien ne correspond : relâchez un filtre.")}</p>}
           {list.map((h, i) => {
             const p = best(h.key);
@@ -254,12 +254,12 @@ export function LiveStays({ d }: { d: Destination }) {
                 key={h.key}
                 data-hotel={h.key}
                 onMouseEnter={() => setSel(h.key)}
-                className={cx("flex w-[300px] shrink-0 cursor-pointer flex-col overflow-hidden rounded-[16px] border bg-white transition-shadow sm:w-[340px] lg:w-auto lg:flex-row", sel === h.key ? "border-clay-400 shadow-[var(--shadow-2)]" : "border-line")}
+                className={cx("flex w-[300px] shrink-0 cursor-pointer flex-col overflow-hidden rounded-[16px] border bg-white transition-shadow sm:w-[340px] xl:w-auto xl:flex-row", sel === h.key ? "border-clay-400 shadow-[var(--shadow-2)]" : "border-line")}
                 style={{ scrollSnapAlign: "start" }}
                 onClick={() => setOpen(h)}
               >
-                <div className="relative lg:w-[200px] lg:shrink-0">
-                  <Img srcs={[taImg(h.image), fallbackPics[i % Math.max(1, fallbackPics.length)]]} alt={h.name} className="h-44 w-full lg:h-full lg:min-h-[150px]" />
+                <div className="relative xl:w-[200px] xl:shrink-0">
+                  <Img srcs={[taImg(h.image), fallbackPics[i % Math.max(1, fallbackPics.length)]]} alt={h.name} className="h-44 w-full xl:h-full xl:min-h-[150px]" />
                   {top && <span className="absolute top-2 left-2 rounded-full bg-clay-500 px-2 py-0.5 text-[11px] font-bold text-white">{tr(`Pick #${i + 1}`, `Choix n°${i + 1}`)}</span>}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-3.5">
@@ -302,8 +302,8 @@ export function LiveStays({ d }: { d: Destination }) {
         </div>
 
         {/* map with price pins */}
-        <div className="lg:sticky lg:top-32 lg:self-start">
-          <MapView points={points} onSelect={onPin} selected={sel} className="h-[340px] lg:h-[640px]" />
+        <div className="xl:sticky xl:top-32 xl:self-start">
+          <MapView points={points} onSelect={onPin} selected={sel} className="h-[340px] xl:h-[640px]" />
           <p className="mt-1.5 text-[11.5px] text-ink-3">
             {tr("Tap a price to see the hotel.", "Touchez un prix pour voir l'hôtel.")} {tr("Hotels, scores and photos: Tripadvisor. Prices: Booking.com, Trip.com, Agoda, Vio via Xotelo.", "Hôtels, notes et photos : Tripadvisor. Prix : Booking.com, Trip.com, Agoda, Vio via Xotelo.")}
           </p>
