@@ -93,7 +93,7 @@ export function DestinationCard({ d, visa, month, priority, score }: { d: Destin
           )}
         </div>
         <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2 text-white">
-          <span className="text-[12.5px] font-medium opacity-90">
+          <span className="text-[14px] font-medium opacity-90">
             {flag(d.countryCode)} {countryName(d.countryCode, lang)}
           </span>
           {rating && (
@@ -109,10 +109,10 @@ export function DestinationCard({ d, visa, month, priority, score }: { d: Destin
           <h3 className="display text-[20px] leading-snug">{dname(d, lang)}</h3>
           {score && <ScoreWhy score={score.score} parts={score.parts} align="end" compact className="mt-1 shrink-0" />}
         </div>
-        <p className="mt-1 line-clamp-2 text-[13.5px] text-ink-3">{tagline(d, lang)}</p>
+        <p className="mt-1 line-clamp-2 text-[15px] text-ink-3">{tagline(d, lang)}</p>
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3.5">
           <span className="badge badge-plain num">
-            <Icon name="plane" size={12} /> {hoursLabel(d.flightHours)}
+            <Icon name="plane" size={14} /> {hoursLabel(d.flightHours)}
           </span>
           <Tip text={tr(`${s.trip.nights} nights, flights for two included`, `${s.trip.nights} nuits, vols pour deux compris`)}>
             <span className="badge badge-plain num">≈ {fmtMoney(Math.round(total / 100) * 100, lang)}</span>

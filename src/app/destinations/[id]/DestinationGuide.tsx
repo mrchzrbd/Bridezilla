@@ -28,6 +28,7 @@ import { BeforeYouGo, Phrasebook, SmartPacking } from "./kit";
 import { Romance } from "./romance";
 import { HowTo } from "./howto";
 import { DecisionBar, MapSection, PageDest, Videos, WhereToStay } from "./decide";
+import { PerStop, StopProvider } from "./stops";
 import { ThingsToDo } from "./todo";
 import { Flights } from "./flights";
 import { Reviews } from "./reviews";
@@ -64,7 +65,9 @@ export function DestinationGuide({ id }: { id: string }) {
 function Guide({ d }: { d: Destination }) {
   return (
     <PageDest.Provider value={d}>
-      <GuideBody d={d} />
+      <StopProvider d={d}>
+        <GuideBody d={d} />
+      </StopProvider>
     </PageDest.Provider>
   );
 }
@@ -130,24 +133,26 @@ function GuideBody({ d }: { d: Destination }) {
       />
 
       <HeroMosaic gallery={gallery} hero={photo.loading && !hero ? null : hero} title={dname(d, lang)}>
-        <p className="mb-2 text-[13.5px] font-medium opacity-90">
-          {flag(d.countryCode)} {countryName(d.countryCode, lang)} · {lang === "fr" ? REGION_FR[d.region] : d.region}
+        <p className="mb-2 text-[15px] font-medium opacity-90">
+          {d.trip && new Set(d.trip.stops.map((x) => x.snap.cc)).size > 1
+            ? [...new Set(d.trip.stops.map((x) => x.snap.cc).filter((c): c is string => !!c))].map((cc) => `${flag(cc)} ${countryName(cc, lang)}`).join(" · ")
+            : `${flag(d.countryCode)} ${countryName(d.countryCode, lang)} · ${lang === "fr" ? REGION_FR[d.region] : d.region}`}
         </p>
         <h1 className="display text-[38px] leading-[1.02] md:text-[60px]" style={{ animation: "text-reveal 700ms var(--ease-out) both" }}>
           {dname(d, lang)}
         </h1>
-        <p className="mt-2 max-w-xl text-[15.5px] opacity-90 md:text-[17px]">{tagline(d, lang)}</p>
+        <p className="mt-2 max-w-xl text-[16.5px] opacity-90 md:text-[17px]">{tagline(d, lang)}</p>
         <div className="mt-4 flex flex-wrap gap-1.5">
           {signals(d).map((x) => (
-            <span key={x} className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold backdrop-blur">{SIGNAL_LABEL[x][lang]}</span>
+            <span key={x} className="rounded-full bg-white/15 px-2.5 py-1 text-[13.5px] font-semibold backdrop-blur">{SIGNAL_LABEL[x][lang]}</span>
           ))}
-          {v && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold backdrop-blur">{VISA_SHORT[v.level][lang]}</span>}
+          {v && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[13.5px] font-semibold backdrop-blur">{VISA_SHORT[v.level][lang]}</span>}
         </div>
       </HeroMosaic>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <HeartButton on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={tr("Heart", "Aimer")} />
-        <span className="mr-auto text-[13px] text-ink-3">
+        <span className="mr-auto text-[14.5px] text-ink-3">
           {heart.mine && heart.theirs ? tr("You both love it", "Vous l'aimez tous les deux") : heart.theirs && partner ? tr(`${partner.name} hearted it`, `${partner.name} l'a aimé`) : heart.mine ? tr("You hearted it", "Vous l'avez aimé") : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
         </span>
         <NotesButton d={d} />
@@ -166,10 +171,11 @@ function GuideBody({ d }: { d: Destination }) {
 
       <div className="min-w-0">
           <Block id="glance" title={tr("At a glance", "En bref")}>
+            <PerStop d={d}>{(d) => (<>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr]">
               <LiveNow d={d} />
               <div className="card p-4">
-                <p className="text-[13px] font-semibold text-ink-3">{tr("What it's made of", "De quoi c'est fait")}</p>
+                <p className="text-[14.5px] font-semibold text-ink-3">{tr("What it's made of", "De quoi c'est fait")}</p>
                 <MoodRadar d={d} />
               </div>
               <div className="grid gap-2 md:col-span-2 xl:col-span-1">
@@ -184,20 +190,23 @@ function GuideBody({ d }: { d: Destination }) {
             <div id="story" className="mt-8 scroll-mt-32">
               <Overview d={d} extract={photo.data?.extract} page={photo.data?.page} loading={"summaryLoading" in photo ? !!photo.summaryLoading : photo.loading} />
             </div>
+          </>)}</PerStop>
           </Block>
 
           <Block id="do" title={tr("Things to do", "À faire")} kicker={tr("Sights, nature, activities, restaurants, cafés, bars, markets", "Sites, nature, activités, restaurants, cafés, bars, marchés")}>
-            <ThingsToDo d={d} />
+            <PerStop d={d}>{(d) => <ThingsToDo d={d} />}</PerStop>
           </Block>
 
           <Block id="stay" title={tr("Where to stay", "Où dormir")} kicker={tr("Live prices for your dates", "Prix en direct à vos dates")}>
-            <LiveStays d={d} />
+            <PerStop d={d}>{(d) => (<>
+              <LiveStays d={d} />
+              <div className="mt-10">
+                <p className="mb-3 text-[16px] font-semibold">{tr("The guide's own picks, by price", "Les adresses du guide, par prix")}</p>
+                <WhereToStay d={d} />
+              </div>
+            </>)}</PerStop>
             <div className="mt-10">
               <SplitStay d={d} />
-            </div>
-            <div className="mt-10">
-              <p className="mb-3 text-[15px] font-semibold">{tr("The guide's own picks, by price", "Les adresses du guide, par prix")}</p>
-              <WhereToStay d={d} />
             </div>
           </Block>
 
@@ -206,15 +215,15 @@ function GuideBody({ d }: { d: Destination }) {
           </Block>
 
           <Block id="romance" title={tr("Make it a honeymoon", "En faire une lune de miel")} kicker={tr("Golden hour, couple experiences, hotel perks", "Heure dorée, expériences à deux, attentions")}>
-            <Romance d={d} />
+            <PerStop d={d}>{(d) => <Romance d={d} />}</PerStop>
           </Block>
 
           <Block id="reviews" title={tr("Reviews and trip reports", "Avis et récits de voyage")} kicker={tr("What travellers really say", "Ce que disent vraiment les voyageurs")}>
-            <Reviews d={d} />
+            <PerStop d={d}>{(d) => <Reviews d={d} />}</PerStop>
           </Block>
 
           <Block id="watch" title={tr("Watch before you go", "À regarder avant de partir")}>
-            <Videos d={d} />
+            <PerStop d={d}>{(d) => <Videos d={d} />}</PerStop>
           </Block>
 
           <Block id="days" title={tr("Sketch your days", "Esquissez vos journées")} kicker={tr("Drag the slider", "Faites glisser")}>
@@ -226,23 +235,23 @@ function GuideBody({ d }: { d: Destination }) {
           </Block>
 
           <Block id="money" title={tr("Your money there", "Votre argent là-bas")} kicker={tr("Compared with Paris", "Comparé à Paris")}>
-            <MoneyThere d={d} />
+            <PerStop d={d}>{(d) => <MoneyThere d={d} />}</PerStop>
           </Block>
 
           <Block id="entry" title={tr("Visas & documents", "Visas et documents")} kicker={tr("For each of you, with dates", "Pour chacun, avec les dates")}>
-            <EntryPlanner d={d} />
+            <PerStop d={d}>{(d) => <EntryPlanner d={d} />}</PerStop>
           </Block>
 
           <Block id="weather" title={tr("Weather, month by month", "La météo, mois par mois")} kicker="NASA · Open-Meteo">
-            <Weather d={d} />
+            <PerStop d={d}>{(d) => <Weather d={d} />}</PerStop>
           </Block>
 
           <Block id="before" title={tr("Before you go", "Avant de partir")} kicker={tr("Health, money, phone, transport, dress", "Santé, argent, téléphone, transport, tenue")}>
-            <BeforeYouGo d={d} />
+            <PerStop d={d}>{(d) => <BeforeYouGo d={d} />}</PerStop>
           </Block>
 
           <Block id="speak" title={tr("Say it like a local", "Parler comme sur place")} kicker={tr("Tap to hear, then play", "Touchez pour écouter, puis jouez")}>
-            <Phrasebook d={d} />
+            <PerStop d={d}>{(d) => <Phrasebook d={d} />}</PerStop>
           </Block>
 
           <Block id="pack" title={tr("Your packing list for here", "Votre valise pour ici")}>
@@ -250,7 +259,7 @@ function GuideBody({ d }: { d: Destination }) {
           </Block>
 
           <Block id="practical" title={tr("Good to know", "Bon à savoir")} kicker={tr("The guide, in short", "Le guide, en bref")}>
-            <GoodToKnow d={d} />
+            <PerStop d={d}>{(d) => <GoodToKnow d={d} />}</PerStop>
           </Block>
 
           <Block id="map" title={tr("Everything on one map", "Tout sur une carte")} kicker="Wikivoyage · OpenStreetMap">
@@ -270,8 +279,8 @@ function Fact({ icon, label, value }: { icon: IconName; label: string; value: st
     <div className="flex min-w-[140px] flex-1 items-center gap-3 rounded-[var(--radius-md)] bg-white px-3.5 py-2.5 shadow-[var(--shadow-1)]">
       <Icon name={icon} className="shrink-0 text-sage-600" />
       <div className="min-w-0">
-        <p className="text-[11.5px] text-ink-3">{label}</p>
-        <p className="num text-[14px] leading-snug font-semibold">{value}</p>
+        <p className="text-[13px] text-ink-3">{label}</p>
+        <p className="num text-[15.5px] leading-snug font-semibold">{value}</p>
       </div>
     </div>
   );
@@ -293,18 +302,18 @@ function Official({ d }: { d: Destination }) {
     <div className="mt-5 space-y-3 border-t border-line pt-4">
       {adv ? (
         <div className="flex flex-wrap gap-2">
-          <a href={adv.entry} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="shield" size={15} /> {tr("Entry rules · France Diplomatie", "Entrée et séjour · France Diplomatie")}</a>
+          <a href={adv.entry} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="shield" size={17} /> {tr("Entry rules · France Diplomatie", "Entrée et séjour · France Diplomatie")}</a>
           <a href={adv.security} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Safety map", "Carte sécuritaire")}</a>
           <a href={adv.alerts} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Latest alerts", "Dernières alertes")}</a>
         </div>
       ) : (
-        <p className="text-[13px] text-ink-2">{tr("French territory: same rules as mainland France for the French passport. Check the titre de séjour rules for overseas territories.", "Territoire français : mêmes règles qu'en métropole pour le passeport français. Vérifiez les règles du titre de séjour pour l'outre-mer.")}</p>
+        <p className="text-[14.5px] text-ink-2">{tr("French territory: same rules as mainland France for the French passport. Check the titre de séjour rules for overseas territories.", "Territoire français : mêmes règles qu'en métropole pour le passeport français. Vérifiez les règles du titre de séjour pour l'outre-mer.")}</p>
       )}
       <SourceLine
         ids={adv ? ["passport", "diplomatie"] : ["passport"]}
         note={LIVE.visaDate ? tr(`visa dataset last updated ${fmtDate(LIVE.visaDate, "en")}; always confirm officially before booking`, `jeu de données visas mis à jour le ${fmtDate(LIVE.visaDate, "fr")} ; confirmez toujours sur le site officiel`) : tr("always confirm officially before booking", "confirmez toujours sur le site officiel")}
       />
-      <Link href="/guides/entry-rules" className="text-[12.5px] font-medium text-sage-700 underline">{tr("How entry rules work", "Comment marchent les règles d'entrée")}</Link>
+      <Link href="/guides/entry-rules" className="text-[14px] font-medium text-sage-700 underline">{tr("How entry rules work", "Comment marchent les règles d'entrée")}</Link>
     </div>
   );
 }
@@ -322,21 +331,21 @@ function Overview({ d, extract, page, loading }: { d: Destination; extract?: str
         {loading ? (
           <div className="mt-4 space-y-2"><Skeleton className="h-4" /><Skeleton className="h-4 w-5/6" /><Skeleton className="h-4 w-2/3" /></div>
         ) : extract ? (
-          <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
+          <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
             {extract}{" "}
-            {page && <a href={page} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-sage-700 underline">Wikipedia</a>}
+            {page && <a href={page} target="_blank" rel="noreferrer" className="text-[14.5px] font-medium text-sage-700 underline">Wikipedia</a>}
           </p>
         ) : null}
         {d.stayTypes?.length ? (
           <div className="mt-6">
-            <p className="mb-2 text-[13px] font-semibold text-ink-3">{tr("Where couples stay", "Où dorment les couples")}</p>
+            <p className="mb-2 text-[14.5px] font-semibold text-ink-3">{tr("Where couples stay", "Où dorment les couples")}</p>
             <div className="flex flex-wrap gap-2">
               {d.stayTypes.map((t) => (
                 <a key={t} href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${d.name.split(" & ")[0]} ${t}`)}&group_adults=2`} target="_blank" rel="noreferrer" className="chip">
-                  <Icon name="bed" size={15} /> {t} <Icon name="external" size={13} className="opacity-50" />
+                  <Icon name="bed" size={17} /> {t} <Icon name="external" size={15} className="opacity-50" />
                 </a>
               ))}
-              <a href={links.hotels} target="_blank" rel="noreferrer" className="chip">Google Hotels <Icon name="external" size={13} className="opacity-50" /></a>
+              <a href={links.hotels} target="_blank" rel="noreferrer" className="chip">Google Hotels <Icon name="external" size={15} className="opacity-50" /></a>
             </div>
           </div>
         ) : null}
@@ -344,20 +353,20 @@ function Overview({ d, extract, page, loading }: { d: Destination; extract?: str
       <div className="space-y-4">
         {d.romance && (
           <figure className="bg-grain-clay rounded-[var(--radius-lg)] p-6 text-white md:p-7">
-            <p className="text-[12.5px] font-semibold tracking-wide uppercase opacity-70">{tr("The honeymoon moment", "Le moment lune de miel")}</p>
+            <p className="text-[14px] font-semibold tracking-wide uppercase opacity-70">{tr("The honeymoon moment", "Le moment lune de miel")}</p>
             <blockquote className="display mt-2 text-[22px] leading-snug md:text-[25px]" style={{ textIndent: "-0.45em" }}>“{d.romance}”</blockquote>
           </figure>
         )}
         {d.watchOut?.length ? (
           <div className="rounded-[var(--radius-lg)] bg-ochre-50 p-5">
             <p className="mb-2 flex items-center gap-2 font-semibold text-[#5d4310]"><Icon name="alert" size={17} /> {tr("Honest warnings", "Mises en garde honnêtes")}</p>
-            <ul className="list-disc space-y-1 pl-5 text-[14px] text-[#5d4310]">{d.watchOut.map((w) => <li key={w}>{w}</li>)}</ul>
+            <ul className="list-disc space-y-1 pl-5 text-[15.5px] text-[#5d4310]">{d.watchOut.map((w) => <li key={w}>{w}</li>)}</ul>
           </div>
         ) : null}
         {d.events?.length ? (
           <div className="card p-5">
             <p className="mb-3 flex items-center gap-2 font-semibold"><Icon name="calendar" size={17} className="text-sage-600" /> {tr("On the calendar", "Au calendrier")}</p>
-            <ul className="space-y-2 text-[14px]">
+            <ul className="space-y-2 text-[15.5px]">
               {d.events.map((e) => (
                 <li key={e.name} className="flex gap-3"><span className="num w-12 shrink-0 font-semibold text-clay-600">{MONTHS[lang][e.month - 1]}</span>{e.name}</li>
               ))}
@@ -374,7 +383,7 @@ function ListCard({ icon, title, items }: { icon: IconName; title: string; items
   return (
     <div className="card p-5">
       <p className="mb-3 flex items-center gap-2 font-semibold"><Icon name={icon} className="text-sage-600" /> {title}</p>
-      <ul className="space-y-1.5 text-[14px] text-ink-2">
+      <ul className="space-y-1.5 text-[15.5px] text-ink-2">
         {items.map((x) => (
           <li key={x} className="flex gap-2"><span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-sage-500" />{x}</li>
         ))}
@@ -393,7 +402,7 @@ function FitLine({ d }: { d: Destination }) {
   const pick = useForYou().picks.find((p) => p.d.id === d.id);
   if (!pick) return null;
   return (
-    <div className="flex items-center justify-between gap-2 text-[13px]">
+    <div className="flex items-center justify-between gap-2 text-[14.5px]">
       <span className="text-ink-3">{tr("Fit for you two", "Pour vous deux")}</span>
       <ScoreWhy score={pick.score} parts={pick.parts} align="end" />
     </div>
@@ -435,7 +444,7 @@ function Weather({ d }: { d: Destination }) {
       <div className="card p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-semibold">{tr("A typical year", "Une année type")}</p>
-          <p className="text-[12px] text-ink-3">{has ? tr("Long-term averages, sources below", "Moyennes de long terme, sources ci-dessous") : `Open-Meteo · ${recent.data?.period}`}</p>
+          <p className="text-[13.5px] text-ink-3">{has ? tr("Long-term averages, sources below", "Moyennes de long terme, sources ci-dessous") : `Open-Meteo · ${recent.data?.period}`}</p>
         </div>
         <div className="grid grid-cols-12 items-end gap-1 md:gap-2" role="list">
           {months.map((x) => {
@@ -443,18 +452,18 @@ function Weather({ d }: { d: Destination }) {
             const h = hi(x);
             return (
               <button key={x} role="listitem" aria-pressed={sel === x} onClick={() => setSel(x)} className={cx("group flex flex-col items-center gap-1 rounded-lg py-2 transition-colors", sel === x ? "bg-sage-50 ring-1 ring-sage-300" : "hover:bg-linen")}>
-                <span className="num text-[12px] font-semibold">{h != null ? Math.round(h) : "–"}°</span>
+                <span className="num text-[13.5px] font-semibold">{h != null ? Math.round(h) : "–"}°</span>
                 <span className="relative flex h-[120px] w-full items-end justify-center gap-0.5">
                   <span className="w-[38%] rounded-t-sm bg-clay-300 transition-[height] duration-500" style={{ height: `${((h ?? 0) / max) * 100}%` }} />
                   <span className="w-[38%] rounded-t-sm bg-sage-300/80 transition-[height] duration-500" style={{ height: `${((rain(x) ?? 0) / rainMax) * 100}%` }} />
                 </span>
                 <span className={cx("h-1 w-4 rounded-full", rr === "great" ? "bg-sage-600" : rr === "fine" ? "bg-sage-200" : "bg-sand")} />
-                <span className="text-[11.5px] text-ink-3 capitalize">{MONTHS[lang][x - 1]}</span>
+                <span className="text-[13px] text-ink-3 capitalize">{MONTHS[lang][x - 1]}</span>
               </button>
             );
           })}
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-ink-3">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-clay-300" /> {tr("Daytime high", "Max. en journée")}</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sage-300" /> {tr("Rain per month", "Pluie par mois")}</span>
           <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded-full bg-sage-600" /> {tr("Ideal", "Idéal")}</span>
@@ -464,18 +473,18 @@ function Weather({ d }: { d: Destination }) {
       <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
         <div className="card p-5">
           <p className="mb-1 font-semibold capitalize">{MONTHS_LONG[lang][sel - 1]}</p>
-          <p className={cx("text-[13.5px]", rating === "great" ? "text-sage-700" : rating === "fine" ? "text-ink-2" : "text-clay-600")}>
+          <p className={cx("text-[15px]", rating === "great" ? "text-sage-700" : rating === "fine" ? "text-ink-2" : "text-clay-600")}>
             {rating === "great" ? tr("One of the best months to go.", "L'un des meilleurs mois pour y aller.") : rating === "fine" ? tr("A good month, with some compromises.", "Un bon mois, avec quelques compromis.") : tr("Off-season: expect rain, heat or closures, and lower prices.", "Hors saison : pluie, chaleur ou fermetures possibles, et prix plus bas.")}
           </p>
           {m && (
-            <p className="mt-1 text-[12.5px] text-ink-3">
+            <p className="mt-1 text-[14px] text-ink-3">
               {m.issues.length
                 ? tr(`The data says: ${m.issues.map((i) => ISSUE[i].en).join(", ")}.`, `Les données disent : ${m.issues.map((i) => ISSUE[i].fr).join(", ")}.`)
                 : tr("The data says: warm and mostly dry.", "Les données disent : chaud et plutôt sec.")}
               {ed !== rating && tr(" Guides rate it higher; we lowered it because of the climate.", " Les guides le notent mieux ; nous l'avons baissé à cause du climat.")}
             </p>
           )}
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-[13.5px]">
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-[15px]">
             <Stat label={tr("High / low", "Max / min")} value={m ? `${Math.round(m.hi)}° / ${Math.round(m.lo)}°` : `${r?.high ?? "–"}° / ${r?.low ?? "–"}°`} />
             <Stat label={tr("Rain in the month", "Pluie sur le mois")} value={`${m ? m.rain : r?.rainMm ?? "–"} mm`} />
             {m && <Stat label={tr("Humidity", "Humidité")} value={`${m.hum} %`} />}
@@ -502,9 +511,9 @@ function Weather({ d }: { d: Destination }) {
             <div className="grid grid-cols-7 gap-1 text-center">
               {fc.data.daily.time.map((t, i) => (
                 <div key={t} className="rounded-lg bg-ivory py-2">
-                  <p className="text-[11.5px] text-ink-3 capitalize">{new Date(t + "T12:00").toLocaleDateString(lang, { weekday: "short" })}</p>
-                  <p className="num mt-1 text-[13px] font-semibold">{Math.round(fc.data!.daily.temperature_2m_max[i])}°</p>
-                  <p className="num text-[12px] text-ink-3">{Math.round(fc.data!.daily.temperature_2m_min[i])}°</p>
+                  <p className="text-[13px] text-ink-3 capitalize">{new Date(t + "T12:00").toLocaleDateString(lang, { weekday: "short" })}</p>
+                  <p className="num mt-1 text-[14.5px] font-semibold">{Math.round(fc.data!.daily.temperature_2m_max[i])}°</p>
+                  <p className="num text-[13.5px] text-ink-3">{Math.round(fc.data!.daily.temperature_2m_min[i])}°</p>
                 </div>
               ))}
             </div>
@@ -520,7 +529,7 @@ function Weather({ d }: { d: Destination }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11.5px] text-ink-3">{label}</dt>
+      <dt className="text-[13px] text-ink-3">{label}</dt>
       <dd className="num font-semibold">{value}</dd>
     </div>
   );
@@ -584,21 +593,21 @@ function LiveNow({ d, className }: { d: Destination; className?: string }) {
             <p className="mt-2 flex items-center gap-3">
               <Icon name={w.icon} size={30} className={w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
               <span className="display num text-[44px] leading-none"><PopNumber value={`${Math.round(c.temperature_2m)}°`} /></span>
-              <span className="text-[14px] text-ink-2">{lang === "fr" ? w.fr : w.en}</span>
+              <span className="text-[15.5px] text-ink-2">{lang === "fr" ? w.fr : w.en}</span>
             </p>
           ) : (
-            <p className="shimmer-text mt-3 text-[15px] font-medium">{tr("Fetching today's weather…", "Météo du jour en cours…")}</p>
+            <p className="shimmer-text mt-3 text-[16px] font-medium">{tr("Fetching today's weather…", "Météo du jour en cours…")}</p>
           )}
         </div>
         {fc.data && (
           <div className="text-right">
-            <p className="text-[12px] text-ink-3">{tr("Local time", "Heure locale")}</p>
+            <p className="text-[13.5px] text-ink-3">{tr("Local time", "Heure locale")}</p>
             <p className="display num text-[26px] leading-tight">{localTime(fc.data.utc_offset_seconds, now, lang)}</p>
           </div>
         )}
       </div>
       <WeekStrip d={d} className="mt-4 border-t border-line pt-3" />
-      <p className="mt-2 text-[12px] text-ink-3">{tr("Live from Open-Meteo. For your month, see Weather below.", "En direct d'Open-Meteo. Pour votre mois, voir Météo plus bas.")}</p>
+      <p className="mt-2 text-[13.5px] text-ink-3">{tr("Live from Open-Meteo. For your month, see Weather below.", "En direct d'Open-Meteo. Pour votre mois, voir Météo plus bas.")}</p>
     </div>
   );
 }
@@ -616,7 +625,7 @@ function NotesButton({ d }: { d: Destination }) {
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-2 w-[min(340px,86vw)] rounded-[16px] border border-line bg-white p-3 shadow-[var(--shadow-3)]">
-          <textarea autoFocus className="field min-h-[110px] text-[14px]" placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")} value={note} onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))} />
+          <textarea autoFocus className="field min-h-[110px] text-[15.5px]" placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")} value={note} onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))} />
           <button className="btn btn-secondary btn-sm mt-2 w-full" onClick={() => setOpen(false)}>{tr("Done", "OK")}</button>
         </div>
       )}

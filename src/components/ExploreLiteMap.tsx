@@ -196,10 +196,10 @@ export default function ExploreLiteMap({
         </div>
       )}
       <div className="absolute bottom-3 right-3 z-20 flex flex-col overflow-hidden rounded-lg bg-white shadow">
-        <button type="button" aria-label="Zoom in" className="grid h-8 w-8 place-items-center text-[16px] hover:bg-sage-50" onClick={() => zoom(1 / 1.5)}>
+        <button type="button" aria-label="Zoom in" className="grid h-8 w-8 place-items-center text-[17px] hover:bg-sage-50" onClick={() => zoom(1 / 1.5)}>
           +
         </button>
-        <button type="button" aria-label="Zoom out" className="grid h-8 w-8 place-items-center border-t border-line text-[16px] hover:bg-sage-50" onClick={() => zoom(1.5)}>
+        <button type="button" aria-label="Zoom out" className="grid h-8 w-8 place-items-center border-t border-line text-[17px] hover:bg-sage-50" onClick={() => zoom(1.5)}>
           −
         </button>
       </div>

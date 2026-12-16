@@ -97,7 +97,7 @@ export function ItemSheet({ item, onClose, kind }: { item: PlanItem | "new" | nu
         <div>
           <div className="mb-5 grid grid-cols-4 gap-2 sm:grid-cols-8">
             {ITEM_KINDS.map((k) => (
-              <button key={k} onClick={() => set("kind", k)} aria-pressed={d.kind === k} className={cx("flex flex-col items-center gap-1 rounded-[var(--radius-sm)] py-2.5 text-[11.5px] font-medium transition-colors", d.kind === k ? "bg-ink text-ivory" : "bg-white text-ink-2 shadow-[var(--shadow-1)] hover:bg-linen")}>
+              <button key={k} onClick={() => set("kind", k)} aria-pressed={d.kind === k} className={cx("flex flex-col items-center gap-1 rounded-[var(--radius-sm)] py-2.5 text-[13px] font-medium transition-colors", d.kind === k ? "bg-ink text-ivory" : "bg-white text-ink-2 shadow-[var(--shadow-1)] hover:bg-linen")}>
                 <Icon name={KIND_META[k].icon} size={18} />
                 {L(KIND_META[k])}
               </button>
@@ -150,13 +150,13 @@ export function ItemSheet({ item, onClose, kind }: { item: PlanItem | "new" | nu
             <textarea className="field" value={d.notes ?? ""} onChange={(e) => set("notes", e.target.value || undefined)} />
           </Field>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-ink-3">{tr("Who's in?", "Qui est partant ?")}</span>
+            <span className="text-[14.5px] text-ink-3">{tr("Who's in?", "Qui est partant ?")}</span>
             {s.travellers.map((t) => {
               const on = d.likes.includes(t.id);
               return (
                 <Tip key={t.id} text={t.id === me?.id ? tr("Tap to agree", "Touchez pour approuver") : tr(`Only ${t.name} can change this`, `Seul·e ${t.name} peut changer ça`)}>
                   <button disabled={t.id !== me?.id} className="chip" aria-pressed={on} onClick={() => set("likes", on ? d.likes.filter((x) => x !== t.id) : [...d.likes, t.id])}>
-                    <Icon name="thumbUp" size={14} /> {t.name}
+                    <Icon name="thumbUp" size={16} /> {t.name}
                   </button>
                 </Tip>
               );
@@ -189,11 +189,11 @@ function QuickLinks({ kind, destId }: { kind: "flight" | "stay"; destId?: string
         ];
   return (
     <div className="mt-5 rounded-[var(--radius-md)] bg-linen p-4">
-      <p className="mb-2 text-[13px] font-semibold">{tr("Search with our dates", "Rechercher à nos dates")}</p>
+      <p className="mb-2 text-[14.5px] font-semibold">{tr("Search with our dates", "Rechercher à nos dates")}</p>
       <div className="flex flex-wrap gap-2">
         {links.map((l) => (
           <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
-            {l.label} <Icon name="external" size={14} />
+            {l.label} <Icon name="external" size={16} />
           </a>
         ))}
       </div>
@@ -239,7 +239,7 @@ export function GooeyAdd({ onPick }: { onPick: (k: ItemKind) => void }) {
           className="absolute right-1 bottom-1 flex h-12 items-center gap-2 transition-[transform,opacity] duration-500 ease-[var(--ease-spring)]"
           style={{ transform: open ? `translateY(${-(i + 1) * 60}px)` : "none", opacity: open ? 1 : 0, transitionDelay: `${open ? i * 45 : 0}ms`, pointerEvents: open ? "auto" : "none" }}
         >
-          <span className="rounded-full bg-ink px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap text-ivory shadow-[var(--shadow-2)]">{L(KIND_META[k])}</span>
+          <span className="rounded-full bg-ink px-2.5 py-1 text-[14px] font-semibold whitespace-nowrap text-ivory shadow-[var(--shadow-2)]">{L(KIND_META[k])}</span>
           <span className="grid h-12 w-12 place-items-center text-white"><Icon name={KIND_META[k].icon} size={20} /></span>
         </button>
       ))}

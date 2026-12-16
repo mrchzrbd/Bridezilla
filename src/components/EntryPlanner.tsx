@@ -51,7 +51,7 @@ export function EntryPlanner({ d }: { d: Destination }) {
     return visa.loading ? (
       <Skeleton className="h-64 rounded-[var(--radius-lg)]" />
     ) : (
-      <div className="card p-6 text-[14px] text-ink-2">
+      <div className="card p-6 text-[15.5px] text-ink-2">
         {tr("Add both nationalities in the traveller profiles to see your entry plan.", "Ajoutez vos deux nationalités dans les profils pour voir votre plan d'entrée.")}{" "}
         <Link href="/account#travellers" className="font-medium text-sage-700 underline">{tr("Profiles", "Profils")}</Link>
       </div>
@@ -76,23 +76,23 @@ export function EntryPlanner({ d }: { d: Destination }) {
       {/* Effort meter and the one date that matters */}
       <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
         <div className="bg-grain-sage rounded-[var(--radius-lg)] p-6 text-white">
-          <p className="text-[13px] font-semibold opacity-80">{tr("How much paperwork for you two", "Combien de paperasse pour vous deux")}</p>
+          <p className="text-[14.5px] font-semibold opacity-80">{tr("How much paperwork for you two", "Combien de paperasse pour vous deux")}</p>
           <div className="mt-3 flex items-end gap-1.5" aria-label={`${effort}/5`}>
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} className={cx("w-7 rounded-[4px] transition-all duration-500", n <= effort ? "bg-white" : "bg-white/25")} style={{ height: 10 + n * 8, transitionDelay: `${n * 60}ms` }} />
             ))}
             <span className="display ml-3 text-[28px] leading-none">{EFFORT_LABEL[effort][lang]}</span>
           </div>
-          <p className="mt-4 text-[14px] opacity-90">
+          <p className="mt-4 text-[15.5px] opacity-90">
             {v.people.map((p) => `${p.traveller.name}: ${p.result.text[lang]}`).join(" · ")}
           </p>
         </div>
         <div className="card flex flex-col justify-center p-6">
-          <p className="text-[13px] font-semibold text-ink-3">{tr("Start the paperwork by", "Lancez les démarches avant le")}</p>
+          <p className="text-[14.5px] font-semibold text-ink-3">{tr("Start the paperwork by", "Lancez les démarches avant le")}</p>
           <p className="display num mt-1 text-[34px] leading-tight">
             {startBy ? startBy.toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : tr("Set your dates", "Fixez vos dates")}
           </p>
-          <p className="mt-1 text-[13px] text-ink-3">
+          <p className="mt-1 text-[14.5px] text-ink-3">
             {start
               ? tr(`${lead} weeks before departure on ${fmtDate(start, "en")}`, `${lead} semaines avant le départ du ${fmtDate(start, "fr")}`)
               : tr("Counted back from your departure date", "Calculé à rebours depuis la date de départ")}
@@ -111,8 +111,8 @@ export function EntryPlanner({ d }: { d: Destination }) {
             className={cx("flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 transition-colors", i === who ? "bg-ink text-ivory" : "bg-white shadow-[var(--shadow-1)] hover:bg-sand/60")}
           >
             <Avatar name={p.traveller.name} tone={i ? "clay" : "sage"} size={30} />
-            <span className="text-[14px] font-semibold">{p.traveller.name}</span>
-            <span className="text-[13px] opacity-75">{flag(p.passport)} {countryName(p.passport, lang)}</span>
+            <span className="text-[15.5px] font-semibold">{p.traveller.name}</span>
+            <span className="text-[14.5px] opacity-75">{flag(p.passport)} {countryName(p.passport, lang)}</span>
           </button>
         ))}
       </div>
@@ -125,7 +125,7 @@ export function EntryPlanner({ d }: { d: Destination }) {
             <VisaBadge level={person.result.level} lang={lang} />
           </div>
           {person.options.length > 1 && (
-            <p className="mt-2 text-[12.5px] text-ink-3">
+            <p className="mt-2 text-[14px] text-ink-3">
               {tr("Best passport for this trip. Other: ", "Meilleur passeport pour ce voyage. Autre : ")}
               {person.options.slice(1).map((o) => `${countryName(o.passport, lang)} (${o.result.text[lang]})`).join(", ")}
             </p>
@@ -137,16 +137,16 @@ export function EntryPlanner({ d }: { d: Destination }) {
               return (
                 <li key={i} className="relative">
                   <span className={cx("absolute top-0.5 -left-[33px] grid h-4 w-4 place-items-center rounded-full ring-4 ring-white", i === 0 ? "bg-clay-500" : "bg-sage-500")} />
-                  <p className="num text-[12px] font-semibold tracking-wide text-ink-3 uppercase">
+                  <p className="num text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase">
                     {st.weeks === 0 ? tr("Just before you fly", "Juste avant le vol") : date ? date.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }) : tr(`${st.weeks} weeks before`, `${st.weeks} semaines avant`)}
                     {late && <span className="ml-2 text-clay-600 normal-case">{tr("· do it now", "· à faire maintenant")}</span>}
                   </p>
-                  <p className="mt-0.5 text-[14.5px]">{L(st.title)}</p>
+                  <p className="mt-0.5 text-[16px]">{L(st.title)}</p>
                 </li>
               );
             })}
           </ol>
-          <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[13px]">
+          <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[14.5px]">
             <div><dt className="text-ink-3">{tr("Cost", "Coût")}</dt><dd className="font-semibold">{person.result.level === "easy" ? tr("Free", "Gratuit") : info.fee ? L(info.fee) : tr("See official site", "Voir le site officiel")}</dd></div>
             <div><dt className="text-ink-3">{tr("Processing", "Délai")}</dt><dd className="font-semibold">{person.result.level === "easy" ? "–" : info.time ? L(info.time) : tr("Varies", "Variable")}</dd></div>
             <div><dt className="text-ink-3">{tr("Passport valid", "Passeport valide")}</dt><dd className="font-semibold">{info.passportMonths ? tr(`${info.passportMonths} months after return`, `${info.passportMonths} mois après le retour`) : tr("For the whole stay", "Pour tout le séjour")}</dd></div>
@@ -154,20 +154,20 @@ export function EntryPlanner({ d }: { d: Destination }) {
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
             {info.portal && person.result.level !== "easy" && (
-              <a href={info.portal.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm"><Icon name="shield" size={15} /> {info.portal.label}</a>
+              <a href={info.portal.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm"><Icon name="shield" size={17} /> {info.portal.label}</a>
             )}
             {info.arrival && (
               <a href={info.arrival.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">{info.arrival.label}</a>
             )}
           </div>
-          {info.arrival && <p className="mt-2 text-[12.5px] text-ink-3">{info.arrival.label}: {L(info.arrival.when)}</p>}
+          {info.arrival && <p className="mt-2 text-[14px] text-ink-3">{info.arrival.label}: {L(info.arrival.when)}</p>}
         </div>
 
         {/* Shared documents checklist */}
         <div className="card p-6">
           <div className="flex items-center justify-between">
             <p className="font-semibold">{tr(`${person.traveller.name}'s documents`, `Documents de ${person.traveller.name}`)}</p>
-            <span className="num text-[13px] font-semibold text-sage-700">{done}/{docs.length}</span>
+            <span className="num text-[14.5px] font-semibold text-sage-700">{done}/{docs.length}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sand">
             <div className="h-full rounded-full bg-sage-500 transition-[width] duration-500" style={{ width: `${(done / docs.length) * 100}%` }} />
@@ -179,7 +179,7 @@ export function EntryPlanner({ d }: { d: Destination }) {
               </Checkbox>
             ))}
           </div>
-          <p className="mt-4 text-[12px] text-ink-3">{tr("Ticks are shared between you two. Never write passport numbers here.", "Les coches sont partagées entre vous deux. N'écrivez jamais de numéro de passeport ici.")}</p>
+          <p className="mt-4 text-[13.5px] text-ink-3">{tr("Ticks are shared between you two. Never write passport numbers here.", "Les coches sont partagées entre vous deux. N'écrivez jamais de numéro de passeport ici.")}</p>
         </div>
       </div>
 
@@ -187,7 +187,7 @@ export function EntryPlanner({ d }: { d: Destination }) {
       {info.notes.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
           {info.notes.map((n, i) => (
-            <div key={i} className={cx("flex gap-3 rounded-[var(--radius-md)] p-4 text-[14px]", i % 2 ? "bg-white shadow-[var(--shadow-1)]" : "bg-ochre-50 text-[#5d4310]")}>
+            <div key={i} className={cx("flex gap-3 rounded-[var(--radius-md)] p-4 text-[15.5px]", i % 2 ? "bg-white shadow-[var(--shadow-1)]" : "bg-ochre-50 text-[#5d4310]")}>
               <Icon name={i % 2 ? "info" : "alert"} size={17} className="mt-0.5 shrink-0" />
               <p>{L(n)}</p>
             </div>
@@ -198,7 +198,7 @@ export function EntryPlanner({ d }: { d: Destination }) {
       <div className="flex flex-wrap items-center gap-2">
         {adv && (
           <>
-            <a href={adv.entry} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="shield" size={15} /> {tr("Entry rules · France Diplomatie", "Entrée et séjour · France Diplomatie")}</a>
+            <a href={adv.entry} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="shield" size={17} /> {tr("Entry rules · France Diplomatie", "Entrée et séjour · France Diplomatie")}</a>
             <a href={adv.security} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Safety map", "Carte sécuritaire")}</a>
             <a href={adv.alerts} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">{tr("Latest alerts", "Dernières alertes")}</a>
           </>

@@ -12,7 +12,7 @@ import { cx } from "./ui";
 export function SourceLine({ ids, note, className }: { ids: SourceId[]; note?: ReactNode; className?: string }) {
   const { tr } = useT();
   return (
-    <div className={cx("flex flex-wrap items-center gap-1.5 rounded-[12px] border border-dashed border-line px-3 py-2 text-[12px] text-ink-3", className)}>
+    <div className={cx("flex flex-wrap items-center gap-1.5 rounded-[12px] border border-dashed border-line px-3 py-2 text-[13.5px] text-ink-3", className)}>
       <span className="font-semibold text-ink-2">{tr("Where this comes from", "D'où ça vient")}</span>
       {ids.map((id) => {
         const src = SOURCES[id];
@@ -89,7 +89,7 @@ export function ScoreWhy({ score, parts, align = "start", className, compact }: 
           if (pos) close();
           else open();
         }}
-        className={cx("num inline-flex items-center gap-1 rounded-full font-semibold transition-colors", compact ? "px-2 py-0.5 text-[12px]" : "px-2.5 py-1 text-[13px]", score >= 75 ? "bg-sage-100 text-sage-800 hover:bg-sage-200" : score >= 50 ? "bg-linen text-ink-2 hover:bg-sand" : "bg-clay-50 text-clay-700 hover:bg-clay-100", className)}
+        className={cx("num inline-flex items-center gap-1 rounded-full font-semibold transition-colors", compact ? "px-2 py-0.5 text-[13.5px]" : "px-2.5 py-1 text-[14.5px]", score >= 75 ? "bg-sage-100 text-sage-800 hover:bg-sage-200" : score >= 50 ? "bg-linen text-ink-2 hover:bg-sand" : "bg-clay-50 text-clay-700 hover:bg-clay-100", className)}
       >
         {score}%<span className="font-normal opacity-70">{tr("· why?", "· pourquoi ?")}</span>
       </button>
@@ -104,19 +104,19 @@ export function ScoreWhy({ score, parts, align = "start", className, compact }: 
             className="fixed z-[80] rounded-[var(--radius-md)] bg-white p-2 shadow-[var(--shadow-3)]"
             style={{ top: pos.top, left: pos.left, width: W, animation: "pop-menu 200ms var(--ease-out) both" }}
           >
-            <p className="px-2 pt-1 pb-2 text-[13px] font-semibold">{tr(`How we got ${score}%`, `Comment on arrive à ${score} %`)}</p>
+            <p className="px-2 pt-1 pb-2 text-[14.5px] font-semibold">{tr(`How we got ${score}%`, `Comment on arrive à ${score} %`)}</p>
             <ul className="max-h-[260px] space-y-0.5 overflow-y-auto">
               {parts.map((p, i) => (
-                <li key={i} className="flex items-start gap-2 rounded-md px-2 py-1 text-[12.5px] leading-snug">
+                <li key={i} className="flex items-start gap-2 rounded-md px-2 py-1 text-[14px] leading-snug">
                   <span className={cx("num w-9 shrink-0 text-right font-semibold", i === 0 ? "text-ink-3" : p.pts > 0 ? "text-sage-700" : "text-clay-600")}>
                     {i === 0 ? p.pts : p.pts > 0 ? `+${p.pts}` : p.pts}
                   </span>
                   <span className="min-w-0 flex-1 text-ink-2">{p.label[lang]}</span>
-                  <span className="shrink-0 rounded bg-linen px-1 text-[10.5px] text-ink-3">{SOURCE_SHORT[p.source] ?? p.source}</span>
+                  <span className="shrink-0 rounded bg-linen px-1 text-[12.5px] text-ink-3">{SOURCE_SHORT[p.source] ?? p.source}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 border-t border-line px-2 pt-2 text-[11.5px] text-ink-3">
+            <p className="mt-2 border-t border-line px-2 pt-2 text-[13px] text-ink-3">
               {tr("Capped between 0 and 100. Visas never lower a score.", "Plafonné entre 0 et 100. Les visas ne baissent jamais un score.")}{" "}
               <button type="button" onClick={() => router.push("/sources#method")} className="font-medium text-sage-700 underline">{tr("Method", "Méthode")}</button>
             </p>

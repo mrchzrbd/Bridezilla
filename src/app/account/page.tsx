@@ -35,7 +35,7 @@ export default function Account() {
           <ul className="space-y-0.5">
             {SECTIONS.map((x) => (
               <li key={x.id}>
-                <a href={`#${x.id}`} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-ink-2 transition-colors hover:bg-white hover:text-ink">
+                <a href={`#${x.id}`} className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[15.5px] text-ink-2 transition-colors hover:bg-white hover:text-ink">
                   <Icon name={x.icon} size={16} className="text-ink-3" /> {L(x)}
                 </a>
               </li>
@@ -47,7 +47,7 @@ export default function Account() {
       <div className="max-w-[760px] space-y-14">
         <header>
           <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Account center", "Centre du compte")}</h1>
-          <p className="mt-1.5 text-[15px] text-ink-3">{tr("Everything about the two of you and the trip, in one place. Changes save on their own.", "Tout sur vous deux et le voyage, au même endroit. Les changements s'enregistrent tout seuls.")}</p>
+          <p className="mt-1.5 text-[16px] text-ink-3">{tr("Everything about the two of you and the trip, in one place. Changes save on their own.", "Tout sur vous deux et le voyage, au même endroit. Les changements s'enregistrent tout seuls.")}</p>
         </header>
 
         <section id="honeymoon" className="scroll-mt-24">
@@ -90,7 +90,7 @@ export default function Account() {
                   <Avatar name={t.name || "?"} tone={i === 0 ? "clay" : "sage"} size={44} />
                   <div>
                     <p className="text-[17px] font-semibold">{t.name}</p>
-                    <p className="text-[13px] text-ink-3">{L(t.nickname)}</p>
+                    <p className="text-[14.5px] text-ink-3">{L(t.nickname)}</p>
                   </div>
                 </div>
                 <TravellerForm t={t} tripEnd={tripEnd} onChange={(nt) => update((p) => ({ ...p, travellers: p.travellers.map((x) => (x.id === t.id ? nt : x)) }))} />
@@ -117,11 +117,11 @@ export default function Account() {
         <section id="sharing" className="scroll-mt-24">
           <SectionHead title={tr("Sharing & sync", "Partage et synchro")} />
           <div className="card p-5 md:p-6">
-            <p className="flex items-center gap-2 text-[15px] font-semibold">
+            <p className="flex items-center gap-2 text-[16px] font-semibold">
               <span className={cx("h-2.5 w-2.5 rounded-full", sync === "synced" ? "bg-sage-500" : sync === "local" ? "bg-ink-3" : "bg-ochre")} />
               {sync === "local" ? tr("Saved on this device only", "Enregistré sur cet appareil seulement") : sync === "synced" ? tr("Shared between you two", "Partagé entre vous deux") : tr("Syncing…", "Synchronisation…")}
             </p>
-            <p className="mt-2 text-[14px] text-ink-3">
+            <p className="mt-2 text-[15.5px] text-ink-3">
               {sync === "local"
                 ? tr("Shared syncing isn't switched on yet, so each device keeps its own copy.", "La synchro partagée n'est pas encore activée : chaque appareil garde sa copie.")
                 : tr("Open this same link on any phone or computer: hearts, rankings and the board update for both of you within seconds. No email or password needed.", "Ouvrez ce même lien sur n'importe quel téléphone ou ordinateur : cœurs, classements et tableau se mettent à jour pour vous deux en quelques secondes. Ni e-mail ni mot de passe.")}
@@ -144,7 +144,7 @@ export default function Account() {
             <div className="card flex flex-col p-5">
               <Icon name="gift" className="mb-3 text-clay-500" size={22} />
               <p className="font-semibold">{tr(`Restore ${GIFT.from}'s setup`, `Restaurer la config de ${GIFT.from}`)}</p>
-              <p className="mt-1 flex-1 text-[13.5px] text-ink-3">{tr("Names, nicknames, wedding, airports and trip settings go back to how they were gifted. Your planning stays.", "Noms, surnoms, mariage, aéroports et réglages du voyage reviennent comme au premier jour. Votre organisation reste.")}</p>
+              <p className="mt-1 flex-1 text-[15px] text-ink-3">{tr("Names, nicknames, wedding, airports and trip settings go back to how they were gifted. Your planning stays.", "Noms, surnoms, mariage, aéroports et réglages du voyage reviennent comme au premier jour. Votre organisation reste.")}</p>
               <div className="mt-4 flex gap-2">
                 <button className="btn btn-secondary btn-sm" onClick={() => setConfirm("gift")}>{tr("Restore", "Restaurer")}</button>
                 <button className="btn btn-ghost btn-sm" onClick={() => setNote(true)}>{tr("Read the note again", "Relire le mot")}</button>
@@ -153,17 +153,17 @@ export default function Account() {
             <div className="card flex flex-col p-5">
               <Icon name="trash" className="mb-3 text-brick" size={22} />
               <p className="font-semibold">{tr("Clear our planning", "Effacer notre organisation")}</p>
-              <p className="mt-1 flex-1 text-[13.5px] text-ink-3">{tr("Hearts, shortlist, rankings, the board, to-dos and packing. Profiles stay.", "Cœurs, sélection, classements, tableau, tâches et valise. Les profils restent.")}</p>
+              <p className="mt-1 flex-1 text-[15px] text-ink-3">{tr("Hearts, shortlist, rankings, the board, to-dos and packing. Profiles stay.", "Cœurs, sélection, classements, tableau, tâches et valise. Les profils restent.")}</p>
               <button className="btn btn-sm mt-4 self-start text-brick ring-1 ring-brick/30 hover:bg-brick-50" onClick={() => setConfirm("clear")}>{tr("Clear", "Effacer")}</button>
             </div>
           </div>
           {snaps.length > 0 && (
             <div className="card mt-4 p-5">
-              <p className="mb-3 text-[14px] font-semibold">{tr("Saved copies on this device", "Copies sur cet appareil")}</p>
-              <ul className="divide-y divide-line text-[14px]">
+              <p className="mb-3 text-[15.5px] font-semibold">{tr("Saved copies on this device", "Copies sur cet appareil")}</p>
+              <ul className="divide-y divide-line text-[15.5px]">
                 {snaps.map((x) => (
                   <li key={x.at} className="flex items-center gap-3 py-2.5">
-                    <span className="flex-1">{x.label}<span className="block text-[12.5px] text-ink-3">{fmtDate(x.at, lang, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span></span>
+                    <span className="flex-1">{x.label}<span className="block text-[14px] text-ink-3">{fmtDate(x.at, lang, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</span></span>
                     <button className="btn btn-ghost btn-sm" onClick={() => { restoreSnapshot(x.at); toast({ text: tr("Restored", "Restauré"), tone: "success" }); }}>{tr("Restore", "Restaurer")}</button>
                   </li>
                 ))}
@@ -174,7 +174,7 @@ export default function Account() {
 
         <section id="about" className="scroll-mt-24 pb-10">
           <SectionHead title={tr("Where the data comes from", "D'où viennent les données")} />
-          <ul className="card divide-y divide-line px-5 text-[14px]">
+          <ul className="card divide-y divide-line px-5 text-[15.5px]">
             {[
               ["Open-Meteo", tr("weather history and forecasts", "historique et prévisions météo")],
               ["Wikivoyage, Wikipedia", tr("places, practical info and summaries (CC BY-SA)", "adresses, infos pratiques et résumés (CC BY-SA)")],
@@ -186,7 +186,7 @@ export default function Account() {
               <li key={a} className="flex justify-between gap-4 py-3"><span className="font-medium">{a}</span><span className="text-right text-ink-3">{b}</span></li>
             ))}
           </ul>
-          <p className="mt-3 text-[12.5px] text-ink-3">{tr("Costs and flight times are editorial estimates from Paris; always confirm prices and rules before booking.", "Coûts et temps de vol sont des estimations depuis Paris ; confirmez toujours prix et règles avant de réserver.")}</p>
+          <p className="mt-3 text-[14px] text-ink-3">{tr("Costs and flight times are editorial estimates from Paris; always confirm prices and rules before booking.", "Coûts et temps de vol sont des estimations depuis Paris ; confirmez toujours prix et règles avant de réserver.")}</p>
         </section>
       </div>
 

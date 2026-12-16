@@ -27,7 +27,7 @@ export function PlugSocket({ type, size = 44, ok }: { type: string; size?: numbe
     <svg viewBox="0 0 40 40" width={size} height={size} role="img" aria-label={`Type ${t}`}>
       <rect x={1.5} y={1.5} width={37} height={37} rx={9} className={ok ? "fill-sage-50 stroke-sage-400" : "fill-white stroke-line"} strokeWidth={1.5} />
       <circle cx={20} cy={20} r={15} className="fill-linen" />
-      {parts[t] ?? <text x={20} y={24} textAnchor="middle" className="fill-ink text-[12px] font-bold">{t}</text>}
+      {parts[t] ?? <text x={20} y={24} textAnchor="middle" className="fill-ink text-[13.5px] font-bold">{t}</text>}
     </svg>
   );
 }

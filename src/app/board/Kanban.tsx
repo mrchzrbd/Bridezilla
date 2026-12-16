@@ -115,12 +115,12 @@ function Column({ board, list, filter, onOpen }: { board: Board; list: BoardList
       )}
     >
       <header className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5">
-        {list.done && <Icon name="check" size={14} className="text-sage-600" />}
+        {list.done && <Icon name="check" size={16} className="text-sage-600" />}
         {renaming ? (
           <input
             autoFocus
             defaultValue={list.name}
-            className="field h-8 flex-1 px-2 text-[14px] font-semibold"
+            className="field h-8 flex-1 px-2 text-[15.5px] font-semibold"
             onBlur={(e) => {
               if (e.target.value.trim()) patchList(board.id, list.id, { name: e.target.value.trim() });
               setRenaming(false);
@@ -128,11 +128,11 @@ function Column({ board, list, filter, onOpen }: { board: Board; list: BoardList
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
         ) : (
-          <button className="min-w-0 flex-1 truncate text-left text-[14px] font-semibold" onClick={() => setRenaming(true)}>
+          <button className="min-w-0 flex-1 truncate text-left text-[15.5px] font-semibold" onClick={() => setRenaming(true)}>
             {list.name}
           </button>
         )}
-        <span className="num text-[12px] text-ink-3">{cards.length !== all.length ? `${cards.length}/${all.length}` : all.length}</span>
+        <span className="num text-[13.5px] text-ink-3">{cards.length !== all.length ? `${cards.length}/${all.length}` : all.length}</span>
         <Popover
           align="end"
           width={230}
@@ -154,7 +154,7 @@ function Column({ board, list, filter, onOpen }: { board: Board; list: BoardList
           )}
         </Popover>
       </header>
-      {total > 0 && <p className="num -mt-1 px-3 pb-1 text-[11.5px] font-semibold text-ink-3">{fmtMoney(total, lang)}</p>}
+      {total > 0 && <p className="num -mt-1 px-3 pb-1 text-[13px] font-semibold text-ink-3">{fmtMoney(total, lang)}</p>}
       <div className="flex min-h-10 flex-col gap-2 overflow-y-auto px-2 pb-1">
         {cards.map((c) => (
           <DraggableCard key={c.id} board={board} card={c} onOpen={() => onOpen(c)} />
@@ -209,15 +209,15 @@ export function CardTile({ board, card, lifted }: { board: Board; card: BoardCar
         {labels.length > 0 && (
           <div className="mb-1.5 flex flex-wrap gap-1">
             {labels.map((l) => (
-              <span key={l!.id} className="h-[18px] rounded-[4px] px-1.5 text-[11.5px] leading-[18px] font-semibold" style={{ background: LABEL_HEX[l!.color].bg, color: LABEL_HEX[l!.color].fg }}>
+              <span key={l!.id} className="h-[18px] rounded-[4px] px-1.5 text-[13px] leading-[18px] font-semibold" style={{ background: LABEL_HEX[l!.color].bg, color: LABEL_HEX[l!.color].fg }}>
                 {l!.name}
               </span>
             ))}
           </div>
         )}
-        <p className={cx("text-[14px] leading-snug", card.complete && "text-ink-3 line-through decoration-ink-3/40")}>{card.title}</p>
+        <p className={cx("text-[15.5px] leading-snug", card.complete && "text-ink-3 line-through decoration-ink-3/40")}>{card.title}</p>
         {(card.due || card.checklist.length > 0 || card.comments.length > 0 || card.desc || card.link || card.cost || people.length > 0 || card.votes.length > 0) && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-ink-3">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] text-ink-3">
             {card.due && (
               <span
                 className={cx(
@@ -227,15 +227,15 @@ export function CardTile({ board, card, lifted }: { board: Board; card: BoardCar
                   due === "done" && "bg-sage-600 text-white",
                 )}
               >
-                <Icon name="clock" size={12} />
+                <Icon name="clock" size={14} />
                 {due === "late" ? tr("Late · ", "En retard · ") : ""}
                 {fmtDate(card.due, lang, { day: "numeric", month: "short" })}
               </span>
             )}
-            {card.desc && <Icon name="list" size={13} aria-label={tr("Has notes", "A des notes")} />}
+            {card.desc && <Icon name="list" size={15} aria-label={tr("Has notes", "A des notes")} />}
             {card.checklist.length > 0 && (
               <span className={cx("inline-flex items-center gap-1", done === card.checklist.length && "rounded-[4px] bg-sage-600 px-1.5 font-semibold text-white")}>
-                <Icon name="check" size={12} />
+                <Icon name="check" size={14} />
                 <span className="num">{done}/{card.checklist.length}</span>
               </span>
             )}
@@ -245,11 +245,11 @@ export function CardTile({ board, card, lifted }: { board: Board; card: BoardCar
                 <span className="num">{card.comments.length}</span>
               </span>
             )}
-            {card.link && <Icon name="link" size={13} />}
+            {card.link && <Icon name="link" size={15} />}
             {!!card.cost && <span className="num font-semibold text-ink-2">{fmtMoney(card.cost, lang)}</span>}
             {card.votes.length > 0 && (
               <span className="inline-flex items-center gap-0.5 text-clay-500">
-                <Icon name="heart" size={12} fill="currentColor" />
+                <Icon name="heart" size={14} fill="currentColor" />
                 <span className="num">{card.votes.length}</span>
               </span>
             )}
@@ -286,7 +286,7 @@ function Composer({ onAdd }: { onAdd: (t: string) => void }) {
   };
   if (!open)
     return (
-      <button className="m-1.5 flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[13.5px] font-medium text-ink-2 hover:bg-ink/6 hover:text-ink" onClick={() => setOpen(true)}>
+      <button className="m-1.5 flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[15px] font-medium text-ink-2 hover:bg-ink/6 hover:text-ink" onClick={() => setOpen(true)}>
         <Icon name="plus" size={16} /> {tr("Add a card", "Ajouter une carte")}
       </button>
     );
@@ -306,7 +306,7 @@ function Composer({ onAdd }: { onAdd: (t: string) => void }) {
           if (e.key === "Escape") setOpen(false);
         }}
         placeholder={tr("What needs doing?", "Qu'est-ce qu'il faut faire ?")}
-        className={cx("field min-h-0 resize-none py-2 text-[14px]", shake > 0 && !v && "shadow-[inset_0_0_0_2px_var(--color-brick)]")}
+        className={cx("field min-h-0 resize-none py-2 text-[15.5px]", shake > 0 && !v && "shadow-[inset_0_0_0_2px_var(--color-brick)]")}
       />
       <div className="mt-1.5 flex items-center gap-1">
         <button className="btn btn-primary btn-sm" onClick={submit}>{tr("Add card", "Ajouter")}</button>
@@ -324,7 +324,7 @@ function AddList({ onAdd, label }: { onAdd: (name: string) => void; label: strin
   const [v, setV] = useState("");
   if (!open)
     return (
-      <button onClick={() => setOpen(true)} className="flex h-11 w-[272px] shrink-0 items-center gap-2 rounded-[var(--radius-md)] bg-white/30 px-3 text-[14px] font-semibold text-current backdrop-blur-sm hover:bg-white/45">
+      <button onClick={() => setOpen(true)} className="flex h-11 w-[272px] shrink-0 items-center gap-2 rounded-[var(--radius-md)] bg-white/30 px-3 text-[15.5px] font-semibold text-current backdrop-blur-sm hover:bg-white/45">
         <Icon name="plus" size={16} /> {label}
       </button>
     );
@@ -337,7 +337,7 @@ function AddList({ onAdd, label }: { onAdd: (name: string) => void; label: strin
         setV("");
       }}
     >
-      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={tr("List name", "Nom de la liste")} className="field h-9 text-[14px]" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
+      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={tr("List name", "Nom de la liste")} className="field h-9 text-[15.5px]" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} />
       <div className="mt-1.5 flex gap-1">
         <button className="btn btn-primary btn-sm">{tr("Add list", "Ajouter")}</button>
         <button type="button" className="icon-btn h-8 w-8" onClick={() => setOpen(false)} aria-label={tr("Cancel", "Annuler")}>

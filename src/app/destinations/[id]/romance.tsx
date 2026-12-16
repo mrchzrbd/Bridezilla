@@ -72,9 +72,9 @@ export function Romance({ d }: { d: Destination }) {
       {sun.set && (
         <div className="bg-grain-clay relative overflow-hidden rounded-[22px] p-6 text-white md:p-8">
           <div className="absolute -right-10 -bottom-16 size-56 rounded-full bg-gradient-to-t from-[#ffb36b] to-[#ffdf9e] opacity-80 blur-[2px]" aria-hidden />
-          <p className="relative text-[13px] font-semibold tracking-wide uppercase opacity-75">{tr("Golden hour, your month", "L'heure dorée, à votre mois")}</p>
+          <p className="relative text-[14.5px] font-semibold tracking-wide uppercase opacity-75">{tr("Golden hour, your month", "L'heure dorée, à votre mois")}</p>
           <p className="display num relative mt-1 text-[44px] leading-none md:text-[56px]">{golden} → {sun.set}</p>
-          <p className="relative mt-2 max-w-md text-[14.5px] opacity-90">{tr(`Sun up at ${sun.rise}. Book dinners, cruises and the photoshoot around that light.`, `Lever du soleil à ${sun.rise}. Calez dîners, croisières et séance photo sur cette lumière.`)}</p>
+          <p className="relative mt-2 max-w-md text-[16px] opacity-90">{tr(`Sun up at ${sun.rise}. Book dinners, cruises and the photoshoot around that light.`, `Lever du soleil à ${sun.rise}. Calez dîners, croisières et séance photo sur cette lumière.`)}</p>
         </div>
       )}
 
@@ -87,15 +87,15 @@ export function Romance({ d }: { d: Destination }) {
                 <span className="text-[30px] leading-none">{i.emoji}</span>
                 {me && (
                   <button onClick={() => save(i)} className={cx("grid size-7 place-items-center rounded-full", saved(i) ? "bg-clay-500 text-white" : "bg-linen text-ink-2 hover:bg-sand")} aria-label={tr("Save", "Garder")}>
-                    <Icon name={saved(i) ? "check" : "heart"} size={13} />
+                    <Icon name={saved(i) ? "check" : "heart"} size={15} />
                   </button>
                 )}
               </div>
-              <p className="mt-3 flex-1 text-[14.5px] leading-snug font-semibold">{lang === "fr" ? i.fr : i.en}</p>
+              <p className="mt-3 flex-1 text-[16px] leading-snug font-semibold">{lang === "fr" ? i.fr : i.en}</p>
               <div className="mt-3 flex flex-wrap gap-1">
-                <a href={L.getyourguide} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[11.5px] font-semibold text-ivory">GetYourGuide</a>
-                <a href={L.viator} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[11.5px] font-semibold text-ink-2">Viator</a>
-                <a href={L.tiktok} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[11.5px] font-semibold text-ink-2">TikTok</a>
+                <a href={L.getyourguide} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[13px] font-semibold text-ivory">GetYourGuide</a>
+                <a href={L.viator} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[13px] font-semibold text-ink-2">Viator</a>
+                <a href={L.tiktok} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[13px] font-semibold text-ink-2">TikTok</a>
               </div>
             </div>
           );
@@ -104,8 +104,8 @@ export function Romance({ d }: { d: Destination }) {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div className="rounded-[18px] bg-sage-50 p-5">
-          <p className="text-[15px] font-semibold">{tr("Get spoiled: tell them", "Se faire chouchouter : prévenez")}</p>
-          <ul className="mt-2 space-y-1.5 text-[13.5px] text-ink-2">
+          <p className="text-[16px] font-semibold">{tr("Get spoiled: tell them", "Se faire chouchouter : prévenez")}</p>
+          <ul className="mt-2 space-y-1.5 text-[15px] text-ink-2">
             <li>• {tr("Email the hotel a week before: honeymooners often get an upgrade, fizz or a decorated room.", "Écrivez à l'hôtel une semaine avant : les jeunes mariés ont souvent un surclassement, des bulles ou une chambre décorée.")}</li>
             <li>• {tr("Many resorts ask for proof within 6 to 12 months of the wedding: keep a photo of the certificate.", "Beaucoup de resorts demandent une preuve dans les 6 à 12 mois après le mariage : gardez une photo de l'acte.")}</li>
             <li>• {tr("Say it at check-in and when booking restaurants.", "Dites-le au check-in et en réservant les restaurants.")}</li>
@@ -113,15 +113,15 @@ export function Romance({ d }: { d: Destination }) {
         </div>
         <div className="rounded-[18px] border border-line bg-white p-5">
           <div className="mb-2 flex items-center gap-2">
-            <p className="flex-1 text-[15px] font-semibold">{tr("Your message to the hotel", "Votre message à l'hôtel")}</p>
-            <div className="flex rounded-full bg-linen p-0.5 text-[12px] font-semibold">
+            <p className="flex-1 text-[16px] font-semibold">{tr("Your message to the hotel", "Votre message à l'hôtel")}</p>
+            <div className="flex rounded-full bg-linen p-0.5 text-[13.5px] font-semibold">
               {(["en", "fr"] as const).map((l) => (
                 <button key={l} onClick={() => setMsgLang(l)} className={cx("rounded-full px-2.5 py-0.5", msgLang === l && "bg-white shadow-[var(--shadow-1)]")}>{l.toUpperCase()}</button>
               ))}
             </div>
           </div>
-          <pre className="max-h-48 overflow-auto rounded-[12px] bg-linen/60 p-3 font-sans text-[13px] leading-relaxed whitespace-pre-wrap text-ink-2 select-all">{letter}</pre>
-          <button className="btn btn-secondary btn-sm mt-3" onClick={copy}><Icon name={copied ? "check" : "file"} size={15} /> {copied ? tr("Copied", "Copié") : tr("Copy the message", "Copier le message")}</button>
+          <pre className="max-h-48 overflow-auto rounded-[12px] bg-linen/60 p-3 font-sans text-[14.5px] leading-relaxed whitespace-pre-wrap text-ink-2 select-all">{letter}</pre>
+          <button className="btn btn-secondary btn-sm mt-3" onClick={copy}><Icon name={copied ? "check" : "file"} size={17} /> {copied ? tr("Copied", "Copié") : tr("Copy the message", "Copier le message")}</button>
         </div>
       </div>
     </div>

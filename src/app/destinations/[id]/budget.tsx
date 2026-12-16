@@ -60,8 +60,8 @@ export function BudgetBuilder({ d }: { d: Destination }) {
     <div className="grid grid-cols-3 gap-2">
       {options.map((o) => (
         <button key={o.v} onClick={() => set(o.v)} aria-pressed={value === o.v} className={cx("rounded-[14px] border p-2.5 text-left transition-colors", value === o.v ? "border-ink bg-ink text-ivory" : "border-line bg-white hover:bg-linen")}>
-          <span className="block text-[13px] font-semibold">{o.t}</span>
-          <span className={cx("num block text-[12px]", value === o.v ? "text-ivory/70" : "text-ink-3")}>{o.sub}</span>
+          <span className="block text-[14.5px] font-semibold">{o.t}</span>
+          <span className={cx("num block text-[13.5px]", value === o.v ? "text-ivory/70" : "text-ink-3")}>{o.sub}</span>
         </button>
       ))}
     </div>
@@ -73,12 +73,12 @@ export function BudgetBuilder({ d }: { d: Destination }) {
       <div className="rounded-[22px] bg-white p-5 shadow-[var(--shadow-1)] md:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[13px] text-ink-3">{tr(`Your trip for two, ${nights} nights`, `Votre voyage à deux, ${nights} nuits`)}</p>
+            <p className="text-[14.5px] text-ink-3">{tr(`Your trip for two, ${nights} nights`, `Votre voyage à deux, ${nights} nuits`)}</p>
             <p className="display num text-[52px] leading-none md:text-[64px]"><PopNumber value={fmtMoney(total, lang)} /></p>
           </div>
           <div className={cx("rounded-[16px] px-4 py-3 text-right", left >= 0 ? "bg-sage-50 text-sage-800" : "bg-clay-100 text-clay-800")}>
             <p className="display num text-[28px] leading-none">{left >= 0 ? "+" : "−"}{fmtMoney(Math.abs(left), lang)}</p>
-            <p className="text-[12.5px]">{left >= 0 ? tr(`left from your ${fmtMoney(budget, lang)}`, `restants sur ${fmtMoney(budget, lang)}`) : tr(`over your ${fmtMoney(budget, lang)}`, `au-dessus de ${fmtMoney(budget, lang)}`)}</p>
+            <p className="text-[14px]">{left >= 0 ? tr(`left from your ${fmtMoney(budget, lang)}`, `restants sur ${fmtMoney(budget, lang)}`) : tr(`over your ${fmtMoney(budget, lang)}`, `au-dessus de ${fmtMoney(budget, lang)}`)}</p>
           </div>
         </div>
         {/* stacked bar with the budget line */}
@@ -91,12 +91,12 @@ export function BudgetBuilder({ d }: { d: Destination }) {
             ))}
           </div>
           <div className="absolute -top-2 -bottom-2 w-0.5 bg-ink transition-[left] duration-500" style={{ left: `${(budget / scale) * 100}%` }}>
-            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10.5px] font-semibold whitespace-nowrap">{tr("budget", "budget")}</span>
+            <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[12.5px] font-semibold whitespace-nowrap">{tr("budget", "budget")}</span>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
           {PARTS.map((p) => (
-            <div key={p.k} className="flex items-center gap-2 text-[13px]">
+            <div key={p.k} className="flex items-center gap-2 text-[14.5px]">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
               <span className="text-ink-2">{lang === "fr" ? p.fr : p.en}</span>
               <span className="num ml-auto font-semibold">{fmtMoney(Math.round(parts[p.k] / 10) * 10, lang)}</span>
@@ -139,14 +139,14 @@ export function BudgetBuilder({ d }: { d: Destination }) {
           <Range label={tr("Paid experiences (tours, classes, boat trips)", "Expériences payantes (visites, cours, bateau)")} min={0} max={12} value={fun} onChange={setFun} format={(v) => `${v} × ${fmtMoney(unit.exp, lang)}`} />
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[14px] bg-linen/70 p-3">
             <span>
-              <span className="block text-[13.5px] font-semibold">{tr("One big splurge", "Une grosse folie")}</span>
-              <span className="text-[12.5px] text-ink-3">{tr(`private dinner, balloon, yacht… about ${fmtMoney(unit.big, lang)}`, `dîner privé, montgolfière, voilier… environ ${fmtMoney(unit.big, lang)}`)}</span>
+              <span className="block text-[15px] font-semibold">{tr("One big splurge", "Une grosse folie")}</span>
+              <span className="text-[14px] text-ink-3">{tr(`private dinner, balloon, yacht… about ${fmtMoney(unit.big, lang)}`, `dîner privé, montgolfière, voilier… environ ${fmtMoney(unit.big, lang)}`)}</span>
             </span>
             <input type="checkbox" className="size-5 accent-clay-500" checked={splurge} onChange={(e) => setSplurge(e.target.checked)} />
           </label>
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-            <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="plane" size={15} /> {tr("Real flight prices", "Vrais prix des vols")}</a>
-            <a href="#stay" className="btn btn-ghost btn-sm"><Icon name="bed" size={15} /> {tr("Real hotel prices above", "Vrais prix des hôtels plus haut")}</a>
+            <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="plane" size={17} /> {tr("Real flight prices", "Vrais prix des vols")}</a>
+            <a href="#stay" className="btn btn-ghost btn-sm"><Icon name="bed" size={17} /> {tr("Real hotel prices above", "Vrais prix des hôtels plus haut")}</a>
           </div>
         </div>
       </div>
@@ -158,9 +158,9 @@ export function BudgetBuilder({ d }: { d: Destination }) {
           { t: tr("Everyday prices vs France", "Prix du quotidien vs France"), v: `${Math.round(pl * 100)} %`, sub: pl < 0.8 ? tr("your euros go further", "vos euros vont plus loin") : pl > 1.1 ? tr("pricier than home", "plus cher qu'à la maison") : tr("about the same", "à peu près pareil") },
         ].map((x) => (
           <div key={x.t} className="rounded-[18px] bg-linen/70 p-4">
-            <p className="text-[12.5px] text-ink-3">{x.t}</p>
+            <p className="text-[14px] text-ink-3">{x.t}</p>
             <p className="display num mt-1 text-[30px] leading-none">{x.v}</p>
-            <p className="mt-1 text-[12px] text-ink-3">{x.sub}</p>
+            <p className="mt-1 text-[13.5px] text-ink-3">{x.sub}</p>
           </div>
         ))}
       </div>

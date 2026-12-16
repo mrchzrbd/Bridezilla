@@ -216,7 +216,7 @@ export function ThingsToDo({ d }: { d: Destination }) {
                 <Icon name={c.icon} size={18} className="opacity-90" />
                 <span>
                   <span className="display block text-[17px] leading-tight md:text-[19px]">{lang === "fr" ? c.fr : c.en}</span>
-                  <span className="num text-[12px] opacity-80">{items.length}</span>
+                  <span className="num text-[13.5px] opacity-80">{items.length}</span>
                 </span>
               </span>
             </button>
@@ -227,8 +227,8 @@ export function ThingsToDo({ d }: { d: Destination }) {
       {/* tools */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[180px] flex-1 md:max-w-[280px]">
-          <Icon name="search" size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
-          <input className="field !py-2 !pl-9 text-[14px]" placeholder={tr(`Search ${C.en.toLowerCase()}`, `Chercher : ${C.fr.toLowerCase()}`)} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Icon name="search" size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
+          <input className="field !py-2 !pl-9 text-[15.5px]" placeholder={tr(`Search ${C.en.toLowerCase()}`, `Chercher : ${C.fr.toLowerCase()}`)} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {cat === "restaurants" && (["budget", "mid", "splurge"] as const).map((x) => (
           <button key={x} className="chip" aria-pressed={tier === x} onClick={() => setTier(tier === x ? "all" : x)}>{x === "budget" ? "€" : x === "mid" ? "€€" : "€€€"}</button>
@@ -236,9 +236,9 @@ export function ThingsToDo({ d }: { d: Destination }) {
         {cat === "restaurants" && cuisines.map((c) => (
           <button key={c} className="chip capitalize" aria-pressed={cuisine === c} onClick={() => setCuisine(cuisine === c ? null : c)}>{c}</button>
         ))}
-        <button className="chip" aria-pressed={onlyPhotos} onClick={() => setOnlyPhotos(!onlyPhotos)}><Icon name="camera" size={14} /> {tr("With photos", "Avec photos")}</button>
+        <button className="chip" aria-pressed={onlyPhotos} onClick={() => setOnlyPhotos(!onlyPhotos)}><Icon name="camera" size={16} /> {tr("With photos", "Avec photos")}</button>
         <button className="btn btn-primary btn-sm ml-auto" onClick={() => setSwipe(true)}>
-          <Icon name="heart" size={15} /> {tr("Swipe together", "Swiper à deux")}
+          <Icon name="heart" size={17} /> {tr("Swipe together", "Swiper à deux")}
         </button>
       </div>
 
@@ -263,7 +263,7 @@ export function ThingsToDo({ d }: { d: Destination }) {
         {points.length > 0 && (
           <div className="xl:sticky xl:top-32 xl:self-start">
             <MapView points={points} maxZoom={13} selected={hover} onSelect={(id) => setOpen(list.find((x) => x.key === id) ?? null)} className="h-[300px] xl:h-[560px]" />
-            <p className="mt-2 text-[12px] text-ink-3">{tr(`${points.length} on the map · tap a pin for details`, `${points.length} sur la carte · touchez un point`)}</p>
+            <p className="mt-2 text-[13.5px] text-ink-3">{tr(`${points.length} on the map · tap a pin for details`, `${points.length} sur la carte · touchez un point`)}</p>
           </div>
         )}
       </div>
@@ -298,30 +298,30 @@ function ThingCard({ t, d, want, onOpen, onHover }: { t: Thing; d: Destination; 
         {t.image ? (
           <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
             <SafeImg srcs={commonsSrcs(t.image, 500)} alt={t.name} className="h-full w-full" imgClassName="group-hover:scale-105" fallback={<span className={cx("absolute inset-0 grid place-items-center text-white", C.tone)}><Icon name={C.icon} size={42} className="opacity-40" /></span>} />
-            {fame && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-ink">{fame}</span>}
+            {fame && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[13px] font-semibold text-ink">{fame}</span>}
           </span>
         ) : (
           <span className={cx("relative flex h-[92px] items-end p-3 text-white", C.tone)}>
             <Icon name={C.icon} size={40} className="absolute top-3 right-3 opacity-25" />
-            <span className="text-[11.5px] font-semibold tracking-wide uppercase opacity-80">{sub || (t.src === "editorial" ? tr("Our pick", "Notre sélection") : (lang === "fr" ? C.fr : C.en))}</span>
+            <span className="text-[13px] font-semibold tracking-wide uppercase opacity-80">{sub || (t.src === "editorial" ? tr("Our pick", "Notre sélection") : (lang === "fr" ? C.fr : C.en))}</span>
           </span>
         )}
         <span className="block p-3 pb-1">
-          <span className="block text-[15px] leading-snug font-semibold">{t.name}</span>
-          {t.image && sub && <span className="mt-0.5 block truncate text-[12px] text-ink-3 capitalize">{sub}</span>}
-          {t.desc && <span className="mt-1 line-clamp-2 block text-[12.5px] leading-snug text-ink-2">{t.desc}</span>}
-          {(t.hours || t.price) && <span className="mt-1 block truncate text-[11.5px] text-ink-3">{[t.price, t.hours].filter(Boolean).join(" · ")}</span>}
+          <span className="block text-[16px] leading-snug font-semibold">{t.name}</span>
+          {t.image && sub && <span className="mt-0.5 block truncate text-[13.5px] text-ink-3 capitalize">{sub}</span>}
+          {t.desc && <span className="mt-1 line-clamp-2 block text-[14px] leading-snug text-ink-2">{t.desc}</span>}
+          {(t.hours || t.price) && <span className="mt-1 block truncate text-[13px] text-ink-3">{[t.price, t.hours].filter(Boolean).join(" · ")}</span>}
         </span>
       </button>
       <div className="mt-auto flex items-center gap-2 px-3 pt-1 pb-3">
         <button
           onClick={() => want.toggle(t)}
-          className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors", st.mine ? "bg-clay-500 text-white" : "bg-linen text-ink-2 hover:bg-sand")}
+          className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13.5px] font-semibold transition-colors", st.mine ? "bg-clay-500 text-white" : "bg-linen text-ink-2 hover:bg-sand")}
           aria-pressed={st.mine}
         >
-          <Icon name="heart" size={13} /> {st.both ? tr("You both want it", "Vous le voulez tous les deux") : st.mine ? tr("I want it", "J'en ai envie") : st.theirs ? tr("Your other half wants it", "Votre moitié en a envie") : tr("Want", "Envie")}
+          <Icon name="heart" size={15} /> {st.both ? tr("You both want it", "Vous le voulez tous les deux") : st.mine ? tr("I want it", "J'en ai envie") : st.theirs ? tr("Your other half wants it", "Votre moitié en a envie") : tr("Want", "Envie")}
         </button>
-        <a href={experienceLinks(t.name, d).maps} target="_blank" rel="noreferrer" className="ml-auto text-[12px] font-medium text-ink-3 hover:text-ink">Maps ↗</a>
+        <a href={experienceLinks(t.name, d).maps} target="_blank" rel="noreferrer" className="ml-auto text-[13.5px] font-medium text-ink-3 hover:text-ink">Maps ↗</a>
       </div>
     </div>
   );
@@ -379,20 +379,20 @@ function ThingSheet({ t, d, want, onClose }: { t: Thing | null; d: Destination; 
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="display text-[28px] leading-tight">{t.name}</h3>
-              <p className="mt-1 text-[13px] text-ink-3 capitalize">{[t.kindLabel, t.cuisine, fameWord(t.fame, tr)].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1 text-[14.5px] text-ink-3 capitalize">{[t.kindLabel, t.cuisine, fameWord(t.fame, tr)].filter(Boolean).join(" · ")}</p>
             </div>
             <button onClick={() => want.toggle(t)} className={cx("btn btn-sm", st.mine ? "bg-clay-500 text-white" : "btn-secondary")}>
-              <Icon name="heart" size={15} /> {st.both ? tr("You both want it", "Vous deux") : st.mine ? tr("I want it", "J'en ai envie") : tr("I want this", "J'en ai envie")}
+              <Icon name="heart" size={17} /> {st.both ? tr("You both want it", "Vous deux") : st.mine ? tr("I want it", "J'en ai envie") : tr("I want this", "J'en ai envie")}
             </button>
           </div>
           {t.fame != null && t.fame > 0 && (
             <div className="mt-3 flex items-center gap-3">
               <span className="h-1.5 w-40 overflow-hidden rounded-full bg-sand"><span className="block h-full rounded-full bg-clay-500" style={{ width: `${Math.min(100, (t.fame / 50) * 100)}%` }} /></span>
-              <span className="text-[11.5px] text-ink-3">{tr(`covered by ${t.fame} Wikipedias and guides`, `présent dans ${t.fame} Wikipédias et guides`)}</span>
+              <span className="text-[13px] text-ink-3">{tr(`covered by ${t.fame} Wikipedias and guides`, `présent dans ${t.fame} Wikipédias et guides`)}</span>
             </div>
           )}
-          {t.desc && <p className="mt-4 text-[14.5px] leading-relaxed text-ink-2">{t.desc}</p>}
-          <dl className="mt-4 grid gap-3 text-[13px] sm:grid-cols-2">
+          {t.desc && <p className="mt-4 text-[16px] leading-relaxed text-ink-2">{t.desc}</p>}
+          <dl className="mt-4 grid gap-3 text-[14.5px] sm:grid-cols-2">
             {t.price && <Fact icon="euro" k={tr("Price", "Prix")} v={t.price} />}
             {t.hours && <Fact icon="clock" k={tr("Hours", "Horaires")} v={t.hours} />}
             {t.address && <Fact icon="pin" k={tr("Address", "Adresse")} v={t.address} />}
@@ -401,25 +401,25 @@ function ThingSheet({ t, d, want, onClose }: { t: Thing | null; d: Destination; 
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
             {links.map((l) => (
-              <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="chip">{l.label} <Icon name="external" size={12} className="opacity-50" /></a>
+              <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="chip">{l.label} <Icon name="external" size={14} className="opacity-50" /></a>
             ))}
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-2 rounded-[14px] bg-linen/70 p-3">
-            <span className="text-[13px] font-semibold">{tr("Put it in our days", "Le mettre dans nos journées")}</span>
-            <select className="field !w-auto !py-1.5 text-[13px]" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label={tr("Day", "Jour")}>
+            <span className="text-[14.5px] font-semibold">{tr("Put it in our days", "Le mettre dans nos journées")}</span>
+            <select className="field !w-auto !py-1.5 text-[14.5px]" value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label={tr("Day", "Jour")}>
               {Array.from({ length: n }, (_, i) => i + 1).map((x) => <option key={x} value={x}>{tr(`Day ${x}`, `Jour ${x}`)}</option>)}
             </select>
-            <select className="field !w-auto !py-1.5 text-[13px]" value={slot} onChange={(e) => setSlot(e.target.value as "am")} aria-label={tr("When", "Quand")}>
+            <select className="field !w-auto !py-1.5 text-[14.5px]" value={slot} onChange={(e) => setSlot(e.target.value as "am")} aria-label={tr("When", "Quand")}>
               <option value="am">{tr("Morning", "Matin")}</option>
               <option value="pm">{tr("Afternoon", "Après-midi")}</option>
               <option value="eve">{tr("Evening", "Soir")}</option>
             </select>
             <button className="btn btn-primary btn-sm" onClick={addToDay} disabled={done}>
-              <Icon name={done ? "check" : "plus"} size={14} /> {done ? tr("Added", "Ajouté") : tr("Add", "Ajouter")}
+              <Icon name={done ? "check" : "plus"} size={16} /> {done ? tr("Added", "Ajouté") : tr("Add", "Ajouter")}
             </button>
-            {done && <a href="#days" onClick={onClose} className="text-[12.5px] font-semibold text-clay-600 underline">{tr("See your days", "Voir vos journées")}</a>}
+            {done && <a href="#days" onClick={onClose} className="text-[14px] font-semibold text-clay-600 underline">{tr("See your days", "Voir vos journées")}</a>}
           </div>
-          <p className="mt-4 text-[11px] text-ink-3">{t.src === "guide" ? "Wikivoyage (CC BY-SA)" : t.src === "wikidata" ? "Wikidata · Wikimedia Commons" : t.src === "osm" ? "© OpenStreetMap contributors" : "Honeymoon HQ"}</p>
+          <p className="mt-4 text-[13px] text-ink-3">{t.src === "guide" ? "Wikivoyage (CC BY-SA)" : t.src === "wikidata" ? "Wikidata · Wikimedia Commons" : t.src === "osm" ? "© OpenStreetMap contributors" : "Honeymoon HQ"}</p>
         </div>
       </div>
     </Modal>
@@ -430,7 +430,7 @@ function Fact({ icon, k, v }: { icon: IconName; k: string; v: string }) {
   return (
     <div className="flex gap-2.5">
       <Icon name={icon} size={16} className="mt-0.5 shrink-0 text-sage-600" />
-      <div className="min-w-0"><dt className="text-[11.5px] text-ink-3">{k}</dt><dd className="break-words">{v}</dd></div>
+      <div className="min-w-0"><dt className="text-[13px] text-ink-3">{k}</dt><dd className="break-words">{v}</dd></div>
     </div>
   );
 }
@@ -468,7 +468,7 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
     <Modal open onClose={onClose} size="md" bare>
       <div className="overflow-hidden rounded-[22px] bg-ink p-4 text-ivory md:p-5">
         <div className="flex items-center justify-between">
-          <p className="text-[13px] text-ivory/70">{me ? tr(`${me.name} is swiping`, `${me.name} swipe`) : ""} · {Math.min(i + 1, things.length)}/{things.length}</p>
+          <p className="text-[14.5px] text-ivory/70">{me ? tr(`${me.name} is swiping`, `${me.name} swipe`) : ""} · {Math.min(i + 1, things.length)}/{things.length}</p>
           <button onClick={onClose} className="grid size-8 place-items-center rounded-full bg-white/10" aria-label={tr("Close", "Fermer")}><Icon name="close" size={16} /></button>
         </div>
         <div className="relative mt-3 h-[420px] select-none">
@@ -490,8 +490,8 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
                 <span className="absolute top-4 right-4 rounded-lg border-2 border-clay-300 px-2 py-0.5 text-[18px] font-bold text-clay-200" style={{ opacity: Math.max(0, -dx / 90) }}>{tr("NOPE", "BOF")}</span>
                 <div className="absolute right-0 bottom-0 left-0 p-5">
                   <p className="display text-[28px] leading-tight">{cur.name}</p>
-                  {cur.desc && <p className="mt-1 line-clamp-2 text-[13px] text-white/85">{cur.desc}</p>}
-                  {want.state(cur).theirs && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-clay-500 px-2 py-0.5 text-[11.5px] font-semibold"><Icon name="heart" size={12} /> {partner ? tr(`${partner.name} wants it`, `${partner.name} en a envie`) : ""}</p>}
+                  {cur.desc && <p className="mt-1 line-clamp-2 text-[14.5px] text-white/85">{cur.desc}</p>}
+                  {want.state(cur).theirs && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-clay-500 px-2 py-0.5 text-[13px] font-semibold"><Icon name="heart" size={14} /> {partner ? tr(`${partner.name} wants it`, `${partner.name} en a envie`) : ""}</p>}
                 </div>
               </div>
             </>
@@ -499,9 +499,9 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
             <div className="grid h-full place-items-center text-center">
               <div>
                 <p className="display text-[30px]">{tr("All done", "C'est fini")}</p>
-                <p className="mt-2 text-[14px] text-ivory/70">{tr(`You want ${liked.length}. ${both.length} matches with ${partner?.name ?? "your other half"}.`, `Vous en voulez ${liked.length}. ${both.length} en commun avec ${partner?.name ?? "votre moitié"}.`)}</p>
-                <div className="mt-4 flex flex-wrap justify-center gap-1.5">{both.map((t) => <span key={t.key} className="rounded-full bg-clay-500 px-2.5 py-1 text-[12px] font-semibold">{t.name}</span>)}</div>
-                <p className="mt-4 text-[12.5px] text-ivory/60">{tr("Hand the phone over: your other half swipes on their side.", "Passez le téléphone : votre moitié swipe de son côté.")}</p>
+                <p className="mt-2 text-[15.5px] text-ivory/70">{tr(`You want ${liked.length}. ${both.length} matches with ${partner?.name ?? "your other half"}.`, `Vous en voulez ${liked.length}. ${both.length} en commun avec ${partner?.name ?? "votre moitié"}.`)}</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5">{both.map((t) => <span key={t.key} className="rounded-full bg-clay-500 px-2.5 py-1 text-[13.5px] font-semibold">{t.name}</span>)}</div>
+                <p className="mt-4 text-[14px] text-ivory/60">{tr("Hand the phone over: your other half swipes on their side.", "Passez le téléphone : votre moitié swipe de son côté.")}</p>
               </div>
             </div>
           )}
@@ -510,8 +510,8 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
               <span>
                 <Icon name="heart" size={44} className="mx-auto" />
                 <span className="display mt-2 block text-[38px]">{tr("It's a match", "C'est un match")}</span>
-                <span className="mt-1 block text-[15px]">{match.name}</span>
-                <span className="mt-4 block text-[12px] opacity-80">{tr("Tap to keep swiping", "Touchez pour continuer")}</span>
+                <span className="mt-1 block text-[16px]">{match.name}</span>
+                <span className="mt-4 block text-[13.5px] opacity-80">{tr("Tap to keep swiping", "Touchez pour continuer")}</span>
               </span>
             </button>
           )}

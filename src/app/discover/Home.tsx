@@ -122,7 +122,7 @@ export function Home({ month }: { month: number }) {
         <HeroBackdrop rows={inSeason.slice(0, 3)} />
         <div className="relative">
           <h1 className="display max-w-[18ch] text-[34px] leading-[1.05] md:text-[52px]">{tr("Find your honeymoon", "Trouvez votre lune de miel")}</h1>
-          <p className="mt-2 text-[15px] text-ivory/75">
+          <p className="mt-2 text-[16px] text-ivory/75">
             {tr(`${ALL.length} places, scored for you two, with live weather, prices and visas.`, `${ALL.length} destinations notées pour vous deux, avec météo, prix et visas en direct.`)}
           </p>
 
@@ -170,14 +170,14 @@ export function Home({ month }: { month: number }) {
             <Link
               href={placesHref(q, month)}
               scroll={false}
-              className="flex items-center justify-center gap-2 bg-clay-500 px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-clay-600 sm:col-span-2 lg:col-span-1"
+              className="flex items-center justify-center gap-2 bg-clay-500 px-6 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-clay-600 sm:col-span-2 lg:col-span-1"
             >
               <Icon name="search" size={17} />
               <span className="num">{tr(`Show ${hits.length}`, `Voir les ${hits.length}`)}</span>
             </Link>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[14.5px]">
             <Toggle on={q.visa} onClick={() => set({ visa: !q.visa })} icon="passport" text={tr("No visa for either of us", "Sans visa pour nous deux")} n={count({ visa: true })} />
             <Toggle on={q.direct} onClick={() => set({ direct: !q.direct })} icon="plane" text={tr("Direct flight", "Vol direct")} n={count({ direct: true })} />
             {JSON.stringify(q) !== JSON.stringify(START) && (
@@ -230,8 +230,8 @@ export function Home({ month }: { month: number }) {
 function Field({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
   return (
     <label className="relative flex min-w-0 cursor-pointer flex-col justify-center bg-white px-4 py-3 transition-colors focus-within:bg-linen/60 hover:bg-linen/40">
-      <span className="flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[.04em] text-ink-3 uppercase">
-        <Icon name={icon} size={13} />
+      <span className="flex items-center gap-1.5 text-[13px] font-semibold tracking-[.04em] text-ink-3 uppercase">
+        <Icon name={icon} size={15} />
         {label}
       </span>
       {children}
@@ -250,7 +250,7 @@ function Toggle({ on, onClick, icon, text, n }: { on: boolean; onClick: () => vo
         on ? "border-ivory bg-ivory text-ink" : "border-ivory/30 text-ivory hover:border-ivory/70",
       )}
     >
-      <Icon name={on ? "check" : icon} size={14} />
+      <Icon name={on ? "check" : icon} size={16} />
       {text}
       <span className={cx("num", on ? "text-ink-3" : "text-ivory/60")}>{n}</span>
     </button>
@@ -287,8 +287,8 @@ function Category({ on, icon, text, n, onClick }: { on: boolean; icon: IconName;
       )}
     >
       <Icon name={icon} size={20} />
-      <span className="text-[12.5px] leading-tight font-semibold whitespace-nowrap">{text}</span>
-      <span className={cx("num text-[11px]", on ? "text-ivory/60" : "text-ink-3")}>{n}</span>
+      <span className="text-[14px] leading-tight font-semibold whitespace-nowrap">{text}</span>
+      <span className={cx("num text-[13px]", on ? "text-ivory/60" : "text-ink-3")}>{n}</span>
     </button>
   );
 }
@@ -305,11 +305,11 @@ function Rail({ title, sub, all, href, rows, month, empty, big }: { title: strin
       <div className="mb-3 flex items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className={cx("font-semibold", big ? "text-[22px] md:text-[26px]" : "text-[19px] md:text-[21px]")}>{title}</h2>
-          <p className="mt-0.5 text-[13px] text-ink-3">{sub}</p>
+          <p className="mt-0.5 text-[14.5px] text-ink-3">{sub}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {all > 0 && (
-            <Link href={href} scroll={false} className="num mr-1 text-[13px] font-semibold text-ink hover:underline">
+            <Link href={href} scroll={false} className="num mr-1 text-[14.5px] font-semibold text-ink hover:underline">
               {tr(`See all ${all}`, `Voir les ${all}`)}
             </Link>
           )}
@@ -328,7 +328,7 @@ function Rail({ title, sub, all, href, rows, month, empty, big }: { title: strin
           ))}
         </div>
       ) : (
-        <p className="rounded-[14px] border border-dashed border-line px-5 py-8 text-center text-[14px] text-ink-3">{empty}</p>
+        <p className="rounded-[14px] border border-dashed border-line px-5 py-8 text-center text-[15.5px] text-ink-3">{empty}</p>
       )}
     </section>
   );
@@ -356,41 +356,41 @@ export function PlaceCard({ r, month, big, priority }: { r: Row; month: number; 
       <Link href={`/destinations/${r.d.id}`} className="block">
         <div className="relative">
           <Photo src={data?.src} alt={name} className={cx("rounded-[16px] transition-transform duration-500 group-hover:scale-[1.015]", big ? "aspect-[4/3.2]" : "aspect-[4/3]")} priority={priority} sizes="320px" />
-          <span className={cx("absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11.5px] font-semibold shadow-sm backdrop-blur", season.cls)}>{season.text}</span>
+          <span className={cx("absolute top-3 left-3 rounded-full px-2.5 py-1 text-[13px] font-semibold shadow-sm backdrop-blur", season.cls)}>{season.text}</span>
         </div>
         <div className="mt-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-[15.5px] font-semibold">
+            <h3 className="truncate text-[16.5px] font-semibold">
               {name} <span className="font-normal">{flag(r.d.countryCode)}</span>
             </h3>
-            <p className="truncate text-[13px] text-ink-3">{r.d.country}</p>
+            <p className="truncate text-[14.5px] text-ink-3">{r.d.country}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5" title={tr("Fit for you two, out of 10", "Adéquation pour vous deux, sur 10")}>
-            {big && <span className="text-right text-[12px] leading-tight text-ink-3">{scoreWord(r.score, lang)}</span>}
-            <span className="num rounded-[8px] bg-ink px-1.5 py-1 text-[13px] leading-none font-semibold text-ivory">{score}</span>
+            {big && <span className="text-right text-[13.5px] leading-tight text-ink-3">{scoreWord(r.score, lang)}</span>}
+            <span className="num rounded-[8px] bg-ink px-1.5 py-1 text-[14.5px] leading-none font-semibold text-ivory">{score}</span>
           </div>
         </div>
-        <ul className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-2">
+        <ul className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
           {r.hi != null && (
             <li className="flex items-center gap-1">
-              <Icon name="sun" size={13} className="text-ochre" />
+              <Icon name="sun" size={15} className="text-ochre" />
               <span className="num">{r.hi}°</span>
             </li>
           )}
           <li className="flex items-center gap-1">
-            <Icon name="plane" size={13} className="text-ink-3" />
+            <Icon name="plane" size={15} className="text-ink-3" />
             <span className="num">{hoursLabel(r.hours)}</span>
             {r.d.direct && <span className="text-ink-3">{tr("direct", "direct")}</span>}
           </li>
           {visa && (
             <li className={cx("flex items-center gap-1", visa === "easy" ? "text-sage-800" : visa === "hard" ? "text-clay-700" : "text-ink-2")}>
-              <Icon name="passport" size={13} />
+              <Icon name="passport" size={15} />
               {VISA_SHORT[visa][lang]}
             </li>
           )}
         </ul>
-        <p className="mt-2 text-[13px] text-ink-3">
-          <span className="num text-[15px] font-semibold text-ink">≈ {fmtMoney(Math.round(r.total / 100) * 100, lang)}</span> {tr(`for two, ${s.trip.nights} nights`, `à deux, ${s.trip.nights} nuits`)}
+        <p className="mt-2 text-[14.5px] text-ink-3">
+          <span className="num text-[16px] font-semibold text-ink">≈ {fmtMoney(Math.round(r.total / 100) * 100, lang)}</span> {tr(`for two, ${s.trip.nights} nights`, `à deux, ${s.trip.nights} nuits`)}
         </p>
       </Link>
       <button
@@ -433,8 +433,8 @@ function Tools({ month, rows }: { month: number; rows: Row[] }) {
               <Icon name={t.icon} size={19} />
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] font-semibold">{t.title}</span>
-              <span className="num block truncate text-[12.5px] text-ink-3">{t.stat}</span>
+              <span className="block text-[15.5px] font-semibold">{t.title}</span>
+              <span className="num block truncate text-[14px] text-ink-3">{t.stat}</span>
             </span>
           </Link>
         ))}
@@ -453,8 +453,8 @@ function ThisOrThat({ month }: { month: number }) {
           <Icon name="sparkle" size={20} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">{tr("Can't decide? Play this or that", "Indécis ? Jouez à « l'un ou l'autre »")}</span>
-          <span className="block text-[13px] text-ink-3">{tr("Two photos, tap the one you prefer. A minute later you have your top 3.", "Deux photos, touchez votre préférée. Une minute plus tard, vous avez votre top 3.")}</span>
+          <span className="block text-[17px] font-semibold">{tr("Can't decide? Play this or that", "Indécis ? Jouez à « l'un ou l'autre »")}</span>
+          <span className="block text-[14.5px] text-ink-3">{tr("Two photos, tap the one you prefer. A minute later you have your top 3.", "Deux photos, touchez votre préférée. Une minute plus tard, vous avez votre top 3.")}</span>
         </span>
         <Icon name="chevronDown" size={18} className={cx("shrink-0 transition-transform", open && "rotate-180")} />
       </button>
@@ -483,14 +483,14 @@ export function DataStrip() {
   return (
     <section className="rounded-[20px] bg-linen/70 p-5 md:p-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <h2 className="flex items-center gap-2 text-[16px] font-semibold">
           <span className="relative flex size-2.5">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-sage-500 opacity-60" />
             <span className="relative inline-flex size-2.5 rounded-full bg-sage-600" />
           </span>
           {tr("Live data behind every number", "Des données en direct derrière chaque chiffre")}
         </h2>
-        <Link href="/sources" className="text-[13px] font-semibold hover:underline">
+        <Link href="/sources" className="text-[14.5px] font-semibold hover:underline">
           {tr("How we score →", "Notre méthode →")}
         </Link>
       </div>
@@ -498,7 +498,7 @@ export function DataStrip() {
         {items.map((it) => (
           <li key={it.what} className="flex items-start gap-2.5">
             <Icon name={it.icon} size={16} className="mt-0.5 shrink-0 text-ink-3" />
-            <span className="min-w-0 text-[12.5px] leading-snug">
+            <span className="min-w-0 text-[14px] leading-snug">
               <span className="block font-semibold text-ink">{it.what}</span>
               <span className="block text-ink-3">
                 {it.who}
@@ -528,7 +528,7 @@ export function SearchHero({ month }: { month: number }) {
         <HeroBackdrop rows={inSeason.slice(0, 3)} />
         <div className="relative">
           <h1 className="display max-w-[18ch] text-[34px] leading-[1.05] md:text-[52px]">{tr("Find your honeymoon", "Trouvez votre lune de miel")}</h1>
-          <p className="mt-2 text-[15px] text-ivory/75">
+          <p className="mt-2 text-[16px] text-ivory/75">
             {tr(`${ALL.length} places, scored for you two, with live weather, prices and visas.`, `${ALL.length} destinations notées pour vous deux, avec météo, prix et visas en direct.`)}
           </p>
 
@@ -576,14 +576,14 @@ export function SearchHero({ month }: { month: number }) {
             <Link
               href={placesHref(q, month)}
               scroll={false}
-              className="flex items-center justify-center gap-2 bg-clay-500 px-6 py-4 text-[15px] font-semibold text-white transition-colors hover:bg-clay-600 sm:col-span-2 lg:col-span-1"
+              className="flex items-center justify-center gap-2 bg-clay-500 px-6 py-4 text-[16px] font-semibold text-white transition-colors hover:bg-clay-600 sm:col-span-2 lg:col-span-1"
             >
               <Icon name="search" size={17} />
               <span className="num">{tr(`Show ${hits.length}`, `Voir les ${hits.length}`)}</span>
             </Link>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[14.5px]">
             <Toggle on={q.visa} onClick={() => set({ visa: !q.visa })} icon="passport" text={tr("No visa for either of us", "Sans visa pour nous deux")} n={count({ visa: true })} />
             <Toggle on={q.direct} onClick={() => set({ direct: !q.direct })} icon="plane" text={tr("Direct flight", "Vol direct")} n={count({ direct: true })} />
             {JSON.stringify(q) !== JSON.stringify(START) && (

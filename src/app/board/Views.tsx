@@ -49,7 +49,7 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
       </div>
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-[var(--radius-sm)] bg-line">
         {wd.map((d) => (
-          <div key={d} className="bg-linen px-2 py-1.5 text-[11.5px] font-semibold tracking-wide text-ink-3 uppercase">{d}</div>
+          <div key={d} className="bg-linen px-2 py-1.5 text-[13px] font-semibold tracking-wide text-ink-3 uppercase">{d}</div>
         ))}
         {cells.map((d, i) => {
           if (d < 1 || d > days) return <div key={i} className="min-h-[92px] bg-linen/50" />;
@@ -60,9 +60,9 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
           return (
             <div key={i} className={cx("min-h-[92px] bg-white p-1.5", trip && "bg-sage-50")}>
               <div className="mb-1 flex items-center gap-1">
-                <span className={cx("num grid h-6 min-w-6 place-items-center rounded-full px-1 text-[12.5px]", k === todayIso ? "bg-clay-500 font-semibold text-white" : "text-ink-2")}>{d}</span>
-                {wedding && <span className="truncate text-[11.5px] font-semibold text-clay-600">💍 {tr("Wedding", "Mariage")}</span>}
-                {trip && k === s.trip.start && <span className="truncate text-[11.5px] font-semibold text-sage-700">✈ {tr("Off we go", "Départ")}</span>}
+                <span className={cx("num grid h-6 min-w-6 place-items-center rounded-full px-1 text-[14px]", k === todayIso ? "bg-clay-500 font-semibold text-white" : "text-ink-2")}>{d}</span>
+                {wedding && <span className="truncate text-[13px] font-semibold text-clay-600">💍 {tr("Wedding", "Mariage")}</span>}
+                {trip && k === s.trip.start && <span className="truncate text-[13px] font-semibold text-sage-700">✈ {tr("Off we go", "Départ")}</span>}
               </div>
               <div className="flex flex-col gap-1">
                 {items.slice(0, 3).map(({ b, c }) => {
@@ -72,7 +72,7 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
                     <button
                       key={c.id}
                       onClick={() => onOpen(b, c)}
-                      className={cx("truncate rounded-[4px] px-1.5 py-0.5 text-left text-[12px] font-medium", st === "done" && "line-through opacity-60")}
+                      className={cx("truncate rounded-[4px] px-1.5 py-0.5 text-left text-[13.5px] font-medium", st === "done" && "line-through opacity-60")}
                       style={{ background: l ? LABEL_HEX[l.color].bg : "var(--color-linen)", color: l ? LABEL_HEX[l.color].fg : undefined }}
                       title={`${b.emoji} ${b.name} · ${c.title}`}
                     >
@@ -80,7 +80,7 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
                     </button>
                   );
                 })}
-                {items.length > 3 && <span className="px-1 text-[11.5px] font-semibold text-ink-3">+{items.length - 3}</span>}
+                {items.length > 3 && <span className="px-1 text-[13px] font-semibold text-ink-3">+{items.length - 3}</span>}
               </div>
             </div>
           );
@@ -110,8 +110,8 @@ export function TableView({ board, filter, onOpen }: { board: Board; filter: Car
   const shown = rows.slice((page - 1) * per, page * per);
   const H = ({ k, children }: { k: Sort; children: string }) => (
     <th className="px-3 py-2 text-left">
-      <button onClick={() => setSort(k)} className={cx("inline-flex items-center gap-1 text-[12px] font-semibold tracking-wide uppercase", sort === k ? "text-ink" : "text-ink-3 hover:text-ink")}>
-        {children} {sort === k && <Icon name="chevronDown" size={13} />}
+      <button onClick={() => setSort(k)} className={cx("inline-flex items-center gap-1 text-[13.5px] font-semibold tracking-wide uppercase", sort === k ? "text-ink" : "text-ink-3 hover:text-ink")}>
+        {children} {sort === k && <Icon name="chevronDown" size={15} />}
       </button>
     </th>
   );
@@ -119,14 +119,14 @@ export function TableView({ board, filter, onOpen }: { board: Board; filter: Car
   return (
     <div className="mx-4 mb-8 overflow-hidden rounded-[var(--radius-lg)] bg-ivory text-ink md:mx-6">
       <div className="scroll-x">
-        <table className="w-full min-w-[680px] text-[14px]">
+        <table className="w-full min-w-[680px] text-[15.5px]">
           <thead className="border-b border-line bg-linen/60">
             <tr>
               <H k="title">{tr("Card", "Carte")}</H>
               <H k="list">{tr("List", "Liste")}</H>
-              <th className="px-3 py-2 text-left text-[12px] font-semibold tracking-wide text-ink-3 uppercase">{tr("Labels", "Étiquettes")}</th>
+              <th className="px-3 py-2 text-left text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase">{tr("Labels", "Étiquettes")}</th>
               <H k="due">{tr("Due", "Échéance")}</H>
-              <th className="px-3 py-2 text-left text-[12px] font-semibold tracking-wide text-ink-3 uppercase">{tr("Who", "Qui")}</th>
+              <th className="px-3 py-2 text-left text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase">{tr("Who", "Qui")}</th>
             </tr>
           </thead>
           <tbody>
@@ -137,7 +137,7 @@ export function TableView({ board, filter, onOpen }: { board: Board; filter: Car
                 <tr key={c.id} onClick={() => onOpen(c)} className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-white">
                   <td className="px-3 py-2.5">
                     <span className={cx("font-medium", c.complete && "text-ink-3 line-through")}>{c.title}</span>
-                    {c.checklist.length > 0 && <span className="num ml-2 text-[12px] text-ink-3">{c.checklist.filter((x) => x.done).length}/{c.checklist.length}</span>}
+                    {c.checklist.length > 0 && <span className="num ml-2 text-[13.5px] text-ink-3">{c.checklist.filter((x) => x.done).length}/{c.checklist.length}</span>}
                   </td>
                   <td className="px-3 py-2.5 text-ink-2">{lists.find((l) => l.id === c.listId)?.name}</td>
                   <td className="px-3 py-2.5">
@@ -221,20 +221,20 @@ function Sticky({ m, author, onChange, onDelete, lang }: { m: Memo; author?: str
         autoFocus={!m.text}
         placeholder={tr("Write anything…", "Écrivez ce que vous voulez…")}
         onBlur={(e) => e.target.value !== m.text && onChange({ text: e.target.value })}
-        className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink [field-sizing:content] placeholder:text-ink/40 focus:outline-none"
+        className="w-full resize-none bg-transparent text-[16px] leading-relaxed text-ink [field-sizing:content] placeholder:text-ink/40 focus:outline-none"
         style={{ fontFamily: "var(--font-display)", minHeight: 72 }}
       />
-      <div className="mt-2 flex items-center gap-1 text-[11.5px] text-ink/55">
+      <div className="mt-2 flex items-center gap-1 text-[13px] text-ink/55">
         <span className="flex-1 truncate">{author}{author ? " · " : ""}{fmtDate(m.updatedAt, lang, { day: "numeric", month: "short" })}</span>
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           {MEMO_COLORS.map((k) => (
             <button key={k} onClick={() => onChange({ color: k })} aria-label={k} className={cx("h-4 w-4 rounded-full ring-1 ring-ink/15", m.color === k && "ring-2 ring-ink/60")} style={{ background: MEMO_HEX[k] }} />
           ))}
           <button className="ml-1 grid h-7 w-7 place-items-center rounded-full hover:bg-ink/8" onClick={() => onChange({ pinned: !m.pinned })} aria-label={m.pinned ? tr("Unpin", "Désépingler") : tr("Pin", "Épingler")}>
-            <Icon name="pin" size={14} />
+            <Icon name="pin" size={16} />
           </button>
           <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-ink/8" onClick={onDelete} aria-label={tr("Delete", "Supprimer")}>
-            <Icon name="trash" size={14} />
+            <Icon name="trash" size={16} />
           </button>
         </div>
       </div>

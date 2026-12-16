@@ -80,7 +80,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
             <Icon name="trash" size={16} /> {tr("Delete", "Supprimer")}
           </button>
           <span className="flex-1" />
-          <span className="text-[12px] text-ink-3">{relTime(c.updatedAt, lang)}</span>
+          <span className="text-[13.5px] text-ink-3">{relTime(c.updatedAt, lang)}</span>
         </div>
       }
     >
@@ -110,7 +110,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
         <div>
           <p className="eyebrow mb-1.5">{tr("Due", "Échéance")}</p>
           <div className="flex items-center gap-1.5">
-            <input type="date" value={c.due ?? ""} onChange={(e) => set({ due: e.target.value || undefined })} className="field h-8 w-[136px] px-2 text-[13px]" aria-label={tr("Due date", "Date d'échéance")} />
+            <input type="date" value={c.due ?? ""} onChange={(e) => set({ due: e.target.value || undefined })} className="field h-8 w-[136px] px-2 text-[14.5px]" aria-label={tr("Due date", "Date d'échéance")} />
           </div>
         </div>
         <div>
@@ -132,7 +132,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
               label={tr("Vote for this", "Voter pour")}
               onToggle={() => set({ votes: c.votes.includes(meId) ? c.votes.filter((v) => v !== meId) : [...c.votes, meId] })}
             />
-            <span className="num text-[13px] text-ink-3">{c.votes.length}/2</span>
+            <span className="num text-[14.5px] text-ink-3">{c.votes.length}/2</span>
           </div>
         </div>
       </div>
@@ -159,10 +159,10 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
               key={l.id}
               aria-pressed={on}
               onClick={() => set({ labels: on ? c.labels.filter((x) => x !== l.id) : [...c.labels, l.id] })}
-              className={cx("inline-flex h-7 items-center gap-1 rounded-[6px] px-2.5 text-[13px] font-semibold transition-[opacity,transform] active:scale-95", !on && "opacity-40 hover:opacity-80")}
+              className={cx("inline-flex h-7 items-center gap-1 rounded-[6px] px-2.5 text-[14.5px] font-semibold transition-[opacity,transform] active:scale-95", !on && "opacity-40 hover:opacity-80")}
               style={{ background: LABEL_HEX[l.color].bg, color: LABEL_HEX[l.color].fg }}
             >
-              {on && <Icon name="check" size={13} />}
+              {on && <Icon name="check" size={15} />}
               {l.name}
             </button>
           );
@@ -172,7 +172,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
           label={tr("New label", "Nouvelle étiquette")}
           trigger={({ toggle }) => (
             <button className="icon-btn h-7 w-7 bg-linen" onClick={toggle} aria-label={tr("New label", "Nouvelle étiquette")}>
-              <Icon name="plus" size={15} />
+              <Icon name="plus" size={17} />
             </button>
           )}
         >
@@ -191,7 +191,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
                 close();
               }}
             >
-              <input name="name" autoFocus placeholder={tr("Label name", "Nom")} className="field h-9 text-[14px]" />
+              <input name="name" autoFocus placeholder={tr("Label name", "Nom")} className="field h-9 text-[15.5px]" />
               <div className="mt-2 flex gap-1.5">
                 {LABEL_COLORS.map((k, i) => (
                   <label key={k} className="cursor-pointer">
@@ -212,7 +212,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
         key={c.id + "d"}
         defaultValue={c.desc ?? ""}
         placeholder={tr("Details, addresses, confirmation numbers…", "Détails, adresses, numéros de réservation…")}
-        className="field mb-6 min-h-[96px] text-[14.5px]"
+        className="field mb-6 min-h-[96px] text-[16px]"
         onBlur={(e) => e.target.value !== (c.desc ?? "") && set({ desc: e.target.value })}
       />
 
@@ -221,7 +221,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
         <p className="eyebrow">{tr("Checklist", "Checklist")}</p>
         {c.checklist.length > 0 && (
           <>
-            <span className="num text-[12px] font-semibold text-ink-3">{pct}%</span>
+            <span className="num text-[13.5px] font-semibold text-ink-3">{pct}%</span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
               <span className={cx("block h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out)]", pct === 100 ? "bg-sage-600" : "bg-sage-400")} style={{ width: `${pct}%` }} />
             </span>
@@ -237,7 +237,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
               </Checkbox>
             </div>
             <button className="icon-btn h-7 w-7 opacity-0 group-hover:opacity-100 focus:opacity-100" onClick={() => set({ checklist: c.checklist.filter((y) => y.id !== x.id) })} aria-label={tr("Remove", "Retirer")}>
-              <Icon name="close" size={14} />
+              <Icon name="close" size={16} />
             </button>
           </li>
         ))}
@@ -251,7 +251,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
           setNewItem("");
         }}
       >
-        <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder={tr("Add an item", "Ajouter un élément")} className="field h-9 text-[14px]" />
+        <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder={tr("Add an item", "Ajouter un élément")} className="field h-9 text-[15.5px]" />
         <button className="btn btn-secondary btn-sm h-9" disabled={!newItem.trim()}>{tr("Add", "Ajouter")}</button>
       </form>
 
@@ -259,7 +259,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
         <Accordion title={tr("Link and cost", "Lien et coût")} icon="link" meta={c.cost ? `${c.cost} €` : c.link ? "1" : undefined}>
           <label className="label">{tr("Link", "Lien")}</label>
           <div className="mb-3 flex gap-2">
-            <input key={c.id + "l"} defaultValue={c.link ?? ""} placeholder="https://" className="field h-10 text-[14px]" onBlur={(e) => set({ link: e.target.value.trim() || undefined })} />
+            <input key={c.id + "l"} defaultValue={c.link ?? ""} placeholder="https://" className="field h-10 text-[15.5px]" onBlur={(e) => set({ link: e.target.value.trim() || undefined })} />
             {c.link && (
               <a href={c.link} target="_blank" rel="noreferrer" className="icon-btn shrink-0 bg-linen" aria-label={tr("Open link", "Ouvrir le lien")}>
                 <Icon name="external" size={16} />
@@ -267,7 +267,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
             )}
           </div>
           <label className="label">{tr("Cost for the two of you (€)", "Coût pour vous deux (€)")}</label>
-          <input key={c.id + "c"} type="number" inputMode="decimal" defaultValue={c.cost ?? ""} className="field h-10 w-40 text-[14px]" onBlur={(e) => set({ cost: e.target.value ? Number(e.target.value) : undefined })} />
+          <input key={c.id + "c"} type="number" inputMode="decimal" defaultValue={c.cost ?? ""} className="field h-10 w-40 text-[15.5px]" onBlur={(e) => set({ cost: e.target.value ? Number(e.target.value) : undefined })} />
         </Accordion>
       </div>
 
@@ -283,7 +283,7 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
         }}
       >
         {meId && <Avatar name={s.travellers.find((t) => t.id === meId)?.name ?? "?"} tone={tone(meId)} size={30} />}
-        <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Write a comment…", "Écrire un commentaire…")} className="field h-10 text-[14px]" />
+        <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Write a comment…", "Écrire un commentaire…")} className="field h-10 text-[15.5px]" />
         <button className="btn btn-primary btn-sm h-10" disabled={!comment.trim()}>{tr("Send", "Envoyer")}</button>
       </form>
       <ul className="flex flex-col gap-3 pb-2">
@@ -293,8 +293,8 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
             <li key={m.id} className="flex gap-2.5" style={{ animation: "fade-up 240ms both" }}>
               <Avatar name={t?.name ?? "?"} tone={tone(m.who)} size={30} />
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px]"><span className="font-semibold">{t?.name}</span> <span className="text-ink-3">{relTime(m.at, lang)}</span></p>
-                <p className="mt-0.5 rounded-[var(--radius-sm)] bg-white px-3 py-2 text-[14px] shadow-[var(--shadow-1)]">{m.text}</p>
+                <p className="text-[14px]"><span className="font-semibold">{t?.name}</span> <span className="text-ink-3">{relTime(m.at, lang)}</span></p>
+                <p className="mt-0.5 rounded-[var(--radius-sm)] bg-white px-3 py-2 text-[15.5px] shadow-[var(--shadow-1)]">{m.text}</p>
               </div>
             </li>
           );

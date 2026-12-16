@@ -40,7 +40,7 @@ export function Reviews({ d }: { d: Destination }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         {/* the scoreboard */}
         <div className="rounded-[22px] bg-sage-700 p-6 text-white">
-          <p className="text-[11.5px] font-semibold tracking-[0.08em] uppercase opacity-70">{tr("Travellers' verdict on the hotels", "Le verdict des voyageurs sur les hôtels")}</p>
+          <p className="text-[13px] font-semibold tracking-[0.08em] uppercase opacity-70">{tr("Travellers' verdict on the hotels", "Le verdict des voyageurs sur les hôtels")}</p>
           {hotels.loading ? (
             <Skeleton className="mt-4 h-28 !bg-white/15" />
           ) : avg ? (
@@ -49,24 +49,24 @@ export function Reviews({ d }: { d: Destination }) {
                 <p className="display num text-[64px] leading-none">{fmtNum(avg, lang, 1)}</p>
                 <div className="pb-2">
                   <p className="flex gap-0.5">{Array.from({ length: 5 }, (_, i) => <span key={i} className={cx("size-3.5 rounded-full border-2 border-white", i < Math.round(avg) ? "bg-white" : "")} />)}</p>
-                  <p className="mt-1 text-[13px] opacity-80">{tr(`${fmtNum(reviews, lang, 0)} reviews of ${all.length} places to stay`, `${fmtNum(reviews, lang, 0)} avis sur ${all.length} hébergements`)}</p>
+                  <p className="mt-1 text-[14.5px] opacity-80">{tr(`${fmtNum(reviews, lang, 0)} reviews of ${all.length} places to stay`, `${fmtNum(reviews, lang, 0)} avis sur ${all.length} hébergements`)}</p>
                 </div>
               </div>
               <div className="mt-5 space-y-1.5">
                 {bands.map((b) => (
-                  <div key={b.k} className="flex items-center gap-3 text-[12.5px]">
+                  <div key={b.k} className="flex items-center gap-3 text-[14px]">
                     <span className="num w-12 shrink-0 opacity-80">{b.k}</span>
                     <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-white" style={{ width: `${(b.n / maxBand) * 100}%` }} /></span>
                     <span className="num w-6 text-right opacity-80">{b.n}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-[12.5px] opacity-80">
+              <p className="mt-4 text-[14px] opacity-80">
                 {avg >= 4.4 ? tr("Hotels here are loved: it's hard to pick badly.", "Les hôtels ici sont adorés : difficile de mal choisir.") : avg >= 4 ? tr("Mostly good; read the recent reviews before booking.", "Plutôt bons ; lisez les avis récents avant de réserver.") : tr("Mixed: choose with care and read the reviews.", "Inégal : choisissez avec soin et lisez les avis.")}
               </p>
             </>
           ) : (
-            <p className="mt-4 text-[14px] opacity-80">{tr("No hotel scores for this area yet.", "Pas encore de notes d'hôtels pour cette zone.")}</p>
+            <p className="mt-4 text-[15.5px] opacity-80">{tr("No hotel scores for this area yet.", "Pas encore de notes d'hôtels pour cette zone.")}</p>
           )}
         </div>
 
@@ -78,11 +78,11 @@ export function Reviews({ d }: { d: Destination }) {
                 <a key={h.key} href={h.url} target="_blank" rel="noreferrer" className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white">
                   <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
                     <SafeImg srcs={[taImg(h.image), h.image ? viaCache(taImg(h.image)!) : null]} alt={h.name} className="h-full w-full" imgClassName="group-hover:scale-105" />
-                    <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold">{i === 0 ? tr("Most loved", "Le plus aimé") : `#${i + 1}`}</span>
+                    <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[13px] font-semibold">{i === 0 ? tr("Most loved", "Le plus aimé") : `#${i + 1}`}</span>
                   </span>
                   <span className="flex flex-1 flex-col p-3">
-                    <span className="line-clamp-2 text-[13.5px] leading-snug font-semibold">{h.name}</span>
-                    <span className="mt-auto flex items-center gap-1.5 pt-2 text-[12px]">
+                    <span className="line-clamp-2 text-[15px] leading-snug font-semibold">{h.name}</span>
+                    <span className="mt-auto flex items-center gap-1.5 pt-2 text-[13.5px]">
                       <span className="num rounded-md bg-sage-700 px-1.5 py-0.5 font-semibold text-white">{fmtNum(h.rating!, lang, 1)}</span>
                       <span className="text-ink-3">{tr(`${fmtNum(h.reviews, lang, 0)} reviews`, `${fmtNum(h.reviews, lang, 0)} avis`)}</span>
                     </span>
@@ -94,7 +94,7 @@ export function Reviews({ d }: { d: Destination }) {
 
       {famous.length > 0 && (
         <div>
-          <p className="mb-3 text-[15px] font-semibold">{tr("What the world talks about here", "Ce dont le monde parle ici")}</p>
+          <p className="mb-3 text-[16px] font-semibold">{tr("What the world talks about here", "Ce dont le monde parle ici")}</p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {famous.map((t, i) => (
               <a key={t.key} href="#do" className="group relative aspect-[3/4] overflow-hidden rounded-[18px] bg-ink text-white">
@@ -103,7 +103,7 @@ export function Reviews({ d }: { d: Destination }) {
                 <span className="absolute top-3 left-3 display text-[34px] leading-none opacity-90">{i + 1}</span>
                 <span className="absolute right-3 bottom-3 left-3">
                   <span className="display block text-[19px] leading-tight">{t.name}</span>
-                  <span className="text-[11.5px] opacity-75">{tr(`in ${t.fame} encyclopedias`, `dans ${t.fame} encyclopédies`)}</span>
+                  <span className="text-[13px] opacity-75">{tr(`in ${t.fame} encyclopedias`, `dans ${t.fame} encyclopédies`)}</span>
                 </span>
               </a>
             ))}
@@ -114,7 +114,7 @@ export function Reviews({ d }: { d: Destination }) {
       <TripReports d={d} />
 
       <div>
-        <p className="mb-3 text-[15px] font-semibold">{tr("Read more reviews and forums", "Plus d'avis et de forums")}</p>
+        <p className="mb-3 text-[16px] font-semibold">{tr("Read more reviews and forums", "Plus d'avis et de forums")}</p>
         <Voices d={d} />
       </div>
       <SourceLine ids={["editorial"]} note={tr("hotel scores: Tripadvisor via Xotelo, live; fame: Wikidata; videos: YouTube", "notes d'hôtels : Tripadvisor via Xotelo, en direct ; notoriété : Wikidata ; vidéos : YouTube")} />
@@ -145,7 +145,7 @@ function TripReports({ d }: { d: Destination }) {
         <p className="display text-[26px] leading-none">{tr("Trip reports", "Récits de voyage")}</p>
         <div className="scroll-x flex gap-1.5">
           {tabs.map((t) => (
-            <button key={t.k} onClick={() => { setK(t.k); setPlaying(null); }} className={cx("shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors", k === t.k ? "bg-ivory text-ink" : "bg-white/10 hover:bg-white/20")}>{t.label}</button>
+            <button key={t.k} onClick={() => { setK(t.k); setPlaying(null); }} className={cx("shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium transition-colors", k === t.k ? "bg-ivory text-ink" : "bg-white/10 hover:bg-white/20")}>{t.label}</button>
           ))}
         </div>
       </div>
@@ -163,10 +163,10 @@ function TripReports({ d }: { d: Destination }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="aspect-video w-full object-cover" loading="lazy" />
               <span className="absolute inset-0 grid place-items-center"><span className="grid size-10 place-items-center rounded-full bg-white/90 text-ink"><Icon name="play" size={18} /></span></span>
-              {v.length && <span className="num absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1 text-[10.5px]">{v.length}</span>}
+              {v.length && <span className="num absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1 text-[12.5px]">{v.length}</span>}
             </span>
-            <span className="mt-2 line-clamp-2 block text-[13px] leading-snug font-semibold">{v.title}</span>
-            <span className="mt-0.5 block truncate text-[11.5px] text-ivory/60">{[v.channel, v.views, v.ago].filter(Boolean).join(" · ")}</span>
+            <span className="mt-2 line-clamp-2 block text-[14.5px] leading-snug font-semibold">{v.title}</span>
+            <span className="mt-0.5 block truncate text-[13px] text-ivory/60">{[v.channel, v.views, v.ago].filter(Boolean).join(" · ")}</span>
           </button>
         ))}
       </div>

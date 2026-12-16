@@ -58,7 +58,7 @@ export function TravellerForm({ t, onChange, compact, tripEnd }: { t: Traveller;
       </div>
 
       <p className="eyebrow mt-2 mb-3 flex items-center gap-2">
-        <Icon name="plane" size={14} /> {tr("Leaving from", "Départ")}
+        <Icon name="plane" size={16} /> {tr("Leaving from", "Départ")}
       </p>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field label={tr("Home town", "Ville de départ")}>
@@ -76,7 +76,7 @@ export function TravellerForm({ t, onChange, compact, tripEnd }: { t: Traveller;
       </div>
 
       <p className="eyebrow mt-2 mb-3 flex items-center gap-2">
-        <Icon name="passport" size={14} /> {tr("Travel documents", "Documents de voyage")}
+        <Icon name="passport" size={16} /> {tr("Travel documents", "Documents de voyage")}
       </p>
       <Field
         label={tr("Nationality (passports held)", "Nationalité (passeports détenus)")}
@@ -87,12 +87,12 @@ export function TravellerForm({ t, onChange, compact, tripEnd }: { t: Traveller;
             <span key={c} className="chip" data-on="true">
               <span aria-hidden>{flag(c)}</span> {countryName(c, lang)}
               <button aria-label={tr("Remove", "Retirer")} className="-mr-1 ml-0.5 grid h-5 w-5 place-items-center rounded-full hover:bg-white/20" onClick={() => set("nationalities", t.nationalities.filter((x) => x !== c))}>
-                <Icon name="close" size={12} />
+                <Icon name="close" size={14} />
               </button>
             </span>
           ))}
           <select
-            className="field h-8 w-auto rounded-full py-0 text-[13px]"
+            className="field h-8 w-auto rounded-full py-0 text-[14.5px]"
             value=""
             onChange={(e) => e.target.value && set("nationalities", [...new Set([...t.nationalities, e.target.value])])}
             aria-label={tr("Add a nationality", "Ajouter une nationalité")}
@@ -142,7 +142,7 @@ export function TravellerForm({ t, onChange, compact, tripEnd }: { t: Traveller;
       {!compact && (
         <>
           <p className="eyebrow mt-2 mb-3 flex items-center gap-2">
-            <Icon name="heart" size={14} /> {tr("Preferences", "Préférences")}
+            <Icon name="heart" size={16} /> {tr("Preferences", "Préférences")}
           </p>
           <Field label={tr("Long flights", "Les longs vols")}>
             <Segmented
@@ -183,10 +183,10 @@ function TagInput({ label, values, onChange, placeholder }: { label: string; val
     <Field label={label}>
       <div className={cx("field flex h-auto min-h-11 flex-wrap items-center gap-1.5 py-1.5")}>
         {values.map((v) => (
-          <span key={v} className="badge badge-sage h-7 pr-1 text-[12.5px]">
+          <span key={v} className="badge badge-sage h-7 pr-1 text-[14px]">
             {v}
             <button className="grid h-5 w-5 place-items-center rounded-full hover:bg-sage-200" onClick={() => onChange(values.filter((x) => x !== v))} aria-label="Remove">
-              <Icon name="close" size={11} />
+              <Icon name="close" size={13} />
             </button>
           </span>
         ))}

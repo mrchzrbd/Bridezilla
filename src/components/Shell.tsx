@@ -91,9 +91,9 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
         <button className="icon-btn -ml-2 md:hidden" onClick={() => setMenu(true)} aria-label={tr("Menu", "Menu")}>
           <Icon name="menu" />
         </button>
-        <Link href="/" className="mr-4 flex items-center gap-2" aria-label="Honeymoon HQ">
+        <Link href="/" className="mr-4 flex shrink-0 items-center gap-2" aria-label="Honeymoon HQ">
           <Logo />
-          <span className="display text-[19px] tracking-tight">
+          <span className="display whitespace-nowrap text-[19px] tracking-tight">
             Honeymoon <span className="italic text-clay-500">HQ</span>
           </span>
         </Link>
@@ -104,7 +104,7 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
                 href={n.href}
                 aria-current={active(path, n.href) ? "page" : undefined}
                 className={cx(
-                  "relative rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors",
+                  "relative rounded-full px-3.5 py-2 text-[15.5px] font-medium transition-colors",
                   active(path, n.href) ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:text-ink",
                 )}
               >
@@ -116,11 +116,11 @@ function TopBar({ path, onSearch }: { path: string; onSearch: () => void }) {
         <div className="flex-1" />
         <button
           onClick={onSearch}
-          className="hidden h-10 items-center gap-2 rounded-full bg-white pr-2 pl-3.5 text-[13.5px] text-ink-3 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] lg:flex"
+          className="hidden h-10 items-center gap-2 rounded-full bg-white pr-2 pl-3.5 text-[15px] text-ink-3 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] lg:flex"
         >
           <Icon name="search" size={16} />
           <span className="pr-6">{tr("Search everything", "Tout rechercher")}</span>
-          <kbd className="rounded-md bg-linen px-1.5 py-0.5 font-sans text-[12px] font-semibold text-ink-3">Ctrl K</kbd>
+          <kbd className="rounded-md bg-linen px-1.5 py-0.5 font-sans text-[13.5px] font-semibold text-ink-3">Ctrl K</kbd>
         </button>
         <button className="icon-btn lg:hidden" onClick={onSearch} aria-label={tr("Search", "Rechercher")}>
           <Icon name="search" />
@@ -137,7 +137,7 @@ function MatchCount() {
   const { s } = useStore();
   const n = Object.values(s.hearts).filter((w) => w.length >= 2).length;
   if (!n) return null;
-  return <span key={n} className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[11.5px] font-bold text-white" style={{ animation: "pop 400ms var(--ease-spring) both" }}>{n}</span>;
+  return <span key={n} className="num ml-1.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-clay-500 px-1 text-[13px] font-bold text-white" style={{ animation: "pop 400ms var(--ease-spring) both" }}>{n}</span>;
 }
 
 function AccountMenu() {
@@ -176,8 +176,8 @@ function AccountMenu() {
             <div className="flex items-center gap-3 px-2.5 pt-2 pb-3">
               <Avatar name={me.name} tone={me.id === s.travellers[0]?.id ? "clay" : "sage"} size={40} />
               <div className="min-w-0">
-                <p className="truncate text-[14.5px] font-semibold">{me.name}</p>
-                <p className="truncate text-[12.5px] text-ink-3">{L(me.nickname)}</p>
+                <p className="truncate text-[16px] font-semibold">{me.name}</p>
+                <p className="truncate text-[14px] text-ink-3">{L(me.nickname)}</p>
               </div>
             </div>
             <div className="mx-2.5 mb-2">
@@ -204,7 +204,7 @@ function AccountMenu() {
                 </MenuItem>
               )}
             </div>
-            <p className="flex items-center gap-2 border-t border-line px-2.5 pt-2.5 pb-1.5 text-[12px] text-ink-3">
+            <p className="flex items-center gap-2 border-t border-line px-2.5 pt-2.5 pb-1.5 text-[13.5px] text-ink-3">
               <span className={cx("h-1.5 w-1.5 rounded-full", sync === "synced" ? "bg-sage-500" : sync === "local" ? "bg-ink-3" : "bg-ochre")} />
               {syncLabel[sync]}
             </p>
@@ -254,7 +254,7 @@ function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => voi
     <Sheet open={open} onClose={onClose} title="Honeymoon HQ" subtitle={tr(`Where you are: ${L(stage)}`, `Où vous en êtes : ${L(stage)}`)}>
       <nav className="flex flex-col">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className={cx("flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium", active(path, l.href) ? "bg-white shadow-[var(--shadow-1)]" : "hover:bg-linen")}>
+          <Link key={l.href} href={l.href} className={cx("flex items-center gap-3 rounded-xl px-3 py-3 text-[16px] font-medium", active(path, l.href) ? "bg-white shadow-[var(--shadow-1)]" : "hover:bg-linen")}>
             <Icon name={l.icon} className="text-ink-3" />
             {l.label}
           </Link>
@@ -272,7 +272,7 @@ function BottomTabs({ path }: { path: string }) {
         {NAV.map((n) => {
           const on = active(path, n.href);
           return (
-            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11.5px] font-medium">
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-1 pt-2.5 pb-2 text-[13px] font-medium">
               <span className={cx("grid h-8 w-12 place-items-center rounded-full transition-colors duration-200", on ? "bg-sage-100 text-sage-800" : "text-ink-3")}>
                 <Icon name={n.icon} size={20} fill={on && n.icon === "heart" ? "currentColor" : "none"} />
               </span>

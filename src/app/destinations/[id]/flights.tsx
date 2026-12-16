@@ -36,7 +36,7 @@ export const logo = (code: string | null) => (code ? `https://pics.avs.io/120/40
 function Logo({ code, name, className }: { code: string | null; name: string; className?: string }) {
   const [bad, setBad] = useState(false);
   const src = logo(code);
-  if (!src || bad) return <span className={cx("inline-flex h-6 items-center rounded-md bg-linen px-2 text-[11px] font-semibold text-ink-2", className)}>{name}</span>;
+  if (!src || bad) return <span className={cx("inline-flex h-6 items-center rounded-md bg-linen px-2 text-[13px] font-semibold text-ink-2", className)}>{name}</span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={name} title={name} onError={() => setBad(true)} className={cx("h-6 w-auto object-contain", className)} loading="lazy" />;
 }
@@ -70,9 +70,9 @@ export function Flights({ d }: { d: Destination }) {
         <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="flex flex-col border-b border-ivory/10 lg:border-r lg:border-b-0">
             <div className="px-5 pt-4 pb-2">
-              <p className="text-[12px] font-semibold tracking-wide text-ivory/60 uppercase">{tr("Paris to", "Paris →")} {place}</p>
+              <p className="text-[13.5px] font-semibold tracking-wide text-ivory/60 uppercase">{tr("Paris to", "Paris →")} {place}</p>
               <p className="display mt-1 text-[34px] leading-none md:text-[44px]">{opt ? hhmm(opt.hours) : hoursLabel(d.flightHours)}</p>
-              <p className="mt-1 text-[13px] text-ivory/70">
+              <p className="mt-1 text-[14.5px] text-ivory/70">
                 {opt ? (opt.via ? tr(`one change in ${opt.via.city.en}`, `une escale à ${opt.via.city.fr}`) : tr("non-stop", "sans escale")) : d.direct ? tr("direct flights exist", "vols directs possibles") : tr("usually one stop", "souvent une escale")}
               </p>
             </div>
@@ -82,13 +82,13 @@ export function Flights({ d }: { d: Destination }) {
           </div>
           <div className="flex max-h-[460px] flex-col">
             <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
-              <p className="text-[14px] font-semibold">{tr("Ways to fly there", "Les façons d'y aller")}</p>
-              {data && <span className="text-[11.5px] text-ivory/50">{iata} · {tr(`${data.airlines} airlines`, `${data.airlines} compagnies`)}</span>}
+              <p className="text-[15.5px] font-semibold">{tr("Ways to fly there", "Les façons d'y aller")}</p>
+              {data && <span className="text-[13px] text-ivory/50">{iata} · {tr(`${data.airlines} airlines`, `${data.airlines} compagnies`)}</span>}
             </div>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 pb-3">
               {loading && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[74px] !bg-white/10" />)}
               {!loading && (error || !options.length) && (
-                <p className="px-2 py-6 text-[13.5px] text-ivory/70">
+                <p className="px-2 py-6 text-[15px] text-ivory/70">
                   {tr(`Usually ${d.direct ? "direct" : "one or two changes"}, about ${hoursLabel(d.flightHours)} door to door. The searches below show every combination for your dates.`, `En général ${d.direct ? "direct" : "une ou deux escales"}, environ ${hoursLabel(d.flightHours)} porte à porte. Les recherches ci-dessous montrent toutes les combinaisons à vos dates.`)}
                 </p>
               )}
@@ -100,10 +100,10 @@ export function Flights({ d }: { d: Destination }) {
                   className={cx("w-full rounded-[14px] p-3 text-left transition-colors", i === sel ? "bg-ivory text-ink" : "bg-white/5 hover:bg-white/10")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold">
+                    <span className="text-[15.5px] font-semibold">
                       {o.via ? tr(`Via ${o.via.city.en}`, `Via ${o.via.city.fr}`) : tr("Direct from Paris", "Direct depuis Paris")}
                     </span>
-                    <span className="num text-[14px] font-semibold">{hhmm(o.hours)}</span>
+                    <span className="num text-[15.5px] font-semibold">{hhmm(o.hours)}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {o.airlines.slice(0, 4).map((a) => (
@@ -150,7 +150,7 @@ export function Flights({ d }: { d: Destination }) {
 
 function Badge({ tone, children }: { tone: "sage" | "ochre" | "clay"; children: React.ReactNode }) {
   const c = { sage: "bg-sage-100 text-sage-800", ochre: "bg-ochre-50 text-[#5d4310]", clay: "bg-clay-100 text-clay-800" }[tone];
-  return <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold", c)}>{children}</span>;
+  return <span className={cx("rounded-full px-2 py-0.5 text-[13px] font-semibold", c)}>{children}</span>;
 }
 
 /* ================================================================== route map */
@@ -229,10 +229,10 @@ function OptionDetail({ d, o, iata, start, end, cabin }: { d: Destination; o: Op
   const kiwi = `https://www.kiwi.com/fr/search/results/paris-france/${iata.toLowerCase()}/${start ?? "anytime"}/${end ?? "no-return"}?adults=2`;
   return (
     <div className="grid gap-4 border-t border-ivory/10 p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14.5px]">
         {o.legs.map((l, i) => (
           <span key={i} className="flex items-center gap-2">
-            {i > 0 && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11.5px] text-ivory/70">{tr("change", "escale")} ~{o.legs[0].km < 2500 && o.legs[1].km < 2500 ? "1 h 30" : "2 h"}</span>}
+            {i > 0 && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[13px] text-ivory/70">{tr("change", "escale")} ~{o.legs[0].km < 2500 && o.legs[1].km < 2500 ? "1 h 30" : "2 h"}</span>}
             <span className="font-semibold">{l.from}</span>
             <span className="text-ivory/50">→</span>
             <span className="font-semibold">{l.to}</span>
@@ -240,7 +240,7 @@ function OptionDetail({ d, o, iata, start, end, cabin }: { d: Destination; o: Op
           </span>
         ))}
         {o.via && o.firstLeg.length > 0 && (
-          <span className="w-full text-[12px] text-ivory/60">
+          <span className="w-full text-[13.5px] text-ivory/60">
             {tr("Paris to", "Paris →")} {o.via.city[lang]} : {o.firstLeg.map((a) => a.name).join(", ")}
             {o.oneAirline ? tr(` · ${o.oneAirline} sells both legs on one ticket, bags go straight through`, ` · ${o.oneAirline} vend les deux vols sur un billet, bagages enregistrés jusqu'au bout`) : ""}
           </span>
@@ -248,7 +248,7 @@ function OptionDetail({ d, o, iata, start, end, cabin }: { d: Destination; o: Op
       </div>
       <div className="flex flex-wrap gap-2">
         <a href={gf} target="_blank" rel="noreferrer" className="btn btn-sm bg-clay-500 text-white hover:bg-clay-600">
-          <Icon name="plane" size={15} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}
+          <Icon name="plane" size={17} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}
         </a>
         <a href={sky} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Skyscanner</a>
         <a href={kayak} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Kayak</a>
@@ -290,29 +290,29 @@ function SearchBar({ d, iata, place, start, end, cabin, onCabin, onDates, tripSt
     <div className="rounded-[20px] border border-line bg-white p-3 shadow-[var(--shadow-1)] md:p-4">
       <div className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] md:items-end">
         <div className="flex items-center gap-2 rounded-[14px] bg-linen px-3 py-2.5">
-          <span className="text-[15px] font-bold">PAR</span>
-          <Icon name="plane" size={15} className="text-clay-500" />
-          <span className="text-[15px] font-bold">{iata}</span>
-          <span className="truncate text-[12.5px] text-ink-3">{place}</span>
+          <span className="text-[16px] font-bold">PAR</span>
+          <Icon name="plane" size={17} className="text-clay-500" />
+          <span className="text-[16px] font-bold">{iata}</span>
+          <span className="truncate text-[14px] text-ink-3">{place}</span>
         </div>
         <label className="block">
-          <span className="mb-1 block text-[11.5px] font-semibold text-ink-3">{tr("Leave", "Aller")}</span>
+          <span className="mb-1 block text-[13px] font-semibold text-ink-3">{tr("Leave", "Aller")}</span>
           <input type="date" className="field !py-2" value={start ?? ""} onChange={(e) => onDates(e.target.value || null, end)} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11.5px] font-semibold text-ink-3">{tr("Come back", "Retour")}{nights != null && nights > 0 ? <span className="font-normal"> · {tr(`${nights} nights`, `${nights} nuits`)}</span> : null}</span>
+          <span className="mb-1 block text-[13px] font-semibold text-ink-3">{tr("Come back", "Retour")}{nights != null && nights > 0 ? <span className="font-normal"> · {tr(`${nights} nights`, `${nights} nuits`)}</span> : null}</span>
           <input type="date" className="field !py-2" min={start ?? undefined} value={end ?? ""} onChange={(e) => onDates(start, e.target.value || null)} />
         </label>
         <div className="flex gap-1 rounded-[12px] bg-linen p-1" role="group" aria-label={tr("Cabin", "Classe")}>
           {([["e", tr("Economy", "Éco")], ["p", tr("Premium", "Premium")], ["b", tr("Business", "Affaires")]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => onCabin(k)} aria-pressed={cabin === k} className={cx("rounded-[9px] px-2.5 py-1.5 text-[12.5px] font-semibold", cabin === k ? "bg-white shadow-sm" : "text-ink-3")}>{l}</button>
+            <button key={k} onClick={() => onCabin(k)} aria-pressed={cabin === k} className={cx("rounded-[9px] px-2.5 py-1.5 text-[14px] font-semibold", cabin === k ? "bg-white shadow-sm" : "text-ink-3")}>{l}</button>
           ))}
         </div>
         <a href={gf} target="_blank" rel="noreferrer" className="btn bg-clay-500 text-white hover:bg-clay-600">
           <Icon name="search" size={16} /> {tr("See prices on Google Flights", "Voir les prix sur Google Flights")}
         </a>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14px]">
         <span className="text-ink-3">{tr("Return · prices in € · set 2 adults on the next page", "Aller-retour · prix en € · indiquez 2 adultes sur la page suivante")}</span>
         <span className="flex gap-1">
           <button onClick={() => shift(-1)} className="rounded-full bg-linen px-2 py-0.5 font-semibold" title={tr("Leave a day earlier", "Partir un jour plus tôt")}>−1 {tr("day", "j")}</button>
@@ -351,12 +351,12 @@ function Fares({ d, month, start, fares, iata }: { d: Destination; month: number
   const cheapest = fares?.[0];
   return (
     <div className="card flex flex-col p-5">
-      <p className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="euro" size={16} className="text-sage-600" />{tr("What flights cost", "Ce que coûtent les vols")}</p>
+      <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Icon name="euro" size={16} className="text-sage-600" />{tr("What flights cost", "Ce que coûtent les vols")}</p>
       {cheapest ? (
         <div className="mt-3">
           <p className="display num text-[34px] leading-none">{fmtMoney(cheapest.price, lang)}</p>
-          <p className="mt-1 text-[12.5px] text-ink-3">{tr("cheapest return found lately, per person", "aller-retour le moins cher vu récemment, par personne")} · {cheapest.airline} · {cheapest.transfers === 0 ? tr("direct", "direct") : tr(`${cheapest.transfers} stop`, `${cheapest.transfers} escale`)}</p>
-          <ul className="mt-3 space-y-1 text-[12.5px]">
+          <p className="mt-1 text-[14px] text-ink-3">{tr("cheapest return found lately, per person", "aller-retour le moins cher vu récemment, par personne")} · {cheapest.airline} · {cheapest.transfers === 0 ? tr("direct", "direct") : tr(`${cheapest.transfers} stop`, `${cheapest.transfers} escale`)}</p>
+          <ul className="mt-3 space-y-1 text-[14px]">
             {fares!.slice(1, 5).map((f) => (
               <li key={f.link} className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2"><Logo code={f.airline} name={f.airline} className="!h-4" />{f.departure_at.slice(5, 10)} → {f.return_at?.slice(5, 10)}</span>
@@ -368,7 +368,7 @@ function Fares({ d, month, start, fares, iata }: { d: Destination; month: number
       ) : (
         <div className="mt-3">
           <p className="display num text-[30px] leading-none">{fmtMoney(lo, lang)} – {fmtMoney(hi, lang)}</p>
-          <p className="mt-1 text-[12.5px] text-ink-3">{tr("usual economy return per person; summer sits high", "aller-retour éco habituel par personne ; l'été est en haut")}</p>
+          <p className="mt-1 text-[14px] text-ink-3">{tr("usual economy return per person; summer sits high", "aller-retour éco habituel par personne ; l'été est en haut")}</p>
         </div>
       )}
       <div className="mt-4 flex h-[88px] items-end gap-1">
@@ -376,15 +376,15 @@ function Fares({ d, month, start, fares, iata }: { d: Destination; month: number
           const m = i + 1, v = at(m);
           return (
             <div key={m} className="group relative flex flex-1 flex-col items-center gap-1">
-              <span className="pointer-events-none absolute -top-5 hidden rounded bg-ink px-1 text-[10px] whitespace-nowrap text-ivory group-hover:block">{fmtMoney(v, lang)}</span>
+              <span className="pointer-events-none absolute -top-5 hidden rounded bg-ink px-1 text-[12px] whitespace-nowrap text-ivory group-hover:block">{fmtMoney(v, lang)}</span>
               <span className={cx("w-full rounded-t-[4px] transition-colors", m === month ? "bg-clay-500" : "bg-sand group-hover:bg-sage-300")} style={{ height: `${20 + ((v - lo) / Math.max(1, hi - lo)) * 60}px` }} />
-              <span className={cx("text-[10px] capitalize", m === month ? "font-semibold text-clay-600" : "text-ink-3")}>{MONTHS[lang][i].slice(0, 1)}</span>
+              <span className={cx("text-[12px] capitalize", m === month ? "font-semibold text-clay-600" : "text-ink-3")}>{MONTHS[lang][i].slice(0, 1)}</span>
             </div>
           );
         })}
       </div>
-      <p className="mt-1 text-[11px] text-ink-3">{tr("Typical pattern through the year, your month in clay", "Tendance habituelle sur l'année, votre mois en terracotta")}</p>
-      <div className="mt-auto space-y-2 border-t border-line pt-3 text-[13px]">
+      <p className="mt-1 text-[13px] text-ink-3">{tr("Typical pattern through the year, your month in clay", "Tendance habituelle sur l'année, votre mois en terracotta")}</p>
+      <div className="mt-auto space-y-2 border-t border-line pt-3 text-[14.5px]">
         {window && <p><span className="font-semibold">{tr("Best time to book: ", "Meilleur moment pour réserver : ")}</span>{window}</p>}
         <p className="text-ink-3">{tr("Turn on Google Flights price tracking for your dates: it emails you when fares drop.", "Activez le suivi des prix Google Flights à vos dates : un e-mail quand les prix baissent.")}</p>
       </div>
@@ -415,26 +415,26 @@ function TravelDay({ d, o, start }: { d: Destination; o: Option | undefined; sta
   ];
   return (
     <div className="card p-5">
-      <p className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="clock" size={16} className="text-sage-600" />{tr("Your travel day", "Votre jour de voyage")}</p>
+      <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Icon name="clock" size={16} className="text-sage-600" />{tr("Your travel day", "Votre jour de voyage")}</p>
       <ol className="relative mt-4 space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[13px] before:w-px before:bg-line">
         {steps.map((s, i) => (
           <li key={i} className="relative flex gap-3">
-            <span className={cx("z-10 grid size-7 shrink-0 place-items-center rounded-full", i === steps.length - 1 ? "bg-clay-500 text-white" : "bg-linen text-ink-2")}><Icon name={s.icon} size={14} /></span>
+            <span className={cx("z-10 grid size-7 shrink-0 place-items-center rounded-full", i === steps.length - 1 ? "bg-clay-500 text-white" : "bg-linen text-ink-2")}><Icon name={s.icon} size={16} /></span>
             <span>
-              <span className="num block text-[12px] font-semibold text-ink-3 capitalize">{s.when}</span>
-              <span className="text-[13.5px]">{s.text}</span>
+              <span className="num block text-[13.5px] font-semibold text-ink-3 capitalize">{s.when}</span>
+              <span className="text-[15px]">{s.text}</span>
             </span>
           </li>
         ))}
       </ol>
-      <div className="mt-4 rounded-[12px] bg-sage-50 p-3 text-[12.5px] text-sage-800">
+      <div className="mt-4 rounded-[12px] bg-sage-50 p-3 text-[14px] text-sage-800">
         {Math.abs(d.timeDiff) < 3
           ? tr("Hardly any jet lag: enjoy the first evening.", "Presque pas de décalage : profitez du premier soir.")
           : east
             ? tr(`Flying east, ${Math.abs(d.timeDiff)} h ahead: sleep on the long leg, get daylight on arrival, keep day 1 light.`, `Vers l'est, ${Math.abs(d.timeDiff)} h d'avance : dormez sur le long vol, prenez le soleil à l'arrivée, journée 1 légère.`)
             : tr(`Flying west, ${Math.abs(d.timeDiff)} h behind: stay awake until 9 pm local the first night.`, `Vers l'ouest, ${Math.abs(d.timeDiff)} h de retard : tenez jusqu'à 21 h heure locale le premier soir.`)}
       </div>
-      <p className="mt-2 text-[11px] text-ink-3">{tr("Typical departure times; your tickets have the real ones.", "Horaires habituels ; vos billets ont les vrais.")}</p>
+      <p className="mt-2 text-[13px] text-ink-3">{tr("Typical departure times; your tickets have the real ones.", "Horaires habituels ; vos billets ont les vrais.")}</p>
     </div>
   );
 }
@@ -450,13 +450,13 @@ function Landing({ d, airport }: { d: Destination; airport: FlightData["airport"
   const far = km != null && km > 220;
   return (
     <div className="card flex flex-col p-5">
-      <p className="flex items-center gap-2 text-[14px] font-semibold"><Icon name="car" size={16} className="text-sage-600" />{tr("Landing and getting to the hotel", "Atterrir et rejoindre l'hôtel")}</p>
+      <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Icon name="car" size={16} className="text-sage-600" />{tr("Landing and getting to the hotel", "Atterrir et rejoindre l'hôtel")}</p>
       {airport ? (
         <>
-          <p className="mt-3 text-[13px] text-ink-3">{airport.name} ({airport.iata})</p>
+          <p className="mt-3 text-[14.5px] text-ink-3">{airport.name} ({airport.iata})</p>
           <div className="mt-2 flex items-end gap-6">
-            <div><p className="display num text-[30px] leading-none">{km} km</p><p className="text-[12px] text-ink-3">{tr("by road, roughly", "par la route, environ")}</p></div>
-            <div><p className="display num text-[30px] leading-none">{far ? "✈︎ / ⛴" : mins! >= 60 ? `${Math.floor(mins! / 60)} h ${String(mins! % 60).padStart(2, "0")}` : `${mins} min`}</p><p className="text-[12px] text-ink-3">{far ? tr("short flight or ferry", "petit vol ou ferry") : tr("by car or taxi", "en voiture ou taxi")}</p></div>
+            <div><p className="display num text-[30px] leading-none">{km} km</p><p className="text-[13.5px] text-ink-3">{tr("by road, roughly", "par la route, environ")}</p></div>
+            <div><p className="display num text-[30px] leading-none">{far ? "✈︎ / ⛴" : mins! >= 60 ? `${Math.floor(mins! / 60)} h ${String(mins! % 60).padStart(2, "0")}` : `${mins} min`}</p><p className="text-[13.5px] text-ink-3">{far ? tr("short flight or ferry", "petit vol ou ferry") : tr("by car or taxi", "en voiture ou taxi")}</p></div>
           </div>
         </>
       ) : (
@@ -464,13 +464,13 @@ function Landing({ d, airport }: { d: Destination; airport: FlightData["airport"
       )}
       {kit && (
         <div className="mt-4">
-          <p className="text-[12px] font-semibold text-ink-3">{tr("What locals use", "Ce qu'utilisent les locaux")}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">{kit.rides.map((r) => <span key={r} className="chip !py-1 text-[12.5px]">{r}</span>)}</div>
+          <p className="text-[13.5px] font-semibold text-ink-3">{tr("What locals use", "Ce qu'utilisent les locaux")}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">{kit.rides.map((r) => <span key={r} className="chip !py-1 text-[14px]">{r}</span>)}</div>
         </div>
       )}
-      <ul className="mt-auto space-y-1.5 border-t border-line pt-3 text-[12.5px] text-ink-2">
-        <li className="flex gap-2"><Icon name="check" size={14} className="mt-0.5 shrink-0 text-sage-600" />{tr("Book the hotel's pickup for the first night: after a long flight, one less thing.", "Réservez le transfert de l'hôtel le premier soir : après un long vol, un souci de moins.")}</li>
-        <li className="flex gap-2"><Icon name="check" size={14} className="mt-0.5 shrink-0 text-sage-600" />{tr("Only take taxis from the official rank or the app.", "Taxis seulement à la station officielle ou via l'appli.")}</li>
+      <ul className="mt-auto space-y-1.5 border-t border-line pt-3 text-[14px] text-ink-2">
+        <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-sage-600" />{tr("Book the hotel's pickup for the first night: after a long flight, one less thing.", "Réservez le transfert de l'hôtel le premier soir : après un long vol, un souci de moins.")}</li>
+        <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-sage-600" />{tr("Only take taxis from the official rank or the app.", "Taxis seulement à la station officielle ou via l'appli.")}</li>
       </ul>
     </div>
   );
@@ -491,14 +491,14 @@ function FlyBetter({ d }: { d: Destination }) {
   return (
     <div className="rounded-[16px] bg-linen/70 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="px-1 text-[12.5px] font-semibold text-ink-3">{tr("Fly better", "Voler mieux")}</span>
+        <span className="px-1 text-[14px] font-semibold text-ink-3">{tr("Fly better", "Voler mieux")}</span>
         {tips.map((x, i) => (
-          <button key={x.t} onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", open === i ? "bg-ink text-white" : "bg-white hover:bg-white/70")}>
-            <Icon name={x.icon} size={14} className={open === i ? "text-clay-300" : "text-clay-600"} />{x.t}
+          <button key={x.t} onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14.5px] font-semibold transition-colors", open === i ? "bg-ink text-white" : "bg-white hover:bg-white/70")}>
+            <Icon name={x.icon} size={16} className={open === i ? "text-clay-300" : "text-clay-600"} />{x.t}
           </button>
         ))}
       </div>
-      {open != null && <p className="mt-2.5 px-1 text-[13.5px] text-ink-2">{tips[open].b}</p>}
+      {open != null && <p className="mt-2.5 px-1 text-[15px] text-ink-2">{tips[open].b}</p>}
     </div>
   );
 }

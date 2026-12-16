@@ -76,12 +76,18 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
   const title = page.replace(/"/g, "");
   // the page's own ID first, in a light query (walking up the parents can time out on big cities)
   const page_ = `?a schema:about ?i ; schema:isPartOf <https://en.wikivoyage.org/> ; schema:name "${title}"@en .`;
-  const [ownRows, upRows] = await Promise.all([
+  // all four lookups at once (they used to run one after another): own ID, parents' IDs,
+  // well-known places nearby, and the whole country as a last resort
+  const [ownRows, upRows, countryRows, near] = await Promise.all([
     sparql(`SELECT ?own ?c WHERE { ${page_} OPTIONAL { ?i wdt:P3134 ?own } OPTIONAL { ?i wdt:P625 ?c } } LIMIT 10`).catch(() => []),
     sparql(`SELECT ?up WHERE { ${page_} ?i wdt:P131+ ?p . ?p wdt:P3134 ?up } LIMIT 10`).catch(() => []),
+    sparql(`SELECT ?up ?iso WHERE { ${page_} ?i wdt:P17 ?co . ?co wdt:P297 ?iso . OPTIONAL { ?co wdt:P3134 ?up } } LIMIT 3`).catch(() => []),
+    sparql(`SELECT ?ta ?sl WHERE {
+    SERVICE wikibase:around { ?i wdt:P625 ?c . bd:serviceParam wikibase:center "Point(${fallback[1]} ${fallback[0]})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "25" . }
+    ?i wdt:P3134 ?ta ; wikibase:sitelinks ?sl . FILTER(?sl > 4)
+    FILTER(REGEX(STR(?ta), "^g?[0-9]+$"))
+  } ORDER BY DESC(?sl) LIMIT 4`).catch(() => []),
   ]);
-  // last resort: the whole country, whose top hotels name their town's ID in their URLs
-  const countryRows = await sparql(`SELECT ?up ?iso WHERE { ${page_} ?i wdt:P17 ?co . ?co wdt:P297 ?iso . OPTIONAL { ?co wdt:P3134 ?up } } LIMIT 3`).catch(() => []);
   const countryGeo = countryRows.map((r) => r.up?.value ?? COUNTRY_GEO[r.iso?.value ?? ""]).filter(Boolean);
   const rows = [...ownRows, ...upRows];
   const list: Candidate[] = [];
@@ -95,12 +101,6 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
     if (g && !list.some((c) => c.geo === g)) list.push({ geo: g, exact });
   };
   rows.forEach((r) => add(r.own?.value, true));
-  // nearby places that are well known (many Wikipedia languages), never single hotels
-  const near = await sparql(`SELECT ?ta ?sl WHERE {
-    SERVICE wikibase:around { ?i wdt:P625 ?c . bd:serviceParam wikibase:center "Point(${at[1]} ${at[0]})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "25" . }
-    ?i wdt:P3134 ?ta ; wikibase:sitelinks ?sl . FILTER(?sl > 4)
-    FILTER(REGEX(STR(?ta), "^g?[0-9]+$"))
-  } ORDER BY DESC(?sl) LIMIT 4`).catch(() => []);
   near.forEach((r) => add(r.ta?.value, false));
   rows.forEach((r) => add(r.up?.value, false));
   const out = list.slice(0, 6);

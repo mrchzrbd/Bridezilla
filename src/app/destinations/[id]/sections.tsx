@@ -46,7 +46,7 @@ export function SectionNav({ items }: { items: { id: string; label: string }[] }
             key={i.id}
             data-id={i.id}
             href={`#${i.id}`}
-            className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors", active === i.id ? "bg-ink text-ivory" : "text-ink-2 hover:bg-sand/70")}
+            className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[15px] font-medium transition-colors", active === i.id ? "bg-ink text-ivory" : "text-ink-2 hover:bg-sand/70")}
           >
             {i.label}
           </a>
@@ -61,7 +61,7 @@ export function Block({ id, title, kicker, children, className, action }: { id: 
     <section id={id} className={cx("scroll-mt-32 pt-12", className)}>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          {kicker && <p className="mb-1 text-[13px] font-semibold text-clay-600">{kicker}</p>}
+          {kicker && <p className="mb-1 text-[14.5px] font-semibold text-clay-600">{kicker}</p>}
           <h2 className="display text-[28px] leading-tight md:text-[34px]">{title}</h2>
         </div>
         {action}
@@ -90,8 +90,8 @@ export function HeroMosaic({ gallery, hero, title, children }: { gallery: Pic[];
           <button key={g.src} onClick={() => setOpen(i + 1)} className={cx("group relative hidden overflow-hidden md:block", i === 0 ? "rounded-tr-[var(--radius-xl)]" : "rounded-br-[var(--radius-xl)]")} aria-label={g.alt}>
             <Photo src={g.src.replace(/\/(1280|1920)px-/, "/960px-")} alt={g.alt} className="h-full w-full transition-transform duration-700 group-hover:scale-105" />
             {i === 1 && gallery.length > 3 && (
-              <span className="absolute right-3 bottom-3 rounded-full bg-ink/75 px-3 py-1.5 text-[13px] font-semibold text-ivory backdrop-blur">
-                <Icon name="camera" size={14} className="mr-1.5 inline" />
+              <span className="absolute right-3 bottom-3 rounded-full bg-ink/75 px-3 py-1.5 text-[14.5px] font-semibold text-ivory backdrop-blur">
+                <Icon name="camera" size={16} className="mr-1.5 inline" />
                 {tr(`All ${gallery.length} photos`, `Les ${gallery.length} photos`)}
               </span>
             )}
@@ -119,7 +119,7 @@ export function Lightbox({ gallery, open, setOpen }: { gallery: Pic[]; open: num
       {open != null && gallery[open] && (
         <figure className="overflow-hidden rounded-[var(--radius-xl)] bg-ink">
           <Photo key={gallery[open].src} src={gallery[open].src} alt={gallery[open].alt} credit={gallery[open].credit} creditLink={gallery[open].link} className="aspect-[3/2] w-full" />
-          <figcaption className="flex items-center gap-3 p-4 text-[13px] text-ivory/80">
+          <figcaption className="flex items-center gap-3 p-4 text-[14.5px] text-ivory/80">
             <button className="icon-btn text-ivory" onClick={() => setOpen((open - 1 + gallery.length) % gallery.length)} aria-label={tr("Previous", "Précédente")}><span className="text-[22px] leading-none">‹</span></button>
             <span className="min-w-0 flex-1">{gallery[open].alt}</span>
             <span className="num">{open + 1}/{gallery.length}</span>
@@ -162,7 +162,7 @@ export function MoodRadar({ d }: { d: Destination }) {
           return (
             <g key={v} onMouseEnter={() => setHover(v)} onMouseLeave={() => setHover(null)} className="cursor-default">
               {val > 0 && <circle cx={x} cy={y} r={hover === v ? 6 : 4} fill={val >= 4 ? "var(--color-clay-500)" : "var(--color-sage-600)"} />}
-              <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className={cx("text-[9.5px] font-semibold", val ? "fill-ink-2" : "fill-ink-3/50")}>
+              <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className={cx("text-[11.5px] font-semibold", val ? "fill-ink-2" : "fill-ink-3/50")}>
                 {label(v).split(" ")[0]}
               </text>
               <circle cx={lx} cy={ly} r={16} fill="transparent" />
@@ -171,7 +171,7 @@ export function MoodRadar({ d }: { d: Destination }) {
         })}
       </svg>
       {hover && (
-        <p className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-3 py-1 text-[12.5px] font-semibold whitespace-nowrap text-ivory">
+        <p className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-3 py-1 text-[14px] font-semibold whitespace-nowrap text-ivory">
           {label(hover)} · {d.vibes[hover] ?? 0}/5
         </p>
       )}
@@ -242,7 +242,7 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
           const n = k === "all" ? all.length : all.filter((e) => e.kind === k).length;
           return (
             <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)} disabled={!n && !(k === "guide" && guide.loading)}>
-              {k !== "all" && <Icon name={EXP_ICON[k]} size={15} />}
+              {k !== "all" && <Icon name={EXP_ICON[k]} size={17} />}
               {k === "all" ? tr("Everything", "Tout") : labels[k]}
               <span className="num opacity-60">{k === "guide" && guide.loading ? "…" : n}</span>
             </button>
@@ -255,9 +255,9 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
           <Photo src={feature.image ? commonsThumb(feature.image, 960) : gallery[1]?.src.replace(/\/(1280|1920)px-/, "/960px-") ?? gallery[0]?.src ?? null} alt={feature.title} className="h-56 w-full md:h-full md:min-h-[260px]" />
           <div className="flex flex-col justify-between gap-5 p-6 md:p-8">
             <div>
-              <p className="text-[12.5px] font-semibold tracking-wide text-clay-300 uppercase">{labels[feature.kind]}</p>
+              <p className="text-[14px] font-semibold tracking-wide text-clay-300 uppercase">{labels[feature.kind]}</p>
               <p className="display mt-2 text-[30px] leading-tight">{feature.title}</p>
-              {feature.text && <p className="mt-2 line-clamp-4 text-[14px] text-ivory/75">{feature.text}</p>}
+              {feature.text && <p className="mt-2 line-clamp-4 text-[15.5px] text-ivory/75">{feature.text}</p>}
             </div>
             <ExpLinks e={feature} d={d} dark plan={plan} />
           </div>
@@ -268,7 +268,7 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
         {list.slice(1).map((e, i) =>
           e.kind === "taste" ? (
             <div key={e.title + i} className="mb-4 break-inside-avoid rounded-[var(--radius-md)] border border-dashed border-clay-300 bg-clay-50/60 p-4">
-              <p className="flex items-center gap-2 text-[12px] font-semibold text-clay-700 uppercase"><Icon name="fork" size={14} /> {labels.taste}</p>
+              <p className="flex items-center gap-2 text-[13.5px] font-semibold text-clay-700 uppercase"><Icon name="fork" size={16} /> {labels.taste}</p>
               <p className="display mt-1 text-[20px] leading-snug">{e.title}</p>
               <ExpLinks e={e} d={d} plan={plan} compact />
             </div>
@@ -277,7 +277,7 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
               {e.image && <Photo src={commonsThumb(e.image)} alt={e.title} className="h-40 w-full" />}
               <div className={e.image ? "p-4" : undefined}>
               <p className="font-semibold">{e.title}</p>
-              {e.text && <p className="mt-1 line-clamp-3 text-[13.5px] text-ink-2">{e.text}</p>}
+              {e.text && <p className="mt-1 line-clamp-3 text-[15px] text-ink-2">{e.text}</p>}
               <ExpLinks e={e} d={d} plan={plan} compact />
               </div>
             </div>
@@ -290,8 +290,8 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
                   <Icon name={EXP_ICON[e.kind]} size={17} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold text-ink-3">{labels[e.kind]}</p>
-                  <p className="text-[16px] leading-snug font-semibold">{e.title}</p>
+                  <p className="text-[13.5px] font-semibold text-ink-3">{labels[e.kind]}</p>
+                  <p className="text-[17px] leading-snug font-semibold">{e.title}</p>
                 </div>
               </div>
               <ExpLinks e={e} d={d} plan={plan} compact />
@@ -301,7 +301,7 @@ export function Experiences({ d, gallery }: { d: Destination; gallery: Pic[] }) 
         )}
         {guide.loading && kind !== "must" && kind !== "together" && kind !== "taste" && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="mb-4 h-28 break-inside-avoid" />)}
       </div>
-      <p className="mt-2 text-[11.5px] text-ink-3">Wikivoyage · Wikimedia Commons</p>
+      <p className="mt-2 text-[13px] text-ink-3">Wikivoyage · Wikimedia Commons</p>
     </div>
   );
 }
@@ -329,7 +329,7 @@ function ExpLinks({ e, d, dark, compact, plan }: { e: Exp; d: Destination; dark?
           href={p.url}
           target="_blank"
           rel="noreferrer"
-          className={cx("rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors", dark ? "bg-white/12 text-ivory hover:bg-white/25" : "bg-linen text-ink-2 hover:bg-sand")}
+          className={cx("rounded-full px-2.5 py-1 text-[13.5px] font-semibold transition-colors", dark ? "bg-white/12 text-ivory hover:bg-white/25" : "bg-linen text-ink-2 hover:bg-sand")}
         >
           {p.label}
         </a>
@@ -341,7 +341,7 @@ function ExpLinks({ e, d, dark, compact, plan }: { e: Exp; d: Destination; dark?
             className={cx("ml-auto grid h-7 w-7 place-items-center rounded-full transition-colors", on ? "bg-sage-600 text-white" : dark ? "bg-clay-500 text-white" : "bg-ink text-ivory")}
             aria-label={tr("Add to the Planner", "Ajouter au planner")}
           >
-            <Icon name={on ? "check" : "plus"} size={14} />
+            <Icon name={on ? "check" : "plus"} size={16} />
           </button>
         </Tip>
       )}
@@ -378,17 +378,17 @@ export function Voices({ d }: { d: Destination }) {
               rel="noreferrer"
               className={cx("group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] p-4 transition-transform duration-300 hover:-translate-y-0.5", st.bg, big && "row-span-2 md:p-6")}
             >
-              <span className="flex items-center gap-1.5 text-[11.5px] font-semibold tracking-wide uppercase opacity-70"><Icon name={st.icon} size={13} /> {st.label[lang]}</span>
+              <span className="flex items-center gap-1.5 text-[13px] font-semibold tracking-wide uppercase opacity-70"><Icon name={st.icon} size={15} /> {st.label[lang]}</span>
               <div>
                 <p className={cx("display leading-tight", big ? "text-[30px]" : "text-[20px]")}>{v.name}</p>
-                <p className={cx("mt-1 opacity-80", big ? "text-[14px]" : "line-clamp-2 text-[12.5px]")}>{v.blurb[lang]}</p>
+                <p className={cx("mt-1 opacity-80", big ? "text-[15.5px]" : "line-clamp-2 text-[14px]")}>{v.blurb[lang]}</p>
               </div>
-              <Icon name="external" size={15} className="absolute top-4 right-4 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <Icon name="external" size={17} className="absolute top-4 right-4 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           );
         })}
       </div>
-      <p className="mt-3 text-[12.5px] text-ink-3">{tr("Each tile opens that site's own search for this place, so what you see there is current.", "Chaque tuile ouvre la recherche du site pour ce lieu : ce que vous y voyez est à jour.")}</p>
+      <p className="mt-3 text-[14px] text-ink-3">{tr("Each tile opens that site's own search for this place, so what you see there is current.", "Chaque tuile ouvre la recherche du site pour ce lieu : ce que vous y voyez est à jour.")}</p>
     </div>
   );
 }

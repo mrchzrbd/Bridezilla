@@ -117,7 +117,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       </div>
       <div ref={list} className="max-h-[60svh] overflow-y-auto px-2 pb-2" role="listbox">
         {!hits.length && (
-          <p className="px-4 py-10 text-center text-[14px] text-ink-3">
+          <p className="px-4 py-10 text-center text-[15.5px] text-ink-3">
             {tr(`Nothing for “${q}”. Try a country, a mood or an activity.`, `Rien pour « ${q} ». Essayez un pays, une envie ou une activité.`)}
           </p>
         )}
@@ -139,8 +139,8 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
                   {h.icon ? <Icon name={h.icon} size={16} /> : h.emoji}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-medium">{h.title}</span>
-                  {h.sub && <span className="block truncate text-[12.5px] text-ink-3">{h.sub}</span>}
+                  <span className="block truncate text-[16px] font-medium">{h.title}</span>
+                  {h.sub && <span className="block truncate text-[14px] text-ink-3">{h.sub}</span>}
                 </span>
                 {i === idx && <Icon name="arrowRight" size={16} className="text-ink-3" />}
               </button>
@@ -148,7 +148,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
           );
         })}
       </div>
-      <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[11.5px] text-ink-3">
+      <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[13px] text-ink-3">
         <span>↑ ↓ {tr("to move", "pour naviguer")}</span>
         <span>↵ {tr("to open", "pour ouvrir")}</span>
         <span>Esc {tr("to close", "pour fermer")}</span>

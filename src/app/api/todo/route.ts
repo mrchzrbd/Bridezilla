@@ -98,46 +98,51 @@ async function famous(centre: [number, number], page: string, radius: number): P
 
 async function spots(centre: [number, number], page: string): Promise<Spot[]> {
   const [lat, lon] = centre;
-  const q = `[out:json][timeout:25];(
+  const q = `[out:json][timeout:14];(
     nwr["amenity"~"^(restaurant|cafe|bar|pub|nightclub|ice_cream|marketplace)$"]["name"](around:2500,${lat},${lon});
   );out center tags 400;`;
-  for (const m of MIRRORS) {
-    try {
-      const r = await fetch(m, {
-        method: "POST",
-        body: "data=" + encodeURIComponent(q),
-        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA },
-        next: { revalidate: DAY * 3 },
-        signal: AbortSignal.timeout(18000),
-      });
-      if (!r.ok) continue;
-      const j = (await r.json()) as { elements: { id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] };
-      const kindOf = (a: string): Spot["kind"] => (a === "pub" ? "bar" : a === "ice_cream" ? "icecream" : a === "marketplace" ? "market" : (a as Spot["kind"]));
-      return j.elements
-        .filter((e) => e.tags?.name && (e.lat ?? e.center?.lat) != null)
-        .map((e) => {
-          const t = e.tags!;
-          return {
-            id: `${e.type}/${e.id}`,
-            kind: kindOf(t.amenity),
-            name: t["name:en"] && /[^\x00-\x7F]/.test(t.name) ? t["name:en"] : t.name,
-            lat: e.lat ?? e.center!.lat,
-            lon: e.lon ?? e.center!.lon,
-            cuisine: t.cuisine?.replace(/_/g, " ").replace(/;/g, ", "),
-            hours: t.opening_hours,
-            website: t.website ?? t["contact:website"],
-            phone: t.phone ?? t["contact:phone"],
-            outdoor: t.outdoor_seating === "yes" || undefined,
-            veggie: /yes|only/.test(t["diet:vegetarian"] ?? t["diet:vegan"] ?? "") || undefined,
-            wikidata: t.wikidata,
-            page,
-          };
-        });
-    } catch {
-      // next mirror
-    }
+  type El = { id: number; type: string; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
+  // ask every mirror at once and take the first good answer: one slow mirror no longer stalls the page
+  const one = async (m: string) => {
+    const r = await fetch(m, {
+      method: "POST",
+      body: "data=" + encodeURIComponent(q),
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA },
+      next: { revalidate: DAY * 3 },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = (await r.json()) as { elements?: El[] };
+    if (!Array.isArray(j.elements)) throw new Error("bad answer");
+    return j.elements;
+  };
+  let els: El[];
+  try {
+    els = await Promise.any(MIRRORS.map(one));
+  } catch {
+    return [];
   }
-  return [];
+  const kindOf = (a: string): Spot["kind"] => (a === "pub" ? "bar" : a === "ice_cream" ? "icecream" : a === "marketplace" ? "market" : (a as Spot["kind"]));
+  return els
+    .filter((e) => e.tags?.name && (e.lat ?? e.center?.lat) != null)
+    .map((e) => {
+      const t = e.tags!;
+      return {
+        id: `${e.type}/${e.id}`,
+        kind: kindOf(t.amenity),
+        name: t["name:en"] && /[^\x00-\x7F]/.test(t.name) ? t["name:en"] : t.name,
+        lat: e.lat ?? e.center!.lat,
+        lon: e.lon ?? e.center!.lon,
+        cuisine: t.cuisine?.replace(/_/g, " ").replace(/;/g, ", "),
+        hours: t.opening_hours,
+        website: t.website ?? t["contact:website"],
+        phone: t.phone ?? t["contact:phone"],
+        outdoor: t.outdoor_seating === "yes" || undefined,
+        veggie: /yes|only/.test(t["diet:vegetarian"] ?? t["diet:vegan"] ?? "") || undefined,
+        wikidata: t.wikidata,
+        page,
+      };
+    });
 }
 
 export async function GET(req: Request) {
@@ -146,11 +151,12 @@ export async function GET(req: Request) {
   try {
     const found = await loadPages(d.pages.slice(0, 4));
     const listings = listingsOf(found).filter((l) => l.kind !== "sleep");
-    await fillImages(listings);
     const centres = found
       .map((p, i) => ({ page: p.title, c: centreOf(listings, p.title) ?? (d.pts?.[d.pages.indexOf(p.title)] ?? (i === 0 ? d.home : null)) }))
       .filter((x): x is { page: string; c: [number, number] } => !!x.c);
-    const [sightLists, spotLists] = await Promise.all([
+    // photos, famous sights and food spots load side by side
+    const [, sightLists, spotLists] = await Promise.all([
+      fillImages(listings),
       Promise.all(centres.map((x) => famous(x.c, x.page, 18).catch(() => [] as Sight[]))),
       Promise.all(centres.slice(0, 3).map((x) => spots(x.c, x.page))),
     ]);

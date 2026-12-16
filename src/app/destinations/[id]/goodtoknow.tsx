@@ -37,7 +37,7 @@ export function GoodToKnow({ d }: { d: Destination }) {
   const dos = respect.filter((x) => !DONT.test(x) && KEY.test(x)).slice(0, 4);
   return (
     <div>
-      {lang === "fr" && <p className="mb-4 rounded-[12px] bg-linen/70 px-3 py-2 text-[12.5px] text-ink-3">{tr("", "Le guide Wikivoyage est en anglais ; les titres et l'essentiel sont traduits.")}</p>}
+      {lang === "fr" && <p className="mb-4 rounded-[12px] bg-linen/70 px-3 py-2 text-[14px] text-ink-3">{tr("", "Le guide Wikivoyage est en anglais ; les titres et l'essentiel sont traduits.")}</p>}
       {intro && (
         <div className="mb-6 grid gap-6 md:grid-cols-[auto_1fr] md:items-center">
           <span className="display text-[88px] leading-[0.8] text-clay-500 md:text-[120px]">{page.slice(0, 1)}</span>
@@ -47,19 +47,19 @@ export function GoodToKnow({ d }: { d: Destination }) {
       {(donts.length > 0 || dos.length > 0) && (
         <div className="mb-6 grid gap-3 md:grid-cols-2">
           <div className="rounded-[20px] bg-sage-50 p-5">
-            <p className="flex items-center gap-2 text-[14px] font-semibold text-sage-800"><Icon name="thumbUp" size={17} /> {tr("Do", "À faire")}</p>
-            <ul className="mt-3 space-y-2 text-[13.5px] leading-snug text-sage-900">{dos.map((x) => <li key={x} className="flex gap-2"><Icon name="check" size={15} className="mt-0.5 shrink-0" />{x}</li>)}</ul>
+            <p className="flex items-center gap-2 text-[15.5px] font-semibold text-sage-800"><Icon name="thumbUp" size={17} /> {tr("Do", "À faire")}</p>
+            <ul className="mt-3 space-y-2 text-[15px] leading-snug text-sage-900">{dos.map((x) => <li key={x} className="flex gap-2"><Icon name="check" size={17} className="mt-0.5 shrink-0" />{x}</li>)}</ul>
           </div>
           <div className="rounded-[20px] bg-clay-100/70 p-5">
-            <p className="flex items-center gap-2 text-[14px] font-semibold text-clay-800"><Icon name="thumbDown" size={17} /> {tr("Don't", "À éviter")}</p>
-            <ul className="mt-3 space-y-2 text-[13.5px] leading-snug text-clay-900">{donts.map((x) => <li key={x} className="flex gap-2"><Icon name="x" size={15} className="mt-0.5 shrink-0" />{x}</li>)}</ul>
+            <p className="flex items-center gap-2 text-[15.5px] font-semibold text-clay-800"><Icon name="thumbDown" size={17} /> {tr("Don't", "À éviter")}</p>
+            <ul className="mt-3 space-y-2 text-[15px] leading-snug text-clay-900">{donts.map((x) => <li key={x} className="flex gap-2"><Icon name="x" size={17} className="mt-0.5 shrink-0" />{x}</li>)}</ul>
           </div>
         </div>
       )}
       <div className="columns-1 gap-4 md:columns-2 xl:columns-3 [&>*]:mb-4">
         {entries.map(([k, text]) => <Chapter key={k} k={k} text={text} />)}
       </div>
-      <p className="mt-2 text-[12.5px] text-ink-3">
+      <p className="mt-2 text-[14px] text-ink-3">
         <a href={data.url} target="_blank" rel="noreferrer" className="underline">Wikivoyage · {page}</a> (CC BY-SA)
       </p>
     </div>
@@ -77,17 +77,17 @@ function Chapter({ k, text }: { k: string; text: string }) {
     <div className={cx("break-inside-avoid rounded-[20px] border border-line p-5", m.tone)}>
       <p className="flex items-center gap-2.5">
         <span className="grid size-9 place-items-center rounded-full bg-clay-100 text-clay-700"><Icon name={m.icon} size={17} /></span>
-        <span className="text-[12px] font-semibold tracking-[0.08em] text-ink-3 uppercase">{lang === "fr" ? m.fr : m.en}</span>
+        <span className="text-[13.5px] font-semibold tracking-[0.08em] text-ink-3 uppercase">{lang === "fr" ? m.fr : m.en}</span>
       </p>
       {head && <p className="display mt-3 text-[18px] leading-snug">{head}</p>}
       {facts.length > 0 && (
-        <ul className="mt-3 space-y-2 border-t border-line pt-3 text-[13px] leading-snug text-ink-2">
+        <ul className="mt-3 space-y-2 border-t border-line pt-3 text-[14.5px] leading-snug text-ink-2">
           {facts.map((f) => <li key={f} className="flex gap-2"><span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-clay-500" />{f}</li>)}
         </ul>
       )}
-      {open && <p className="mt-3 border-t border-line pt-3 text-[13px] leading-relaxed whitespace-pre-line text-ink-2">{text.slice(0, 3500)}{text.length > 3500 ? "…" : ""}</p>}
+      {open && <p className="mt-3 border-t border-line pt-3 text-[14.5px] leading-relaxed whitespace-pre-line text-ink-2">{text.slice(0, 3500)}{text.length > 3500 ? "…" : ""}</p>}
       {all.length > facts.length + 1 && (
-        <button onClick={() => setOpen(!open)} className="mt-3 text-[12.5px] font-semibold text-clay-600 hover:underline">{open ? tr("Show less", "Moins") : tr("Read the whole chapter", "Lire tout le chapitre")}</button>
+        <button onClick={() => setOpen(!open)} className="mt-3 text-[14px] font-semibold text-clay-600 hover:underline">{open ? tr("Show less", "Moins") : tr("Read the whole chapter", "Lire tout le chapitre")}</button>
       )}
     </div>
   );

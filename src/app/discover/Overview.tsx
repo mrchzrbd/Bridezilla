@@ -25,11 +25,11 @@ function Widget({ title, sub, href, cta, children, className, bare, src }: { tit
     <section className={cx("flex min-w-0 flex-col rounded-[18px] border border-line bg-white", !bare && "p-5", className)}>
       <div className={cx("flex items-start justify-between gap-3", bare && "px-5 pt-4")}>
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
-          {sub && <p className="mt-0.5 text-[12.5px] text-ink-3">{sub}</p>}
+          <h2 className="text-[16px] font-semibold">{title}</h2>
+          {sub && <p className="mt-0.5 text-[14px] text-ink-3">{sub}</p>}
         </div>
         {href && cta && (
-          <Link href={href} scroll={false} className="shrink-0 text-[12.5px] font-semibold text-clay-600 hover:underline">
+          <Link href={href} scroll={false} className="shrink-0 text-[14px] font-semibold text-clay-600 hover:underline">
             {cta} →
           </Link>
         )}
@@ -67,8 +67,8 @@ export function Overview({ month }: { month: number }) {
           <div>
             <h2 className="display text-[28px] leading-tight md:text-[34px]">{tr("Your questions, answered", "Vos questions, en un coup d'œil")}</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[12.5px] text-ink-3">{tr("Trip month", "Mois du voyage")}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="whitespace-nowrap text-[14px] text-ink-3">{tr("Trip month", "Mois du voyage")}</span>
             <MonthBar month={month} compact />
           </div>
         </div>
@@ -102,7 +102,7 @@ export function Overview({ month }: { month: number }) {
                 ["Google Maps", "#4f6b3a"],
                 ["Tripadvisor", "#5e6d7a"],
               ].map(([n, c]) => (
-                <span key={n} className="grid h-14 place-items-center rounded-[10px] text-[12px] font-semibold text-white" style={{ background: c }}>
+                <span key={n} className="grid h-14 place-items-center rounded-[10px] text-[13.5px] font-semibold text-white" style={{ background: c }}>
                   {n}
                 </span>
               ))}
@@ -151,10 +151,10 @@ function Catalogue({ rows, month }: { rows: Row[]; month: number }) {
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11.5px] font-semibold tracking-[.08em] text-ink-3 uppercase">{tr("The catalogue", "Le catalogue")}</p>
+          <p className="text-[13px] font-semibold tracking-[.08em] text-ink-3 uppercase">{tr("The catalogue", "Le catalogue")}</p>
           <h2 className="display mt-1 text-[34px] leading-[1.05] md:text-[44px]">{tr("Start from a kind of trip", "Partez d'un type de voyage")}</h2>
         </div>
-        <Link href={sectionHref("places", month)} className="text-[13px] font-semibold text-clay-600 hover:underline">
+        <Link href={sectionHref("places", month)} className="text-[14.5px] font-semibold text-clay-600 hover:underline">
           {tr(`Browse all ${rows.length} places →`, `Parcourir les ${rows.length} lieux →`)}
         </Link>
       </div>
@@ -168,12 +168,12 @@ function Catalogue({ rows, month }: { rows: Row[]; month: number }) {
             {c.top && <Thumb d={c.top.d} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.04]" />}
             <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
             <span className="absolute right-5 bottom-4 left-5 text-white">
-              <span className="block text-[12px] font-semibold opacity-90">
+              <span className="block text-[13.5px] font-semibold opacity-90">
                 {c.list.length} {tr("places", "lieux")} · {c.note}
               </span>
               <span className={cx("display block leading-[1.05]", i === 0 ? "text-[34px]" : "text-[22px]")}>{c.t}</span>
               {i === 0 && (
-                <span className="mt-2 block text-[13px] opacity-90">
+                <span className="mt-2 block text-[14.5px] opacity-90">
                   {c.list
                     .slice(0, 6)
                     .map((r) => dname(r.d, lang))
@@ -209,7 +209,7 @@ function EntryWidget({ rows, href }: { rows: Row[]; href: string }) {
           <div key={c.lv} style={{ flex: c.n, background: LEVEL_COLOR[c.lv] }} />
         ))}
       </div>
-      <ul className="mt-4 space-y-2 text-[13.5px]">
+      <ul className="mt-4 space-y-2 text-[15px]">
         {counts.map((c) => (
           <li key={c.lv} className="flex items-center justify-between">
             <span className="flex items-center gap-2">
@@ -232,7 +232,7 @@ function WhenWidget({ rows, month, href }: { rows: Row[]; month: number; href: s
   const list = (s.shortlist.length ? s.shortlist.map((id) => BY_ID[id]).filter(Boolean) : [...rows].sort((a, b) => b.score - a.score).map((r) => r.d)).slice(0, 5);
   return (
     <Widget title={tr(`Is it a good month there?`, `Est-ce la bonne saison ?`)} sub={s.shortlist.length ? tr("Your shortlist", "Votre sélection") : tr("Top picks", "Meilleurs choix")} href={href} cta={tr("All places", "Tous")} src={<SourceTag k="climate" />}>
-      <div className="grid grid-cols-[minmax(0,92px)_repeat(12,minmax(0,1fr))] items-center gap-[3px] text-[11px]">
+      <div className="grid grid-cols-[minmax(0,92px)_repeat(12,minmax(0,1fr))] items-center gap-[3px] text-[13px]">
         <span />
         {MONTHS[lang].map((m, i) => (
           <span key={i} className={cx("text-center capitalize", i + 1 === month ? "font-bold text-ink" : "text-ink-3")}>
@@ -243,7 +243,7 @@ function WhenWidget({ rows, month, href }: { rows: Row[]; month: number; href: s
           <Row12 key={d.id} name={dname(d, lang)} cells={Array.from({ length: 12 }, (_, i) => ({ r: monthRating(d, i + 1), hi: monthClimate(d, i + 1)?.hi }))} month={month} />
         ))}
       </div>
-      <div className="mt-3 flex gap-3 text-[11.5px] text-ink-3">
+      <div className="mt-3 flex gap-3 text-[13px] text-ink-3">
         {(["great", "fine", "avoid"] as const).map((k) => (
           <span key={k} className="flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: HEAT[k] }} />
@@ -258,7 +258,7 @@ function WhenWidget({ rows, month, href }: { rows: Row[]; month: number; href: s
 function Row12({ name, cells, month }: { name: string; cells: { r: "great" | "fine" | "avoid"; hi?: number }[]; month: number }) {
   return (
     <>
-      <span className="truncate pr-1 text-[12px]">{name}</span>
+      <span className="truncate pr-1 text-[13.5px]">{name}</span>
       {cells.map((c, i) => (
         <span key={i} title={c.hi != null ? `${Math.round(c.hi)}°` : undefined} className={cx("h-4 rounded-[4px]", i + 1 === month && "ring-2 ring-ink ring-offset-1")} style={{ background: HEAT[c.r] }} />
       ))}
@@ -281,11 +281,11 @@ function BudgetWidget({ rows, href }: { rows: Row[]; href: string }) {
         ))}
         <span className="absolute top-0 bottom-0 border-l-2 border-dashed border-clay-500" style={{ left: `${Math.min(100, (s.trip.budget / 18000) * 100)}%` }} />
       </div>
-      <div className="num mt-1.5 flex justify-between text-[11.5px] text-ink-3">
+      <div className="num mt-1.5 flex justify-between text-[13px] text-ink-3">
         <span>0 €</span>
         <span>{fmtMoney(max, lang)}</span>
       </div>
-      <p className="mt-3 text-[13.5px]">
+      <p className="mt-3 text-[15px]">
         <b className="num">{fit}</b> {tr("in season and in budget", "de saison et dans le budget")}
       </p>
     </Widget>
@@ -311,11 +311,11 @@ function CompareWidget({ rows, best, month }: { rows: Row[]; best: Row[]; month:
         <Thumb d={a.d} className="h-20 rounded-[10px]" />
         <Thumb d={b.d} className="h-20 rounded-[10px]" />
       </div>
-      <dl className="mt-3 space-y-1.5 text-[12.5px]">
+      <dl className="mt-3 space-y-1.5 text-[14px]">
         {lines.map((l) => (
           <div key={l.k} className="grid grid-cols-[1fr_76px_1fr] items-center gap-1">
             <dd className={cx("num truncate text-right", l.win === 0 && "font-bold text-sage-700")}>{l.va}</dd>
-            <dt className="text-center text-[11px] text-ink-3">{l.k}</dt>
+            <dt className="text-center text-[13px] text-ink-3">{l.k}</dt>
             <dd className={cx("num truncate", l.win === 1 && "font-bold text-sage-700")}>{l.vb}</dd>
           </div>
         ))}
@@ -334,10 +334,10 @@ function BuildStrip() {
     <section className="-mt-8 flex flex-wrap items-center gap-3 rounded-[22px] bg-ink p-4 text-ivory md:p-5">
       <div className="min-w-[220px] flex-1">
         <p className="display text-[22px] leading-tight">{tr("Your own combination", "Votre propre combinaison")}</p>
-        <p className="text-[13.5px] text-ivory/70">{tr("Any city, island or region, alone or together: Beijing, or Beijing + Shanghai + Kyoto.", "N'importe quelle ville, île ou région, seule ou combinée : Pékin, ou Pékin + Shanghai + Kyoto.")}</p>
+        <p className="text-[15px] text-ivory/70">{tr("Any city, island or region, alone or together: Beijing, or Beijing + Shanghai + Kyoto.", "N'importe quelle ville, île ou région, seule ou combinée : Pékin, ou Pékin + Shanghai + Kyoto.")}</p>
       </div>
       {trips.map((t) => (
-        <Link key={t.id} href={`/discover?t=${t.id}`} className="rounded-full bg-white/10 px-3.5 py-2 text-[13.5px] font-semibold hover:bg-white/20">
+        <Link key={t.id} href={`/discover?t=${t.id}`} className="rounded-full bg-white/10 px-3.5 py-2 text-[15px] font-semibold hover:bg-white/20">
           {t.name || t.stops.map((x) => x.snap.name[lang]).join(" · ")}
         </Link>
       ))}

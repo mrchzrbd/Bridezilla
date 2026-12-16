@@ -80,7 +80,7 @@ export function MonthBar({ month, compact }: { month: number; compact?: boolean 
           aria-checked={month === i + 1}
           onClick={() => go(i + 1)}
           className={cx(
-            "num rounded-full border px-2.5 py-1.5 text-[12.5px] font-semibold capitalize transition-colors",
+            "num rounded-full border px-2.5 py-1.5 text-[14px] font-semibold capitalize transition-colors",
             month === i + 1 ? "border-ink bg-ink text-ivory" : "border-line bg-white text-ink-2 hover:border-ink-3",
           )}
           title={MONTHS_LONG[lang][i]}
@@ -97,7 +97,7 @@ export function SectionHead({ title, sub, children }: { title: string; sub?: Rea
     <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="display text-[32px] leading-[1.05] md:text-[40px]">{title}</h1>
-        {sub && <p className="mt-2 max-w-[62ch] text-[14px] text-ink-3">{sub}</p>}
+        {sub && <p className="mt-2 max-w-[62ch] text-[15.5px] text-ink-3">{sub}</p>}
       </div>
       {children}
     </header>
@@ -115,7 +115,7 @@ export function ColorSwitch({ value, onChange }: { value: ColorBy; onChange: (v:
   return (
     <div className="flex gap-0.5 rounded-full bg-white/95 p-1 shadow-[var(--shadow-2)] backdrop-blur" role="radiogroup" aria-label={tr("Colour the pins by", "Colorer les points par")}>
       {opts.map(([k, label]) => (
-        <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cx("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", value === k ? "bg-ink text-ivory" : "text-ink-2 hover:bg-linen")}>
+        <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cx("rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors", value === k ? "bg-ink text-ivory" : "text-ink-2 hover:bg-linen")}>
           {label}
         </button>
       ))}
@@ -185,11 +185,11 @@ export function MapSection({ month }: { month: number }) {
             {sel ? (
               <>
                 <Thumb d={sel.d} className="h-36 w-full rounded-[12px]" />
-                <p className="mt-3 text-[12px] text-ink-3">
+                <p className="mt-3 text-[13.5px] text-ink-3">
                   {flag(sel.d.country)} {countryName(sel.d.country, lang)}
                 </p>
                 <p className="display text-[22px] leading-tight">{dname(sel.d, lang)}</p>
-                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[14.5px]">
                   <Stat k={tr("From Paris", "De Paris")} v={`${sel.km.toLocaleString(lang)} km`} />
                   <Stat k={tr("Flight", "Vol")} v={`${hoursLabel(sel.hours)}${sel.d.direct ? ` · ${tr("direct", "direct")}` : ""}`} />
                   <Stat k={tr("For two", "À deux")} v={fmtMoney(sel.total, lang)} />
@@ -200,16 +200,16 @@ export function MapSection({ month }: { month: number }) {
                 </Link>
               </>
             ) : (
-              <p className="text-[13.5px] text-ink-3">{tr("Pick a pin to see the place here.", "Choisissez un point pour voir le lieu ici.")}</p>
+              <p className="text-[15px] text-ink-3">{tr("Pick a pin to see the place here.", "Choisissez un point pour voir le lieu ici.")}</p>
             )}
           </div>
           <div className="rounded-[var(--radius-lg)] border border-line bg-white p-4">
-            <p className="text-[14px] font-semibold">{tr("How far, in season", "À quelle distance, en saison")}</p>
+            <p className="text-[15.5px] font-semibold">{tr("How far, in season", "À quelle distance, en saison")}</p>
             <div className="mt-3 space-y-2.5">
               {bands.map((b) => {
                 const n = good.filter(b.f).length;
                 return (
-                  <div key={b.k} className="text-[13px]">
+                  <div key={b.k} className="text-[14.5px]">
                     <div className="flex justify-between">
                       <span>{b.k}</span>
                       <span className="num font-semibold">{n}</span>
@@ -231,7 +231,7 @@ export function MapSection({ month }: { month: number }) {
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{k}</dt>
+      <dt className="text-[13px] font-semibold tracking-wide text-ink-3 uppercase">{k}</dt>
       <dd className="num font-semibold">{v}</dd>
     </div>
   );
@@ -258,7 +258,7 @@ export function WhenSection({ month }: { month: number }) {
               ["all", tr(`Good in ${MONTHS_LONG.en[month - 1]}`, `Bien en ${MONTHS_LONG.fr[month - 1]}`)],
             ] as const
           ).map(([k, label]) => (
-            <button key={k} role="radio" aria-checked={scope === k} onClick={() => setScope(k)} className={cx("rounded-full px-3 py-1.5 text-[12.5px] font-semibold", scope === k ? "bg-ink text-ivory" : "text-ink-2")}>
+            <button key={k} role="radio" aria-checked={scope === k} onClick={() => setScope(k)} className={cx("rounded-full px-3 py-1.5 text-[14px] font-semibold", scope === k ? "bg-ink text-ivory" : "text-ink-2")}>
               {label}
             </button>
           ))}
@@ -270,7 +270,7 @@ export function WhenSection({ month }: { month: number }) {
       {list.length ? (
         <SeasonsTable rows={list} highlight={[month]} />
       ) : (
-        <p className="rounded-[var(--radius-lg)] bg-linen p-6 text-[14px] text-ink-3">
+        <p className="rounded-[var(--radius-lg)] bg-linen p-6 text-[15.5px] text-ink-3">
           {tr("Your shortlist is empty. Add places from ", "Votre sélection est vide. Ajoutez des lieux depuis ")}
           <Link href={sectionHref("places", month)} className="font-semibold text-clay-600 underline">
             {tr("All places", "Tous les lieux")}
@@ -278,7 +278,7 @@ export function WhenSection({ month }: { month: number }) {
           .
         </p>
       )}
-      <p className="mt-3 text-[12px] text-ink-3">{tr("Climate: NASA POWER 2001–2025 and Open-Meteo. ", "Climat : NASA POWER 2001–2025 et Open-Meteo. ")}{lang === "fr" ? "Détails dans Sources." : "Details in Sources."}</p>
+      <p className="mt-3 text-[13.5px] text-ink-3">{tr("Climate: NASA POWER 2001–2025 and Open-Meteo. ", "Climat : NASA POWER 2001–2025 et Open-Meteo. ")}{lang === "fr" ? "Détails dans Sources." : "Details in Sources."}</p>
     </section>
   );
 }
@@ -310,7 +310,7 @@ export function BudgetSection({ month }: { month: number }) {
       </div>
       <div className="rounded-[var(--radius-lg)] border border-line bg-white p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[15px]">
+          <p className="text-[16px]">
             <span className="num display text-[30px]">{fits.length}</span> {tr(`places in season under ${fmtMoney(cap, "en")}`, `lieux de saison sous ${fmtMoney(cap, "fr")}`)}
           </p>
           <button className="chip" onClick={() => setCap(s.trip.budget)}>
@@ -323,7 +323,7 @@ export function BudgetSection({ month }: { month: number }) {
           ))}
         </div>
         <input type="range" min={1000} max={max} step={250} value={cap} onChange={(e) => setCap(Number(e.target.value))} className="mt-3 w-full accent-[var(--color-sage-600)]" aria-label={tr("Budget cap", "Plafond de budget")} />
-        <div className="num flex justify-between text-[12px] text-ink-3">
+        <div className="num flex justify-between text-[13.5px] text-ink-3">
           <span>1 000 €</span>
           <span>{fmtMoney(max, lang)}</span>
         </div>
@@ -333,12 +333,12 @@ export function BudgetSection({ month }: { month: number }) {
           <Link key={r.d.id} href={`/destinations/${r.d.id}`} className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-2.5 transition-shadow hover:shadow-[var(--shadow-2)]">
             <Thumb d={r.d} className="h-16 w-20 shrink-0 rounded-[10px]" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold">{dname(r.d, lang)}</p>
-              <p className="truncate text-[12px] text-ink-3">{tagline(r.d, lang)}</p>
+              <p className="truncate text-[15.5px] font-semibold">{dname(r.d, lang)}</p>
+              <p className="truncate text-[13.5px] text-ink-3">{tagline(r.d, lang)}</p>
             </div>
             <div className="text-right">
-              <p className="num text-[14px] font-semibold">{fmtMoney(r.total, lang)}</p>
-              <p className="num text-[11.5px] text-ink-3">{Math.round((r.total / cap) * 100)}%</p>
+              <p className="num text-[15.5px] font-semibold">{fmtMoney(r.total, lang)}</p>
+              <p className="num text-[13px] text-ink-3">{Math.round((r.total / cap) * 100)}%</p>
             </div>
           </Link>
         ))}
@@ -371,13 +371,13 @@ export function EntrySection({ month }: { month: number }) {
           `Ce qu'il faut à ${names}, d'après vos passeports dans le profil et le jeu de données passport-index. Le guide de chaque lieu donne les étapes, frais et liens officiels.`,
         )}
       >
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+        <label className="flex cursor-pointer items-center gap-2 text-[14.5px] font-semibold">
           <input type="checkbox" checked={inSeason} onChange={(e) => setInSeason(e.target.checked)} className="accent-[var(--color-sage-600)]" />
           {tr(`Only places good in ${MONTHS_LONG.en[month - 1]}`, `Seulement les lieux bien en ${MONTHS_LONG.fr[month - 1]}`)}
         </label>
       </SectionHead>
       {visa.missingNationality.length > 0 && (
-        <p className="mb-4 rounded-[12px] bg-clay-50 p-3 text-[13px]">
+        <p className="mb-4 rounded-[12px] bg-clay-50 p-3 text-[14.5px]">
           {tr("Add both nationalities in the profile to see entry rules.", "Ajoutez les deux nationalités dans le profil pour voir les règles d'entrée.")}{" "}
           <Link href="/account" className="font-semibold underline">
             {tr("Profile", "Profil")}
@@ -395,22 +395,22 @@ export function EntrySection({ month }: { month: number }) {
         {groups.map((g) => (
           <div key={g.lv} className="rounded-[var(--radius-lg)] border border-line bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
-              <p className="flex items-center gap-2 text-[15px] font-semibold">
+              <p className="flex items-center gap-2 text-[16px] font-semibold">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: LEVEL_COLOR[g.lv] }} />
                 {g.lv === "easy" ? tr("No visa for either of you", "Aucun visa pour vous deux") : tr(`Worst case: ${VISA_SHORT[g.lv].en}`, `Au pire : ${VISA_SHORT[g.lv].fr}`)}
               </p>
-              <span className="num text-[13px] text-ink-3">{g.items.length}</span>
+              <span className="num text-[14.5px] text-ink-3">{g.items.length}</span>
             </div>
             <ul className="space-y-1.5">
               {g.items.slice(0, 10).map((r) => (
                 <li key={r.d.id}>
-                  <Link href={`/destinations/${r.d.id}#entry`} className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-[13.5px] hover:bg-linen">
+                  <Link href={`/destinations/${r.d.id}#entry`} className="flex items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-[15px] hover:bg-linen">
                     <span className="truncate">
                       {flag(r.d.country)} {dname(r.d, lang)}
                     </span>
                     <span className="flex shrink-0 gap-1">
                       {r.visa?.people.map((p) => (
-                        <span key={p.traveller.id} className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: LEVEL_COLOR[p.result.level] }} title={p.result.text[lang]}>
+                        <span key={p.traveller.id} className="rounded-full px-2 py-0.5 text-[13px] font-semibold text-white" style={{ background: LEVEL_COLOR[p.result.level] }} title={p.result.text[lang]}>
                           {p.traveller.name.slice(0, 1)}
                         </span>
                       ))}
@@ -420,7 +420,7 @@ export function EntrySection({ month }: { month: number }) {
               ))}
             </ul>
             {g.items.length > 10 && (
-              <Link href={sectionHref("places", month, g.lv === "easy" ? { visa: "1" } : {})} className="mt-2 inline-block px-2 text-[12.5px] font-semibold text-clay-600">
+              <Link href={sectionHref("places", month, g.lv === "easy" ? { visa: "1" } : {})} className="mt-2 inline-block px-2 text-[14px] font-semibold text-clay-600">
                 {tr(`+ ${g.items.length - 10} more`, `+ ${g.items.length - 10} de plus`)}
               </Link>
             )}
@@ -467,11 +467,11 @@ export function CompareSection({ month }: { month: number }) {
       {ids.length < 4 && (
         <div className="mb-4 rounded-[var(--radius-lg)] border border-line bg-white p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-semibold">{tr("Add a place", "Ajouter un lieu")}</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search…", "Chercher…")} className="h-8 rounded-full border border-line px-3 text-[13px]" aria-label={tr("Search a place to add", "Chercher un lieu à ajouter")} />
+            <span className="text-[14.5px] font-semibold">{tr("Add a place", "Ajouter un lieu")}</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search…", "Chercher…")} className="h-8 rounded-full border border-line px-3 text-[14.5px]" aria-label={tr("Search a place to add", "Chercher un lieu à ajouter")} />
             {options.map((d) => (
-              <button key={d.id} className="chip !h-8 !text-[12.5px]" onClick={() => setIds([...ids, d.id])}>
-                <Icon name="plus" size={13} /> {dname(d, lang)}
+              <button key={d.id} className="chip !h-8 !text-[14px]" onClick={() => setIds([...ids, d.id])}>
+                <Icon name="plus" size={15} /> {dname(d, lang)}
               </button>
             ))}
           </div>
@@ -516,11 +516,11 @@ function EntryFocus({ month }: { month: number }) {
   return (
     <div>
       <div className="rounded-[24px] bg-ink p-5 text-ivory md:p-7">
-        <p className="text-[12px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("Paper deadlines", "Échéances des papiers")}</p>
+        <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("Paper deadlines", "Échéances des papiers")}</p>
         <h2 className="display mt-1 text-[28px] leading-tight md:text-[36px]">{tr("When each of you must apply, for your shortlist", "Quand chacun doit faire sa demande, pour votre sélection")}</h2>
         <div className="relative mt-10 mb-4 h-1.5 rounded-full bg-white/15">
-          <span className="absolute -top-7 left-0 text-[11.5px] text-ivory/60">{tr("Today", "Aujourd'hui")}</span>
-          <span className="absolute -top-7 right-0 text-[11.5px] font-semibold">{tr("Departure", "Départ")} · {fmt(t1)}</span>
+          <span className="absolute -top-7 left-0 text-[13px] text-ivory/60">{tr("Today", "Aujourd'hui")}</span>
+          <span className="absolute -top-7 right-0 text-[13px] font-semibold">{tr("Departure", "Départ")} · {fmt(t1)}</span>
           {marks.map((m, i) => {
             const x = Math.max(0, Math.min(100, ((m.at - t0) / span) * 100));
             return (
@@ -532,7 +532,7 @@ function EntryFocus({ month }: { month: number }) {
                 aria-label={`${m.name}, ${m.who}: ${fmt(m.at)}`}
               >
                 <span className="block h-4 w-4 rounded-full border-2 border-ink" style={{ background: LEVEL_COLOR[m.level] }} />
-                <span className={cx("absolute left-1/2 mt-2 -translate-x-1/2 rounded-[10px] bg-white px-2.5 py-1.5 text-left text-[11.5px] whitespace-nowrap text-ink shadow-[var(--shadow-2)]", i % 2 ? "top-full" : "top-full translate-y-8")}>
+                <span className={cx("absolute left-1/2 mt-2 -translate-x-1/2 rounded-[10px] bg-white px-2.5 py-1.5 text-left text-[13px] whitespace-nowrap text-ink shadow-[var(--shadow-2)]", i % 2 ? "top-full" : "top-full translate-y-8")}>
                   <b>{m.who}</b> · {m.name}
                   <span className="block text-ink-3">{tr("apply by", "à faire avant le")} {fmt(m.at)}</span>
                 </span>
@@ -541,14 +541,14 @@ function EntryFocus({ month }: { month: number }) {
           })}
         </div>
         <div className="h-24" />
-        {!marks.length && <p className="text-[13.5px] text-ivory/70">{tr("Nothing to apply for on your shortlist: passports and ID cards are enough.", "Rien à demander pour votre sélection : passeports et cartes suffisent.")}</p>}
+        {!marks.length && <p className="text-[15px] text-ivory/70">{tr("Nothing to apply for on your shortlist: passports and ID cards are enough.", "Rien à demander pour votre sélection : passeports et cartes suffisent.")}</p>}
       </div>
 
       <div className="mt-8">
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[13px] font-semibold">{tr("Full plan for", "Plan complet pour")}</span>
+          <span className="mr-1 text-[14.5px] font-semibold">{tr("Full plan for", "Plan complet pour")}</span>
           {ids.map((id) => (
-            <button key={id} onClick={() => setPick(id)} className={cx("chip !h-8 !text-[12.5px]", pick === id && "!bg-ink !text-ivory")}>
+            <button key={id} onClick={() => setPick(id)} className={cx("chip !h-8 !text-[14px]", pick === id && "!bg-ink !text-ivory")}>
               {dname(BY_ID[id], lang)}
             </button>
           ))}

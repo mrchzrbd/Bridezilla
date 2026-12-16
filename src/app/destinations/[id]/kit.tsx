@@ -70,7 +70,7 @@ export function Phrasebook({ d }: { d: Destination }) {
 
   if (!entries.length) {
     return (
-      <div className="rounded-[18px] bg-sage-50 p-5 text-[14.5px]">
+      <div className="rounded-[18px] bg-sage-50 p-5 text-[16px]">
         {kit.lang === "fr" ? tr("French is spoken here: no phrasebook needed.", "On parle français ici : pas besoin de guide de conversation.") : tr("English is spoken everywhere here.", "On parle anglais partout ici.")}
       </div>
     );
@@ -78,12 +78,12 @@ export function Phrasebook({ d }: { d: Destination }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-ink px-3 py-1.5 text-[13px] font-semibold text-ivory">{L.name[lang]}</span>
-        {kit.also && <span className="rounded-full bg-linen px-3 py-1.5 text-[13px] font-medium">{tr("Also spoken:", "Aussi parlé :")} {LANGS[kit.also]?.name[lang] ?? kit.also}</span>}
+        <span className="rounded-full bg-ink px-3 py-1.5 text-[14.5px] font-semibold text-ivory">{L.name[lang]}</span>
+        {kit.also && <span className="rounded-full bg-linen px-3 py-1.5 text-[14.5px] font-medium">{tr("Also spoken:", "Aussi parlé :")} {LANGS[kit.also]?.name[lang] ?? kit.also}</span>}
         <span className="flex-1" />
         <div className="flex rounded-full bg-linen p-1">
           {([["cards", tr("Cards", "Cartes")], ["scenes", tr("Scenes", "Scènes")], ["quiz", tr("Quiz for two", "Quiz à deux")]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setMode(k)} className={cx("rounded-full px-3 py-1 text-[13px] font-semibold", mode === k ? "bg-white shadow-[var(--shadow-1)]" : "text-ink-3")}>{l}</button>
+            <button key={k} onClick={() => setMode(k)} className={cx("rounded-full px-3 py-1 text-[14.5px] font-semibold", mode === k ? "bg-white shadow-[var(--shadow-1)]" : "text-ink-3")}>{l}</button>
           ))}
         </div>
         <button className="chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 {tr("Slow", "Lent")}</button>
@@ -94,14 +94,14 @@ export function Phrasebook({ d }: { d: Destination }) {
           {entries.map(([k, [text, pron]]) => (
             <div key={k} className={cx("group relative flex min-h-[112px] flex-col justify-between rounded-[16px] border p-3.5 text-left transition-colors", k === "honeymoon" ? "border-clay-200 bg-clay-50" : "border-line bg-white hover:bg-linen/50")}>
               <button onClick={() => say(k, text)} className="absolute inset-0 rounded-[16px]" aria-label={tr(`Hear ${PHRASE_LABEL[k].en}`, `Écouter ${PHRASE_LABEL[k].fr}`)} />
-              <span className="pointer-events-none pr-16 text-[12px] font-medium text-ink-3">{PHRASE_LABEL[k][lang]}</span>
+              <span className="pointer-events-none pr-16 text-[13.5px] font-medium text-ink-3">{PHRASE_LABEL[k][lang]}</span>
               <span className="pointer-events-none">
                 <span className="block text-[17px] leading-snug font-semibold" lang={L.tag}>{text}</span>
-                {pron && <span className="mt-0.5 block text-[12.5px] text-ink-3 italic">{pron}</span>}
+                {pron && <span className="mt-0.5 block text-[14px] text-ink-3 italic">{pron}</span>}
               </span>
               <span className="absolute top-3 right-3 flex gap-1">
-                <button onClick={() => setShow(k)} className="relative grid size-7 place-items-center rounded-full bg-linen text-ink-2 hover:bg-sand" aria-label={tr("Show on screen", "Montrer à l'écran")}><Icon name="layers" size={12} /></button>
-                <span className={cx("pointer-events-none grid size-7 place-items-center rounded-full", playing === k ? "bg-clay-500 text-white" : "bg-linen text-ink-2 group-hover:bg-sand")}><Icon name="play" size={12} /></span>
+                <button onClick={() => setShow(k)} className="relative grid size-7 place-items-center rounded-full bg-linen text-ink-2 hover:bg-sand" aria-label={tr("Show on screen", "Montrer à l'écran")}><Icon name="layers" size={14} /></button>
+                <span className={cx("pointer-events-none grid size-7 place-items-center rounded-full", playing === k ? "bg-clay-500 text-white" : "bg-linen text-ink-2 group-hover:bg-sand")}><Icon name="play" size={14} /></span>
               </span>
             </div>
           ))}
@@ -114,13 +114,13 @@ export function Phrasebook({ d }: { d: Destination }) {
             <div key={sc.k} className="rounded-[20px] border border-line bg-white p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 font-semibold"><Icon name={sc.icon} size={16} className="text-clay-600" />{lang === "fr" ? sc.fr : sc.en}</p>
-                <button className="btn btn-secondary btn-sm" onClick={() => playScene(sc.lines.filter((k) => L.phrases[k]))}><Icon name="play" size={13} /> {tr("Play the scene", "Jouer la scène")}</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => playScene(sc.lines.filter((k) => L.phrases[k]))}><Icon name="play" size={15} /> {tr("Play the scene", "Jouer la scène")}</button>
               </div>
               <ol className="mt-3 space-y-1.5">
                 {sc.lines.filter((k) => L.phrases[k]).map((k, i) => (
-                  <li key={k + i} className={cx("flex max-w-[88%] flex-col rounded-[14px] px-3 py-2 text-[13.5px]", i % 2 ? "ml-auto items-end bg-linen" : "bg-sage-50", playing?.startsWith(`scene-${k}-${i}`) && "ring-2 ring-clay-400")}>
+                  <li key={k + i} className={cx("flex max-w-[88%] flex-col rounded-[14px] px-3 py-2 text-[15px]", i % 2 ? "ml-auto items-end bg-linen" : "bg-sage-50", playing?.startsWith(`scene-${k}-${i}`) && "ring-2 ring-clay-400")}>
                     <span className="font-semibold" lang={L.tag}>{L.phrases[k]![0]}</span>
-                    <span className="text-[11.5px] text-ink-3">{PHRASE_LABEL[k][lang]}{L.phrases[k]![1] ? ` · ${L.phrases[k]![1]}` : ""}</span>
+                    <span className="text-[13px] text-ink-3">{PHRASE_LABEL[k][lang]}{L.phrases[k]![1] ? ` · ${L.phrases[k]![1]}` : ""}</span>
                   </li>
                 ))}
               </ol>
@@ -131,7 +131,7 @@ export function Phrasebook({ d }: { d: Destination }) {
 
       {mode === "quiz" && <PhraseQuiz entries={entries} L={L} say={say} names={[me?.name ?? "1", partner?.name ?? "2"]} key={s.travellers.length} />}
 
-      <p className="mt-2 text-[11.5px] text-ink-3">
+      <p className="mt-2 text-[13px] text-ink-3">
         {voice ? tr("Tap a card to hear it, spoken by your phone. The square icon shows it big, to show a driver or a waiter.", "Touchez une carte pour l'entendre, lue par votre téléphone. L'icône carrée l'affiche en grand, pour un chauffeur ou un serveur.") : tr("Your device has no voice for this language: the pronunciation is written under each phrase.", "Votre appareil n'a pas de voix pour cette langue : la prononciation est écrite sous chaque phrase.")}
       </p>
 
@@ -140,7 +140,7 @@ export function Phrasebook({ d }: { d: Destination }) {
           <span>
             <span className="display block text-[44px] leading-tight md:text-[72px]" lang={L.tag}>{L.phrases[show]![0]}</span>
             {L.phrases[show]![1] && <span className="mt-3 block text-[18px] text-ink-3 italic">{L.phrases[show]![1]}</span>}
-            <span className="mt-6 block text-[14px] text-ink-3">{PHRASE_LABEL[show][lang]} · {tr("tap to close", "touchez pour fermer")}</span>
+            <span className="mt-6 block text-[15.5px] text-ink-3">{PHRASE_LABEL[show][lang]} · {tr("tap to close", "touchez pour fermer")}</span>
           </span>
         </button>
       )}
@@ -170,11 +170,11 @@ function PhraseQuiz({ entries, L, say, names }: { entries: [PhraseKey, [string, 
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_220px]">
       <div className="rounded-[20px] bg-ink p-6 text-ivory">
-        <p className="text-[12.5px] text-ivory/60">{tr(`${names[turn]}'s turn · which one means`, `Au tour de ${names[turn]} · lequel veut dire`)}</p>
+        <p className="text-[14px] text-ivory/60">{tr(`${names[turn]}'s turn · which one means`, `Au tour de ${names[turn]} · lequel veut dire`)}</p>
         <p className="display mt-1 text-[34px] leading-tight">“{PHRASE_LABEL[q[0]][lang]}”</p>
         <div className="mt-5 grid gap-2">
           {opts.map(([k, [text]]) => (
-            <button key={k} onClick={() => answer(k)} className={cx("rounded-[14px] px-4 py-3 text-left text-[16px] font-semibold transition-colors", picked ? (k === q[0] ? "bg-sage-500 text-white" : k === picked ? "bg-clay-500 text-white" : "bg-white/5 text-ivory/50") : "bg-white/10 hover:bg-white/20")} lang={L.tag}>
+            <button key={k} onClick={() => answer(k)} className={cx("rounded-[14px] px-4 py-3 text-left text-[17px] font-semibold transition-colors", picked ? (k === q[0] ? "bg-sage-500 text-white" : k === picked ? "bg-clay-500 text-white" : "bg-white/5 text-ivory/50") : "bg-white/10 hover:bg-white/20")} lang={L.tag}>
               {text}
             </button>
           ))}
@@ -183,7 +183,7 @@ function PhraseQuiz({ entries, L, say, names }: { entries: [PhraseKey, [string, 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
         {names.map((nm, i) => (
           <div key={nm + i} className={cx("rounded-[18px] p-4", i === turn ? "bg-clay-500 text-white" : "bg-linen")}>
-            <p className="text-[13px] font-semibold">{nm}</p>
+            <p className="text-[14.5px] font-semibold">{nm}</p>
             <p className="display num text-[44px] leading-none">{score[i]}</p>
           </div>
         ))}
@@ -231,8 +231,8 @@ export function BeforeYouGo({ d }: { d: Destination }) {
       tone: "md:row-span-2",
       body: (
         <div className="space-y-2.5">
-          <span className={cx("inline-block rounded-full px-2.5 py-1 text-[12.5px] font-semibold", MAL[mal].tone)}>{MAL[mal][lang]}</span>
-          <ul className="space-y-1.5 text-[13.5px] text-ink-2">
+          <span className={cx("inline-block rounded-full px-2.5 py-1 text-[14px] font-semibold", MAL[mal].tone)}>{MAL[mal][lang]}</span>
+          <ul className="space-y-1.5 text-[15px] text-ink-2">
             {kit.dengue && <li>🦟 {tr("Dengue mosquitoes bite by day: strong repellent (DEET 30-50 %).", "Les moustiques de la dengue piquent le jour : répulsif fort (DEET 30-50 %).")}</li>}
             {kit.yf === "rec" && <li>💉 {tr("Yellow fever vaccine recommended.", "Vaccin fièvre jaune recommandé.")}</li>}
             {kit.yf === "areas" && <li>💉 {tr("Yellow fever vaccine only for jungle areas.", "Vaccin fièvre jaune seulement pour les zones de jungle.")}</li>}
@@ -241,11 +241,11 @@ export function BeforeYouGo({ d }: { d: Destination }) {
             {alt && alt > 2500 && <li>⛰️ {tr(`At ${alt.toLocaleString("en")} m: take the first day slowly, altitude sickness is common.`, `À ${alt.toLocaleString("fr")} m : premier jour tranquille, le mal de l'altitude est fréquent.`)}</li>}
           </ul>
           {clinicBy && (mal !== "none" || kit.shots?.length || kit.yf) && (
-            <p className="rounded-[12px] bg-linen px-3 py-2 text-[13px] font-medium">{tr(`See a travel clinic by ${fmtDate(clinicBy, "en")}.`, `Consultez un centre de vaccinations internationales avant le ${fmtDate(clinicBy, "fr")}.`)}</p>
+            <p className="rounded-[12px] bg-linen px-3 py-2 text-[14.5px] font-medium">{tr(`See a travel clinic by ${fmtDate(clinicBy, "en")}.`, `Consultez un centre de vaccinations internationales avant le ${fmtDate(clinicBy, "fr")}.`)}</p>
           )}
           <div className="flex flex-wrap gap-1.5 pt-1">
-            <a className="chip !h-8 !text-[12.5px]" href={`https://wwwnc.cdc.gov/travel/destinations/traveler/none/${kit.cdc}`} target="_blank" rel="noreferrer">CDC <Icon name="external" size={12} /></a>
-            <a className="chip !h-8 !text-[12.5px]" href="https://www.pasteur.fr/fr/centre-medical/fiches-pays" target="_blank" rel="noreferrer">Institut Pasteur <Icon name="external" size={12} /></a>
+            <a className="chip !h-8 !text-[14px]" href={`https://wwwnc.cdc.gov/travel/destinations/traveler/none/${kit.cdc}`} target="_blank" rel="noreferrer">CDC <Icon name="external" size={14} /></a>
+            <a className="chip !h-8 !text-[14px]" href="https://www.pasteur.fr/fr/centre-medical/fiches-pays" target="_blank" rel="noreferrer">Institut Pasteur <Icon name="external" size={14} /></a>
           </div>
         </div>
       ),
@@ -253,18 +253,18 @@ export function BeforeYouGo({ d }: { d: Destination }) {
     {
       icon: "wallet",
       title: tr("Cards or cash", "Carte ou espèces"),
-      body: <p className="text-[13.5px] text-ink-2">{PAY[lang]}</p>,
+      body: <p className="text-[15px] text-ink-2">{PAY[lang]}</p>,
     },
     {
       icon: "globe",
       title: tr("Phone & data", "Téléphone et data"),
       body: (
         <div>
-          <p className="text-[13.5px] text-ink-2">{ROAM[lang]}</p>
+          <p className="text-[15px] text-ink-2">{ROAM[lang]}</p>
           {kit.roam !== "eu" && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {[["Airalo", "https://www.airalo.com/"], ["Holafly", "https://esim.holafly.com/"], ["Ubigi", "https://cellulardata.ubigi.com/"]].map(([n, u]) => (
-                <a key={n} className="chip !h-8 !text-[12.5px]" href={u} target="_blank" rel="noreferrer">{n} <Icon name="external" size={12} /></a>
+                <a key={n} className="chip !h-8 !text-[14px]" href={u} target="_blank" rel="noreferrer">{n} <Icon name="external" size={14} /></a>
               ))}
             </div>
           )}
@@ -276,8 +276,8 @@ export function BeforeYouGo({ d }: { d: Destination }) {
       title: tr("Getting around", "Se déplacer"),
       body: (
         <div>
-          <div className="flex flex-wrap gap-1.5">{kit.rides.map((r) => <span key={r} className="rounded-full bg-linen px-2.5 py-1 text-[12.5px] font-medium">{r}</span>)}</div>
-          <p className="mt-2 text-[12.5px] text-ink-3">
+          <div className="flex flex-wrap gap-1.5">{kit.rides.map((r) => <span key={r} className="rounded-full bg-linen px-2.5 py-1 text-[14px] font-medium">{r}</span>)}</div>
+          <p className="mt-2 text-[14px] text-ink-3">
             {k?.left ? tr("They drive on the left. ", "On roule à gauche. ") : ""}
             {kit.idp ? tr("Driving needs an international permit (free from ANTS, allow weeks).", "Conduire demande un permis international (gratuit sur l'ANTS, prévoir des semaines).") : ""}
           </p>
@@ -288,7 +288,7 @@ export function BeforeYouGo({ d }: { d: Destination }) {
       icon: "sparkle",
       title: tr("What to wear", "Comment s'habiller"),
       body: (
-        <p className="text-[13.5px] text-ink-2">
+        <p className="text-[15px] text-ink-2">
           {kit.modest
             ? tr("Shoulders and knees covered in temples, mosques and churches; a light scarf in the bag does it.", "Épaules et genoux couverts dans les temples, mosquées et églises ; un foulard léger dans le sac suffit.")
             : tr("Relaxed: beachwear stays at the beach, smart-casual for nice dinners.", "Décontracté : la tenue de plage reste à la plage, chic décontracté pour les beaux dîners.")}
@@ -302,12 +302,12 @@ export function BeforeYouGo({ d }: { d: Destination }) {
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {cards.map((c) => (
           <div key={c.title} className={cx("card p-4", c.tone)}>
-            <p className="mb-2 flex items-center gap-2 text-[14.5px] font-semibold"><Icon name={c.icon} size={17} className="text-sage-600" /> {c.title}</p>
+            <p className="mb-2 flex items-center gap-2 text-[16px] font-semibold"><Icon name={c.icon} size={17} className="text-sage-600" /> {c.title}</p>
             {c.body}
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11.5px] text-ink-3">{tr("Checked by hand on 15 December 2026 from CDC, Institut Pasteur, IEC and national sources. Health lines are a starting point for your doctor, not advice.", "Vérifié à la main le 15 décembre 2026 (CDC, Institut Pasteur, IEC, sources nationales). La santé est un point de départ pour votre médecin, pas un avis médical.")}</p>
+      <p className="mt-2 text-[13px] text-ink-3">{tr("Checked by hand on 15 December 2026 from CDC, Institut Pasteur, IEC and national sources. Health lines are a starting point for your doctor, not advice.", "Vérifié à la main le 15 décembre 2026 (CDC, Institut Pasteur, IEC, sources nationales). La santé est un point de départ pour votre médecin, pas un avis médical.")}</p>
     </div>
   );
 }
@@ -396,24 +396,24 @@ export function SmartPacking({ d }: { d: Destination }) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="text-[13.5px] text-ink-2">{tr(`Written for ${d.name} in your month: ${rows.length} things, each with the reason.`, `Écrite pour ${d.name} à votre mois : ${rows.length} affaires, chacune avec sa raison.`)}</p>
+        <p className="text-[15px] text-ink-2">{tr(`Written for ${d.name} in your month: ${rows.length} things, each with the reason.`, `Écrite pour ${d.name} à votre mois : ${rows.length} affaires, chacune avec sa raison.`)}</p>
         <span className="flex-1" />
-        <span className="num text-[13px] font-semibold text-ink-3">{count}/{rows.length} {tr("in your list", "dans votre valise")}</span>
-        <button className="btn btn-primary btn-sm" onClick={addAll} disabled={count === rows.length}><Icon name="suitcase" size={15} /> {tr("Add all to our packing list", "Tout ajouter à la valise")}</button>
-        <button className="btn btn-secondary btn-sm" onClick={toBoard} disabled={!board || onBoard}><Icon name={onBoard ? "check" : "board"} size={15} /> {onBoard ? tr("On the Planner", "Dans le planner") : tr("Send to the Planner", "Envoyer au planner")}</button>
+        <span className="num text-[14.5px] font-semibold text-ink-3">{count}/{rows.length} {tr("in your list", "dans votre valise")}</span>
+        <button className="btn btn-primary btn-sm" onClick={addAll} disabled={count === rows.length}><Icon name="suitcase" size={17} /> {tr("Add all to our packing list", "Tout ajouter à la valise")}</button>
+        <button className="btn btn-secondary btn-sm" onClick={toBoard} disabled={!board || onBoard}><Icon name={onBoard ? "check" : "board"} size={17} /> {onBoard ? tr("On the Planner", "Dans le planner") : tr("Send to the Planner", "Envoyer au planner")}</button>
       </div>
       <div className="columns-1 gap-3 md:columns-2 xl:columns-3">
         {groups.map((g) => (
           <div key={g} className="card mb-3 break-inside-avoid p-4">
-            <p className="mb-2 flex items-center gap-2 text-[13.5px] font-semibold"><Icon name={GL[g].icon} size={15} className="text-sage-600" /> {GL[g][lang]}</p>
+            <p className="mb-2 flex items-center gap-2 text-[15px] font-semibold"><Icon name={GL[g].icon} size={17} className="text-sage-600" /> {GL[g][lang]}</p>
             <ul className="space-y-1.5">
               {rows.filter((r) => r.g === g).map((r) => (
                 <li key={r.en}>
                   <button onClick={() => toggle(r)} className="flex w-full items-start gap-2.5 text-left">
-                    <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-[6px] border-2 transition-colors", have(r) ? "border-sage-600 bg-sage-600 text-white" : "border-line")}>{have(r) && <Icon name="check" size={12} />}</span>
+                    <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-[6px] border-2 transition-colors", have(r) ? "border-sage-600 bg-sage-600 text-white" : "border-line")}>{have(r) && <Icon name="check" size={14} />}</span>
                     <span>
-                      <span className="block text-[14px] leading-snug font-medium">{lang === "fr" ? r.fr : r.en}</span>
-                      <span className="block text-[12px] text-ink-3">{r.why[lang]}</span>
+                      <span className="block text-[15.5px] leading-snug font-medium">{lang === "fr" ? r.fr : r.en}</span>
+                      <span className="block text-[13.5px] text-ink-3">{r.why[lang]}</span>
                     </span>
                   </button>
                 </li>

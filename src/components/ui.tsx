@@ -189,7 +189,7 @@ export function Sheet({
           <header className="flex items-start gap-3 px-5 pt-3 pb-3 md:px-6 md:pt-5">
             <div className="min-w-0 flex-1">
               <h2 className="display text-[22px] leading-tight">{title}</h2>
-              {subtitle && <p className="mt-1 text-[13.5px] text-ink-3">{subtitle}</p>}
+              {subtitle && <p className="mt-1 text-[15px] text-ink-3">{subtitle}</p>}
             </div>
             <button className="icon-btn -mr-2 -mt-1" onClick={onClose} aria-label="Close">
               <Icon name="close" />
@@ -304,7 +304,7 @@ export function Confirm({
         </>
       }
     >
-      <div className="text-[14.5px] text-ink-2">{body}</div>
+      <div className="text-[16px] text-ink-2">{body}</div>
     </Modal>
   );
 }
@@ -364,7 +364,7 @@ export function Popover({
 
 export function MenuItem({ icon, children, onClick, href, danger }: { icon?: IconName; children: ReactNode; onClick?: () => void; href?: string; danger?: boolean }) {
   const cls = cx(
-    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[14px] transition-colors hover:bg-linen",
+    "flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-[15.5px] transition-colors hover:bg-linen",
     danger ? "text-brick" : "text-ink",
   );
   const inner = (
@@ -394,7 +394,7 @@ export function Tip({ text, children, side = "top" }: { text: ReactNode; childre
       <span
         role="tooltip"
         className={cx(
-          "pointer-events-none absolute left-1/2 z-30 w-max max-w-[240px] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-[12px] leading-snug font-medium text-ivory opacity-0 shadow-lg transition-[opacity,transform] delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-focus-within/tip:opacity-100",
+          "pointer-events-none absolute left-1/2 z-30 w-max max-w-[240px] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-[13.5px] leading-snug font-medium text-ivory opacity-0 shadow-lg transition-[opacity,transform] delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-focus-within/tip:opacity-100",
           side === "top" ? "bottom-[calc(100%+6px)] translate-y-1 group-hover/tip:translate-y-0" : "top-[calc(100%+6px)] -translate-y-1 group-hover/tip:translate-y-0",
         )}
       >
@@ -414,7 +414,7 @@ export function Toasts() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex min-h-11 max-w-[min(440px,100%)] items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-[14px] text-ivory shadow-[var(--shadow-3)]"
+          className="pointer-events-auto flex min-h-11 max-w-[min(440px,100%)] items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-[15.5px] text-ivory shadow-[var(--shadow-3)]"
           style={{ animation: "toast-in 320ms var(--ease-spring) both" }}
         >
           {t.tone === "success" && <SuccessCheck size={18} />}
@@ -481,12 +481,12 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cx(
             "relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors",
-            size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13.5px]",
+            size === "sm" ? "h-7 px-3 text-[14px]" : "h-8 px-3.5 text-[15px]",
             full && "flex-1",
             value === o.value ? "text-ink" : "text-ink-3 hover:text-ink-2",
           )}
         >
-          {o.icon && <Icon name={o.icon} size={15} />}
+          {o.icon && <Icon name={o.icon} size={17} />}
           {o.label}
         </button>
       ))}
@@ -502,8 +502,8 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
   return (
     <label htmlFor={id} className="flex cursor-pointer items-start gap-3 py-1.5">
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-medium">{label}</span>
-        {hint && <span className="mt-0.5 block text-[12.5px] text-ink-3">{hint}</span>}
+        <span className="block text-[15.5px] font-medium">{label}</span>
+        {hint && <span className="mt-0.5 block text-[14px] text-ink-3">{hint}</span>}
       </span>
       <button
         id={id}
@@ -538,7 +538,7 @@ export function Checkbox({ checked, onChange, children, strike }: { checked: boo
           />
         </svg>
       </span>
-      {children && <span className={cx("min-w-0 flex-1 text-[14.5px] transition-colors", checked && strike && "text-ink-3 line-through decoration-ink-3/50")}>{children}</span>}
+      {children && <span className={cx("min-w-0 flex-1 text-[16px] transition-colors", checked && strike && "text-ink-3 line-through decoration-ink-3/50")}>{children}</span>}
     </label>
   );
 }
@@ -568,7 +568,7 @@ export function Range({
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <span className="label mb-0">{label}</span>
-        <span className="num text-[14px] font-semibold">
+        <span className="num text-[15.5px] font-semibold">
           <PopNumber value={format(value)} />
         </span>
       </div>
@@ -605,8 +605,8 @@ export function Accordion({ title, children, defaultOpen, meta, icon }: { title:
     <div className="border-b border-line last:border-0">
       <button aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 py-4 text-left">
         {icon && <Icon name={icon} className="text-sage-600" />}
-        <span className="flex-1 text-[15px] font-semibold">{title}</span>
-        {meta && <span className="text-[13px] text-ink-3">{meta}</span>}
+        <span className="flex-1 text-[16px] font-semibold">{title}</span>
+        {meta && <span className="text-[14.5px] text-ink-3">{meta}</span>}
         <Icon name="chevronDown" className={cx("text-ink-3 transition-transform duration-300", open && "rotate-180")} />
       </button>
       <div id={id} className="grid transition-[grid-template-rows] duration-300 ease-[var(--ease-out)]" style={{ gridTemplateRows: open ? "1fr" : "0fr" }}>
@@ -642,10 +642,10 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
           data-value={t.value}
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={cx("relative shrink-0 px-3 py-3 text-[14px] font-medium whitespace-nowrap transition-colors", value === t.value ? "text-ink" : "text-ink-3 hover:text-ink-2")}
+          className={cx("relative shrink-0 px-3 py-3 text-[15.5px] font-medium whitespace-nowrap transition-colors", value === t.value ? "text-ink" : "text-ink-3 hover:text-ink-2")}
         >
           {t.label}
-          {t.count != null && <span className="num ml-1.5 text-[12px] text-ink-3">{t.count}</span>}
+          {t.count != null && <span className="num ml-1.5 text-[13.5px] text-ink-3">{t.count}</span>}
         </button>
       ))}
       {bar && <span className="absolute bottom-0 h-[2px] rounded-full bg-ink transition-[left,width] duration-300 ease-[var(--ease-out)]" style={{ left: bar.left, width: bar.width }} />}
@@ -663,13 +663,13 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
         <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === current ? "step" : undefined}>
           <span
             className={cx(
-              "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-300",
+              "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13.5px] font-bold transition-colors duration-300",
               i < current ? "bg-sage-600 text-white" : i === current ? "bg-ink text-ivory" : "bg-linen text-ink-3",
             )}
           >
-            {i < current ? <Icon name="check" size={13} strokeWidth={3} /> : i + 1}
+            {i < current ? <Icon name="check" size={15} strokeWidth={3} /> : i + 1}
           </span>
-          <span className={cx("hidden text-[12.5px] font-medium sm:block", i === current ? "text-ink" : "text-ink-3")}>{s}</span>
+          <span className={cx("hidden text-[14px] font-medium sm:block", i === current ? "text-ink" : "text-ink-3")}>{s}</span>
           {i < steps.length - 1 && <span className={cx("h-px flex-1 transition-colors duration-500", i < current ? "bg-sage-500" : "bg-line")} />}
         </li>
       ))}
@@ -692,7 +692,7 @@ export function Empty({ icon = "sparkle", title, body, action }: { icon?: IconNa
         <Icon name={icon} size={24} className="relative" />
       </span>
       <h3 className="display text-[20px]">{title}</h3>
-      {body && <p className="mt-1.5 max-w-sm text-[14px] text-ink-3">{body}</p>}
+      {body && <p className="mt-1.5 max-w-sm text-[15.5px] text-ink-3">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -700,7 +700,7 @@ export function Empty({ icon = "sparkle", title, body, action }: { icon?: IconNa
 
 export function Crumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-[13px] text-ink-3">
+    <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-[14.5px] text-ink-3">
       {items.map((c, i) => (
         <span key={i} className="flex items-center gap-1">
           {c.href ? (
@@ -712,7 +712,7 @@ export function Crumbs({ items }: { items: { label: string; href?: string }[] })
               {c.label}
             </span>
           )}
-          {i < items.length - 1 && <Icon name="chevronRight" size={13} />}
+          {i < items.length - 1 && <Icon name="chevronRight" size={15} />}
         </span>
       ))}
     </nav>
@@ -733,7 +733,7 @@ export function Pagination({ page, pages, onChange, label }: { page: number; pag
           <button
             onClick={() => onChange(n)}
             aria-current={n === page ? "page" : undefined}
-            className={cx("num h-10 min-w-10 rounded-full px-3 text-[14px] font-medium transition-colors", n === page ? "bg-ink text-ivory" : "hover:bg-linen")}
+            className={cx("num h-10 min-w-10 rounded-full px-3 text-[15.5px] font-medium transition-colors", n === page ? "bg-ink text-ivory" : "hover:bg-linen")}
           >
             {n}
           </button>
@@ -965,7 +965,7 @@ export function Photo({ src, alt, className, credit, creditLink, priority, sizes
           href={creditLink || undefined}
           target="_blank"
           rel="noreferrer"
-          className="absolute right-2 bottom-2 z-10 rounded-full bg-black/35 px-2 py-0.5 text-[11.5px] text-white/90 backdrop-blur-sm hover:bg-black/55"
+          className="absolute right-2 bottom-2 z-10 rounded-full bg-black/35 px-2 py-0.5 text-[13px] text-white/90 backdrop-blur-sm hover:bg-black/55"
           onClick={(e) => e.stopPropagation()}
         >
           {credit}
@@ -1005,7 +1005,7 @@ export function SearchInput({ value, onChange, placeholder, autoFocus, onKeyDown
           }}
           aria-label="Clear"
         >
-          <Icon name="close" size={15} />
+          <Icon name="close" size={17} />
         </button>
       )}
     </div>
@@ -1018,7 +1018,7 @@ export function Field({ label, hint, error, children }: { label: ReactNode; hint
     <div className="mb-4" style={{ animation: error ? "shake 360ms var(--ease-in-out)" : undefined }} key={error ?? "ok"}>
       <span className="label">{label}</span>
       {children}
-      {error ? <p className="mt-1.5 text-[12.5px] font-medium text-brick">{error}</p> : hint && <p className="hint">{hint}</p>}
+      {error ? <p className="mt-1.5 text-[14px] font-medium text-brick">{error}</p> : hint && <p className="hint">{hint}</p>}
     </div>
   );
 }
@@ -1030,7 +1030,7 @@ export function SectionHead({ eyebrow, title, action, sub }: { eyebrow?: ReactNo
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
         <h2 className="display text-[26px] leading-tight md:text-[30px]">{title}</h2>
-        {sub && <p className="mt-1.5 max-w-2xl text-[14.5px] text-ink-3">{sub}</p>}
+        {sub && <p className="mt-1.5 max-w-2xl text-[16px] text-ink-3">{sub}</p>}
       </div>
       {action}
     </div>
@@ -1058,7 +1058,7 @@ export function Ring({ value, size = 44, stroke = 4, children, tone = "sage" }: 
           style={{ transition: "stroke-dashoffset 800ms var(--ease-out)" }}
         />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-[12px] font-semibold">{children}</span>
+      <span className="absolute inset-0 grid place-items-center text-[13.5px] font-semibold">{children}</span>
     </span>
   );
 }

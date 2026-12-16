@@ -213,7 +213,7 @@ function TileMap({ points, selected, onSelect, center, zoom }: { points: MapPoin
           </button>
         );
       })}
-      <span className="absolute right-1 bottom-1 rounded bg-white/80 px-1 text-[9.5px] text-ink-3">© OpenStreetMap contributors</span>
+      <span className="absolute right-1 bottom-1 rounded bg-white/80 px-1 text-[11.5px] text-ink-3">© OpenStreetMap contributors</span>
     </div>
   );
 }

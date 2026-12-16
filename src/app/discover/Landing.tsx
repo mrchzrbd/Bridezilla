@@ -33,7 +33,7 @@ export function Landing({ month }: { month: number }) {
     <div className="space-y-14 pb-6">
       <div>
         <h1 className="display text-[32px] leading-[1.05] md:text-[40px]">{tr("Collections", "Collections")}</h1>
-        <p className="mt-2 text-[14px] text-ink-3">{tr("Hand-picked ways in when you don't know where to start.", "Des portes d'entrée quand vous ne savez pas par où commencer.")}</p>
+        <p className="mt-2 text-[15.5px] text-ink-3">{tr("Hand-picked ways in when you don't know where to start.", "Des portes d'entrée quand vous ne savez pas par où commencer.")}</p>
       </div>
 
       {/* Magazine spread: top 3 for you */}
@@ -61,7 +61,7 @@ export function Landing({ month }: { month: number }) {
 function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div className="mb-5">
-      <p className="mb-1 text-[13px] font-semibold text-clay-600">{kicker}</p>
+      <p className="mb-1 text-[14.5px] font-semibold text-clay-600">{kicker}</p>
       <h2 className="display text-[28px] leading-tight md:text-[36px]">{title}</h2>
     </div>
   );
@@ -79,9 +79,9 @@ function Spread({ p, big, month }: { p: Pick; big?: boolean; month: number }) {
         <ScoreWhy score={p.score} parts={p.parts} align="end" className="!bg-white/90 backdrop-blur" />
       </div>
       <div className="absolute right-0 bottom-0 left-0 p-5 text-white md:p-7">
-        <p className="text-[13px] font-medium opacity-85">{flag(p.d.countryCode)} {countryName(p.d.countryCode, lang)}{c ? ` · ${Math.round(c.hi)}° ${tr("in", "en")} ${MONTHS[lang][month - 1]}` : ""}</p>
+        <p className="text-[14.5px] font-medium opacity-85">{flag(p.d.countryCode)} {countryName(p.d.countryCode, lang)}{c ? ` · ${Math.round(c.hi)}° ${tr("in", "en")} ${MONTHS[lang][month - 1]}` : ""}</p>
         <p className={cx("display leading-[1.02]", big ? "text-[40px] md:text-[54px]" : "text-[28px]")}>{dname(p.d, lang)}</p>
-        {big && <p className="mt-2 max-w-md text-[15px] opacity-90">{tagline(p.d, lang)}</p>}
+        {big && <p className="mt-2 max-w-md text-[16px] opacity-90">{tagline(p.d, lang)}</p>}
       </div>
     </Link>
   );
@@ -106,10 +106,10 @@ function Collections({ month }: { month: number }) {
         <section key={c.id}>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
-              <p className="mb-1 text-[13px] font-semibold text-clay-600">{c.note}</p>
+              <p className="mb-1 text-[14.5px] font-semibold text-clay-600">{c.note}</p>
               <h2 className="display text-[26px] leading-tight md:text-[32px]">{c.title}</h2>
             </div>
-            <span className="num text-[13px] text-ink-3">{c.list.length}</span>
+            <span className="num text-[14.5px] text-ink-3">{c.list.length}</span>
           </div>
           <div className="scroll-x -mx-4 flex snap-x gap-3 px-4 pb-2 md:mx-0 md:px-0">
             {c.list.slice(0, 12).map((d, i) => <Tile key={d.id} d={d} style={c.style} i={i} month={month} />)}
@@ -133,7 +133,7 @@ function Tile({ d, style, i, month }: { d: Destination; style: "postcard" | "pos
         <span className="num absolute top-3 left-3 text-[44px] leading-none font-semibold text-white/85 display">{String(i + 1).padStart(2, "0")}</span>
         <div className="absolute right-0 bottom-0 left-0 p-4 text-white">
           <p className="display text-[22px] leading-tight">{dname(d, lang)}</p>
-          <p className="text-[12.5px] opacity-80">{hoursLabel(d.flightHours)} · ≈ {fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}</p>
+          <p className="text-[14px] opacity-80">{hoursLabel(d.flightHours)} · ≈ {fmtMoney(Math.round(estimateTotal(d, s.trip.nights, s.trip.level) / 100) * 100, lang)}</p>
         </div>
       </Link>
     );
@@ -143,11 +143,11 @@ function Tile({ d, style, i, month }: { d: Destination; style: "postcard" | "pos
         <Photo src={photo.data?.src} alt={dname(d, lang)} className="h-full w-[150px] shrink-0 transition-transform duration-700 group-hover:scale-105" />
         <div className="flex min-w-0 flex-col justify-between p-4">
           <div>
-            <p className="text-[12px] text-ink-3">{flag(d.countryCode)} {countryName(d.countryCode, lang)}</p>
+            <p className="text-[13.5px] text-ink-3">{flag(d.countryCode)} {countryName(d.countryCode, lang)}</p>
             <p className="display text-[20px] leading-tight">{dname(d, lang)}</p>
-            <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-2">{tagline(d, lang)}</p>
+            <p className="mt-1 line-clamp-2 text-[14px] text-ink-2">{tagline(d, lang)}</p>
           </div>
-          {c && <p className="num text-[12.5px] font-semibold text-sage-700">{Math.round(c.hi)}° · {Math.round(c.rain)} mm {tr("rain", "pluie")}</p>}
+          {c && <p className="num text-[14px] font-semibold text-sage-700">{Math.round(c.hi)}° · {Math.round(c.rain)} mm {tr("rain", "pluie")}</p>}
         </div>
       </Link>
     );
@@ -158,7 +158,7 @@ function Tile({ d, style, i, month }: { d: Destination; style: "postcard" | "pos
         <p className="display text-[19px] leading-tight">{dname(d, lang)}</p>
         <span className="text-[22px] leading-none">{flag(d.countryCode)}</span>
       </div>
-      <p className="px-1 text-[12.5px] text-ink-3">{hoursLabel(d.flightHours)}{c ? ` · ${Math.round(c.hi)}°` : ""}</p>
+      <p className="px-1 text-[14px] text-ink-3">{hoursLabel(d.flightHours)}{c ? ` · ${Math.round(c.hi)}°` : ""}</p>
     </Link>
   );
 }
@@ -176,19 +176,19 @@ function BudgetBars({ picks }: { picks: Pick[] }) {
       <div className="space-y-6">
         <Range value={budget} onChange={setBudget} min={2000} max={20000} step={500} label={tr("Budget for two", "Budget à deux")} format={(v) => fmtMoney(v, lang)} />
         <Range value={nights} onChange={setNights} min={4} max={21} label={tr("Nights", "Nuits")} format={(v) => tr(`${v} nights`, `${v} nuits`)} />
-        <p className="text-[13px] text-ink-3">{tr("Flights for two plus daily spend at your comfort level. Estimates, not quotes.", "Vols pour deux plus dépenses quotidiennes à votre niveau de confort. Des estimations, pas des devis.")}</p>
+        <p className="text-[14.5px] text-ink-3">{tr("Flights for two plus daily spend at your comfort level. Estimates, not quotes.", "Vols pour deux plus dépenses quotidiennes à votre niveau de confort. Des estimations, pas des devis.")}</p>
       </div>
       <div className="relative space-y-1.5">
         <div className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-clay-500 transition-[left] duration-300" style={{ left: `calc(150px + (100% - 150px) * ${budget / top})` }}>
-          <span className="absolute -top-6 -translate-x-1/2 rounded-full bg-clay-500 px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap text-white">{fmtMoney(budget, lang)}</span>
+          <span className="absolute -top-6 -translate-x-1/2 rounded-full bg-clay-500 px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap text-white">{fmtMoney(budget, lang)}</span>
         </div>
         {rows.map((r) => {
           const over = r.cost > budget;
           return (
-            <Link key={r.d.id} href={`/destinations/${r.d.id}`} className="group grid grid-cols-[150px_1fr] items-center gap-2 text-[13px]">
+            <Link key={r.d.id} href={`/destinations/${r.d.id}`} className="group grid grid-cols-[150px_1fr] items-center gap-2 text-[14.5px]">
               <span className="truncate font-medium group-hover:underline">{flag(r.d.countryCode)} {dname(r.d, lang)}</span>
               <span className="relative h-6 rounded-[4px] bg-linen">
-                <span className={cx("absolute inset-y-0 left-0 flex items-center justify-end rounded-[4px] pr-2 text-[11.5px] font-semibold transition-[width] duration-500", over ? "bg-sand text-ink-3" : "bg-sage-500 text-white")} style={{ width: `${(r.cost / top) * 100}%` }}>
+                <span className={cx("absolute inset-y-0 left-0 flex items-center justify-end rounded-[4px] pr-2 text-[13px] font-semibold transition-[width] duration-500", over ? "bg-sand text-ink-3" : "bg-sage-500 text-white")} style={{ width: `${(r.cost / top) * 100}%` }}>
                   {fmtMoney(Math.round(r.cost / 100) * 100, lang)}
                 </span>
               </span>

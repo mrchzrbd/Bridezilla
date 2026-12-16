@@ -66,7 +66,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
     <section className="relative -mx-4 overflow-hidden bg-[radial-gradient(120%_90%_at_70%_40%,#f3f1ea_0%,#ece8de_55%,#e4dfd2_100%)] px-4 py-8 md:-mx-6 md:rounded-[28px] md:px-10 md:py-10">
       <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="relative z-10 min-w-0">
-          <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("103 places · live seasons", "103 lieux · saisons en direct")}</p>
+          <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("103 places · live seasons", "103 lieux · saisons en direct")}</p>
           <h1 className="display mt-2 text-[40px] leading-[1] md:text-[60px]">
             {tr("Spin the world.", "Faites tourner le monde.")}
             <br />
@@ -87,7 +87,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between">
                   <span className="display text-[26px] capitalize leading-none">{MONTHS_LONG[lang][month - 1]}</span>
-                  <span className="num text-[12.5px] text-ink-3">
+                  <span className="num text-[14px] text-ink-3">
                     <b className="text-[#3f6b35]">{ideal.length}</b> {tr("ideal", "idéaux")} · <b className="text-[#b8862c]">{fine}</b> {tr("fine", "corrects")}
                   </span>
                 </div>
@@ -104,7 +104,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
                   className="mt-2 w-full accent-[var(--color-ink)]"
                   aria-label={tr("Month", "Mois")}
                 />
-                <div className="num flex justify-between text-[10.5px] text-ink-3">
+                <div className="num flex justify-between text-[12.5px] text-ink-3">
                   {MONTHS_LONG[lang].map((m, i) => (
                     <button key={m} onClick={() => { setPlaying(false); setMonth(i + 1); }} className={cx("w-5 text-center uppercase", i + 1 === month && "font-bold text-ink")}>
                       {m.slice(0, 1)}
@@ -116,7 +116,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
           </div>
 
           {/* the month's ideal places, hover to fly */}
-          <p className="mt-6 mb-2 text-[13px] font-semibold">{tr("Ideal this month: your shortlist, then the closest", "Idéal ce mois-ci : votre sélection, puis les plus proches")}</p>
+          <p className="mt-6 mb-2 text-[14.5px] font-semibold">{tr("Ideal this month: your shortlist, then the closest", "Idéal ce mois-ci : votre sélection, puis les plus proches")}</p>
           <div className="scroll-x -mx-1 flex gap-2 px-1 pb-2">
             {ideal.slice(0, 14).map(({ d, hi }) => (
               <Link
@@ -129,8 +129,8 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
               >
                 <Thumb d={d} className="h-20 w-full" />
                 <span className="block p-2">
-                  <span className="block truncate text-[13px] font-semibold">{dname(d, lang)}</span>
-                  <span className="num block text-[11.5px] text-ink-3">
+                  <span className="block truncate text-[14.5px] font-semibold">{dname(d, lang)}</span>
+                  <span className="num block text-[13px] text-ink-3">
                     {hi != null ? `${Math.round(hi)}° · ` : ""}
                     {hoursLabel(d.flightHours)}
                   </span>
@@ -138,7 +138,7 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
               </Link>
             ))}
           </div>
-          <div className="mt-3 flex gap-4 text-[12px] text-ink-3">
+          <div className="mt-3 flex gap-4 text-[13.5px] text-ink-3">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#3f6b35]" />{tr("Ideal", "Idéal")}</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#d4a64a]" />{tr("Fine", "Correct")}</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#a9a59a]" />{tr("Out of season", "Hors saison")}</span>
@@ -158,15 +158,15 @@ export function SeasonGlobe({ month: initial }: { month: number }) {
             <div className="pointer-events-none absolute z-20 w-[220px] overflow-hidden rounded-[14px] bg-white shadow-[var(--shadow-3)]" style={{ left: Math.min(hover.x + 16, 9999), top: Math.max(hover.y - 40, 0) }}>
               <Thumb d={hd} className="h-24 w-full" />
               <div className="p-3">
-                <p className="text-[14px] font-semibold">{dname(hd, lang)}</p>
-                <p className="num mt-0.5 text-[12px] text-ink-3">
+                <p className="text-[15.5px] font-semibold">{dname(hd, lang)}</p>
+                <p className="num mt-0.5 text-[13.5px] text-ink-3">
                   {monthClimate(hd, month)?.hi != null ? `${Math.round(monthClimate(hd, month)!.hi)}° · ` : ""}
                   {kmFromParis(hd).toLocaleString(lang)} km · {hoursLabel(hd.flightHours)}
                 </p>
               </div>
             </div>
           )}
-          <p className="pointer-events-none absolute right-2 bottom-2 text-[11.5px] text-ink-3">{tr("Drag to spin · scroll to zoom", "Glissez pour tourner · molette pour zoomer")}</p>
+          <p className="pointer-events-none absolute right-2 bottom-2 text-[13px] text-ink-3">{tr("Drag to spin · scroll to zoom", "Glissez pour tourner · molette pour zoomer")}</p>
         </div>
       </div>
     </section>
@@ -200,11 +200,11 @@ function MixSlider({ label, left, right, value, set, min, max, step, show }: { l
   return (
     <label className="block">
       <span className="flex items-baseline justify-between">
-        <span className="text-[13px] font-semibold">{label}</span>
-        <span className="num text-[13px] font-semibold text-clay-600">{show}</span>
+        <span className="text-[14.5px] font-semibold">{label}</span>
+        <span className="num text-[14.5px] font-semibold text-clay-600">{show}</span>
       </span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="mt-1.5 w-full accent-[var(--color-clay-600)]" />
-      <span className="flex justify-between text-[11px] text-ink-3">
+      <span className="flex justify-between text-[13px] text-ink-3">
         <span>{left}</span>
         <span>{right}</span>
       </span>
@@ -245,10 +245,10 @@ export function TripMixer({ month }: { month: number }) {
     <section className="rounded-[28px] bg-ink p-5 text-ivory md:p-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("The trip mixer", "La table de mixage")}</p>
+          <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-300 uppercase">{tr("The trip mixer", "La table de mixage")}</p>
           <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag what matters.", "Réglez ce qui compte.")}</h2>
         </div>
-        <div className="text-right"><p className="text-[12.5px] text-ivory/60">{tr(`For ${MONTHS_LONG.en[month - 1]}, ${s.trip.nights} nights for two`, `Pour ${MONTHS_LONG.fr[month - 1]}, ${s.trip.nights} nuits à deux`)}</p><SourceTag dark k={["climate", "prices", "visa"]} /></div>
+        <div className="text-right"><p className="text-[14px] text-ivory/60">{tr(`For ${MONTHS_LONG.en[month - 1]}, ${s.trip.nights} nights for two`, `Pour ${MONTHS_LONG.fr[month - 1]}, ${s.trip.nights} nuits à deux`)}</p><SourceTag dark k={["climate", "prices", "visa"]} /></div>
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-5 rounded-[20px] bg-white/[.06] p-5 [&_.text-ink-3]:text-ivory/55">
@@ -263,11 +263,11 @@ export function TripMixer({ month }: { month: number }) {
             {top.slice(0, 3).map((x, i) => (
               <Link key={x.d.id} ref={ref(x.d.id)} href={`/destinations/${x.d.id}`} className={cx("group relative overflow-hidden rounded-[20px] bg-white/10", i === 0 ? "md:row-span-1" : "")}>
                 <Thumb d={x.d} className="h-48 w-full transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute top-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-ivory text-[15px] font-bold text-ink">{i + 1}</span>
-                <span className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-bold">{x.score}</span>
+                <span className="absolute top-3 left-3 grid h-9 w-9 place-items-center rounded-full bg-ivory text-[16px] font-bold text-ink">{i + 1}</span>
+                <span className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[13.5px] font-bold">{x.score}</span>
                 <span className="block p-4">
                   <span className="display block truncate text-[21px]">{dname(x.d, lang)}</span>
-                  <span className="num mt-1 block text-[12px] text-ivory/65">
+                  <span className="num mt-1 block text-[13.5px] text-ivory/65">
                     {x.hi != null ? `${x.hi}° · ` : ""}
                     {fmtMoney(x.total, lang)} · {hoursLabel(x.d.flightHours)}
                   </span>
@@ -275,14 +275,14 @@ export function TripMixer({ month }: { month: number }) {
               </Link>
             ))}
           </div>
-          <ol className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {top.slice(3).map((x, i) => (
-              <li key={x.d.id} ref={ref(x.d.id)}>
+              <li key={x.d.id} ref={ref(x.d.id)} className="min-w-0">
                 <Link href={`/destinations/${x.d.id}`} className="flex items-center gap-3 rounded-[14px] bg-white/[.06] p-2 hover:bg-white/[.12]">
-                  <span className="num w-5 text-center text-[12px] text-ivory/60">{i + 4}</span>
+                  <span className="num w-5 text-center text-[13.5px] text-ivory/60">{i + 4}</span>
                   <Thumb d={x.d} className="h-10 w-12 shrink-0 rounded-[8px]" />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{dname(x.d, lang)}</span>
-                  <span className="num text-[12px] text-ivory/60">{x.score}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{dname(x.d, lang)}</span>
+                  <span className="num text-[13.5px] text-ivory/60">{x.score}</span>
                 </Link>
               </li>
             ))}
@@ -354,10 +354,10 @@ export function Duel({ month }: { month: number }) {
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("This or that", "Ceci ou cela")}</p>
+          <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("This or that", "Ceci ou cela")}</p>
           <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Don't think. Just tap.", "Ne réfléchissez pas. Touchez.")}</h2>
         </div>
-        <p className="text-[12.5px] text-ink-3">{tr("Arrow keys work too", "Les flèches marchent aussi")} · <span className="num">{rounds}</span> {tr("duels", "duels")}</p>
+        <p className="text-[14px] text-ink-3">{tr("Arrow keys work too", "Les flèches marchent aussi")} · <span className="num">{rounds}</span> {tr("duels", "duels")}</p>
       </div>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="relative grid grid-cols-2 gap-3">
@@ -375,22 +375,22 @@ export function Duel({ month }: { month: number }) {
               <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
               <span className="absolute right-5 bottom-5 left-5">
                 <span className="display block text-[26px] leading-tight md:text-[32px]">{dname(d, lang)}</span>
-                <span className="mt-1 block text-[13px] opacity-85">{tagline(d, lang)}</span>
-                <span className="num mt-2 block text-[12.5px] opacity-80">
+                <span className="mt-1 block text-[14.5px] opacity-85">{tagline(d, lang)}</span>
+                <span className="num mt-2 block text-[14px] opacity-80">
                   {monthClimate(d, month)?.hi != null ? `${Math.round(monthClimate(d, month)!.hi)}° · ` : ""}
                   {hoursLabel(d.flightHours)}
                 </span>
               </span>
             </button>
           ))}
-          <span className="pointer-events-none absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ivory text-[15px] font-bold shadow-[var(--shadow-3)]">{tr("or", "ou")}</span>
+          <span className="pointer-events-none absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ivory text-[16px] font-bold shadow-[var(--shadow-3)]">{tr("or", "ou")}</span>
         </div>
         <div className="rounded-[22px] border border-line bg-white p-5">
-          <p className="text-[14px] font-semibold">{tr("Your ranking so far", "Votre classement")}</p>
+          <p className="text-[15.5px] font-semibold">{tr("Your ranking so far", "Votre classement")}</p>
           {board.length ? (
             <ol className="mt-3 space-y-2">
               {board.map(([id, r], i) => (
-                <li key={id} className="flex items-center gap-2 text-[13.5px]">
+                <li key={id} className="flex items-center gap-2 text-[15px]">
                   <span className="num w-4 text-ink-3">{i + 1}</span>
                   <span className="flex-1 truncate font-semibold">{dname(BY_ID[id], lang)}</span>
                   <span className="h-1.5 w-16 overflow-hidden rounded-full bg-linen">
@@ -400,7 +400,7 @@ export function Duel({ month }: { month: number }) {
               ))}
             </ol>
           ) : (
-            <p className="mt-2 text-[13px] text-ink-3">{tr("Tap a few pairs: your favourites rise here.", "Touchez quelques paires : vos favoris montent ici.")}</p>
+            <p className="mt-2 text-[14.5px] text-ink-3">{tr("Tap a few pairs: your favourites rise here.", "Touchez quelques paires : vos favoris montent ici.")}</p>
           )}
           {board.length >= 3 && (
             <button onClick={save} className="btn btn-primary mt-4 w-full justify-center">
@@ -418,7 +418,7 @@ function AnyPlace({ onPick, not }: { onPick: (id: string) => void; not?: string 
   const { tr, lang } = useT();
   const sorted = useMemo(() => [...ALL].sort((x, y) => dname(x, lang).localeCompare(dname(y, lang), lang)), [lang]);
   return (
-    <select value="" onChange={(e) => e.target.value && onPick(e.target.value)} aria-label={tr("Pick any place", "Choisir un lieu")} className="chip !h-8 cursor-pointer !pr-3 !text-[12.5px]">
+    <select value="" onChange={(e) => e.target.value && onPick(e.target.value)} aria-label={tr("Pick any place", "Choisir un lieu")} className="chip !h-8 cursor-pointer !pr-3 !text-[14px]">
       <option value="">{tr(`+ Any of the ${ALL.length} places`, `+ Un des ${ALL.length} lieux`)}</option>
       {sorted.filter((x) => x.id !== not).map((x) => (
         <option key={x.id} value={x.id}>{dname(x, lang)}</option>
@@ -460,7 +460,7 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
   const Picker = ({ value, set, not }: { value: string; set: (id: string) => void; not: string }) => (
     <div className="flex flex-wrap items-center gap-1.5">
       {(mine.includes(value) ? mine : [...mine, value]).filter((id) => id !== not).map((id) => (
-        <button key={id} onClick={() => set(id)} className={cx("chip !h-8 shrink-0 !text-[12.5px]", value === id && "!bg-ink !text-ivory")}>
+        <button key={id} onClick={() => set(id)} className={cx("chip !h-8 shrink-0 !text-[14px]", value === id && "!bg-ink !text-ivory")}>
           {dname(BY_ID[id], lang)}
         </button>
       ))}
@@ -470,7 +470,7 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
   return (
     <section>
       <div className="mb-4">
-        <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Side by side", "Côte à côte")}</p>
+        <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Side by side", "Côte à côte")}</p>
         <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("Drag between two trips.", "Glissez entre deux voyages.")}</h2>
       </div>
       <div className="mb-3 grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -503,8 +503,8 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
         <div className="absolute inset-y-0 w-[3px] bg-white shadow-[0_0_12px_rgba(0,0,0,.4)]" style={{ left: `calc(${pos}% - 1.5px)` }}>
           <span className="absolute top-1/2 left-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-full bg-white shadow-[var(--shadow-3)]"><span className="h-0 w-0 border-y-[5px] border-r-[7px] border-y-transparent border-r-ink" /><span className="h-0 w-0 border-y-[5px] border-l-[7px] border-y-transparent border-l-ink" /></span>
         </div>
-        <span className="absolute top-4 left-4 rounded-full bg-black/55 px-3 py-1.5 text-[14px] font-semibold text-white" style={{ opacity: pos > 15 ? 1 : 0.3 }}>{dname(da, lang)}</span>
-        <span className="absolute top-4 right-4 rounded-full bg-black/55 px-3 py-1.5 text-[14px] font-semibold text-white" style={{ opacity: pos < 85 ? 1 : 0.3 }}>{dname(db, lang)}</span>
+        <span className="absolute top-4 left-4 rounded-full bg-black/55 px-3 py-1.5 text-[15.5px] font-semibold text-white" style={{ opacity: pos > 15 ? 1 : 0.3 }}>{dname(da, lang)}</span>
+        <span className="absolute top-4 right-4 rounded-full bg-black/55 px-3 py-1.5 text-[15.5px] font-semibold text-white" style={{ opacity: pos < 85 ? 1 : 0.3 }}>{dname(db, lang)}</span>
         <div className="absolute inset-x-3 bottom-3 grid grid-cols-3 gap-1.5 md:inset-x-4 md:bottom-4 md:grid-cols-5 md:gap-2">
           {fa.map((f, i) => {
             const g = fb[i];
@@ -514,14 +514,14 @@ export function RevealCompare({ month, a: a0, b: b0 }: { month: number; a?: stri
             const win = showA ? aw : bw;
             return (
               <div key={f.k} className={cx("rounded-[14px] px-3 py-2 text-white backdrop-blur-md transition-colors", win ? "bg-[#3f6b35]/85" : "bg-black/45")}>
-                <span className="block text-[10.5px] font-semibold tracking-wide uppercase opacity-80">{cur.k}</span>
+                <span className="block text-[12.5px] font-semibold tracking-wide uppercase opacity-80">{cur.k}</span>
                 <span className="num display block text-[19px]">{cur.v}</span>
               </div>
             );
           })}
         </div>
       </div>
-      <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px]"><SourceTag k={["climate", "prices"]} /><Link href={sectionHref("compare", month, { c: `${a},${b}` })} className="font-semibold text-clay-600 underline">{tr("Full comparison", "Comparaison complète")}</Link></p>
+      <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13.5px]"><SourceTag k={["climate", "prices"]} /><Link href={sectionHref("compare", month, { c: `${a},${b}` })} className="font-semibold text-clay-600 underline">{tr("Full comparison", "Comparaison complète")}</Link></p>
     </section>
   );
 }
@@ -555,12 +555,12 @@ export function BudgetBuilder({ month }: { month: number }) {
     <section className="rounded-[28px] border border-line bg-white p-5 md:p-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Budget builder", "Construire le budget")}</p>
+          <p className="text-[13.5px] font-semibold tracking-[.12em] text-clay-600 uppercase">{tr("Budget builder", "Construire le budget")}</p>
           <h2 className="display mt-1 text-[32px] leading-tight md:text-[42px]">{tr("How nice can it be?", "Jusqu'où se faire plaisir ?")}</h2>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
           {opts.map((x) => (
-            <button key={x} onClick={() => setId(x)} className={cx("chip !h-8 shrink-0 !text-[12.5px]", id === x && "!bg-ink !text-ivory")}>
+            <button key={x} onClick={() => setId(x)} className={cx("chip !h-8 shrink-0 !text-[14px]", id === x && "!bg-ink !text-ivory")}>
               {dname(BY_ID[x], lang)}
             </button>
           ))}
@@ -570,21 +570,21 @@ export function BudgetBuilder({ month }: { month: number }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <label className="block">
-            <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="plane" size={16} />{tr("Flights for two", "Vols à deux")}</span><span className="num">{fmtMoney(Math.round(flights), lang)}</span></span>
+            <span className="flex justify-between text-[15px] font-semibold"><span className="flex items-center gap-2"><Icon name="plane" size={16} />{tr("Flights for two", "Vols à deux")}</span><span className="num">{fmtMoney(Math.round(flights), lang)}</span></span>
             <input type="range" min={0} max={100} value={fly} onChange={(e) => setFly(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-sage-600)]" />
-            <span className="text-[12px] text-ink-3">{flyLabel}</span>
+            <span className="text-[13.5px] text-ink-3">{flyLabel}</span>
           </label>
           <label className="block">
-            <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="bed" size={16} />{tr("Hotels, food and outings", "Hôtels, repas et sorties")}</span><span className="num">{fmtMoney(Math.round(days), lang)}</span></span>
+            <span className="flex justify-between text-[15px] font-semibold"><span className="flex items-center gap-2"><Icon name="bed" size={16} />{tr("Hotels, food and outings", "Hôtels, repas et sorties")}</span><span className="num">{fmtMoney(Math.round(days), lang)}</span></span>
             <input type="range" min={0} max={100} value={stay} onChange={(e) => setStay(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-clay-600)]" />
-            <span className="text-[12px] text-ink-3">{stayLabel} · {fmtMoney(Math.round(daily), lang)} {tr("a day for two", "par jour à deux")}</span>
+            <span className="text-[13.5px] text-ink-3">{stayLabel} · {fmtMoney(Math.round(daily), lang)} {tr("a day for two", "par jour à deux")}</span>
           </label>
           <label className="block">
-            <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="wallet" size={16} />{tr("Our budget", "Notre budget")}</span><span className="num">{fmtMoney(cap, lang)}</span></span>
+            <span className="flex justify-between text-[15px] font-semibold"><span className="flex items-center gap-2"><Icon name="wallet" size={16} />{tr("Our budget", "Notre budget")}</span><span className="num">{fmtMoney(cap, lang)}</span></span>
             <input type="range" min={2000} max={30000} step={500} value={cap} onChange={(e) => setCap(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-clay-500)]" />
           </label>
           <label className="block">
-            <span className="flex justify-between text-[13.5px] font-semibold"><span className="flex items-center gap-2"><Icon name="calendar" size={16} />{tr("Nights", "Nuits")}</span><span className="num">{nights}</span></span>
+            <span className="flex justify-between text-[15px] font-semibold"><span className="flex items-center gap-2"><Icon name="calendar" size={16} />{tr("Nights", "Nuits")}</span><span className="num">{nights}</span></span>
             <input type="range" min={5} max={21} value={nights} onChange={(e) => setNights(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-ink)]" />
           </label>
         </div>
@@ -592,20 +592,20 @@ export function BudgetBuilder({ month }: { month: number }) {
           <p className="display text-[52px] leading-none">
             <span className="num">{fmtMoney(total, lang)}</span>
           </p>
-          <p className={cx("mt-1 text-[14px] font-semibold", total <= cap ? "text-sage-700" : "text-clay-600")}>
+          <p className={cx("mt-1 text-[15.5px] font-semibold", total <= cap ? "text-sage-700" : "text-clay-600")}>
             {total <= cap ? tr(`${fmtMoney(cap - total, "en")} left in your budget`, `Il reste ${fmtMoney(cap - total, "fr")} dans votre budget`) : tr(`${fmtMoney(total - cap, "en")} over your budget`, `${fmtMoney(total - cap, "fr")} au-dessus du budget`)}
           </p>
           <div className="relative mt-5 h-12 overflow-hidden rounded-[12px] bg-linen">
             <div className="absolute inset-y-0 left-0 bg-sage-500 transition-all duration-300" style={{ width: `${(flights / scale) * 100}%` }} />
             <div className="absolute inset-y-0 bg-clay-400 transition-all duration-300" style={{ left: `${(flights / scale) * 100}%`, width: `${(days / scale) * 100}%` }} />
             <div className="absolute inset-y-0 w-[2px] bg-ink" style={{ left: `${(cap / scale) * 100}%` }} />
-            <span className="absolute top-1 text-[10.5px] font-bold text-ink" style={{ left: `calc(${(cap / scale) * 100}% + 4px)` }}>{tr("budget", "budget")}</span>
+            <span className="absolute top-1 text-[12.5px] font-bold text-ink" style={{ left: `calc(${(cap / scale) * 100}% + 4px)` }}>{tr("budget", "budget")}</span>
           </div>
-          <div className="mt-2 flex gap-4 text-[12px] text-ink-3">
+          <div className="mt-2 flex gap-4 text-[13.5px] text-ink-3">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-sage-500" />{tr("Flights", "Vols")}</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-clay-400" />{tr("On the spot", "Sur place")}</span>
           </div>
-          <p className="mt-5 rounded-[14px] bg-linen p-3 text-[13px]">
+          <p className="mt-5 rounded-[14px] bg-linen p-3 text-[14.5px]">
             {tr(`At this comfort, ${others} other places in season fit your budget.`, `À ce niveau de confort, ${others} autres lieux de saison entrent dans votre budget.`)}{" "}
             <Link href={sectionHref("budget", month)} className="font-semibold text-clay-600 underline">{tr("See them", "Les voir")}</Link>
           </p>

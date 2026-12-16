@@ -48,7 +48,7 @@ function Plan() {
           <h1 className="display text-[34px] leading-tight md:text-[44px]">
             {chosen.length ? chosen.map((d) => dname(d, lang)).join(" + ") : tr("Our trip", "Notre voyage")}
           </h1>
-          <p className="mt-1.5 text-[15px] text-ink-3">
+          <p className="mt-1.5 text-[16px] text-ink-3">
             {s.trip.start
               ? `${fmtDate(s.trip.start, lang, { day: "numeric", month: "long", year: "numeric" })} · ${tr(`${planNights(s.choice.destIds, s.trip.nights)} nights`, `${planNights(s.choice.destIds, s.trip.nights)} nuits`)} · ${fmtMoney(s.trip.budget, lang)}`
               : tr("Set your dates in the account center", "Indiquez vos dates dans le centre du compte")}
@@ -60,7 +60,7 @@ function Plan() {
       </header>
 
       {!s.choice.lockedAt && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-clay-50 px-4 py-3 text-[14px] text-clay-800">
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] bg-clay-50 px-4 py-3 text-[15.5px] text-clay-800">
           <Icon name="info" />
           <span className="flex-1">{tr("No destination locked yet.", "Pas encore de destination validée.")}</span>
           <Link href="/shortlist?tab=decide" className="font-semibold underline">{tr("Go decide", "Décider")}</Link>
@@ -133,7 +133,7 @@ function Board({ onOpen, onAdd }: { onOpen: (i: PlanItem) => void; onAdd: () => 
         <button className="chip" aria-pressed={kind === "all"} onClick={() => setKind("all")}>{tr("Everything", "Tout")}</button>
         {ITEM_KINDS.map((k) => (
           <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
-            <Icon name={KIND_META[k].icon} size={14} /> {L(KIND_META[k])}
+            <Icon name={KIND_META[k].icon} size={16} /> {L(KIND_META[k])}
           </button>
         ))}
       </div>
@@ -144,7 +144,7 @@ function Board({ onOpen, onAdd }: { onOpen: (i: PlanItem) => void; onAdd: () => 
           ))}
         </div>
       </DndContext>
-      <p className="mt-2 text-[12.5px] text-ink-3">{tr("Drag cards between columns, or open one to edit it.", "Glissez les cartes d'une colonne à l'autre, ou ouvrez-en une pour la modifier.")}</p>
+      <p className="mt-2 text-[14px] text-ink-3">{tr("Drag cards between columns, or open one to edit it.", "Glissez les cartes d'une colonne à l'autre, ou ouvrez-en une pour la modifier.")}</p>
     </div>
   );
 }
@@ -157,10 +157,10 @@ function Column({ status, items, onOpen }: { status: ItemStatus; items: PlanItem
     <div ref={setNodeRef} className={cx("snap-start flex w-[78vw] max-w-[300px] shrink-0 flex-col rounded-[var(--radius-lg)] bg-linen/70 p-2.5 transition-colors md:w-auto md:max-w-none", isOver && "bg-sage-100")}>
       <div className="flex items-center gap-2 px-1.5 pt-1 pb-3">
         <span className={cx("h-2 w-2 rounded-full", STATUS_META[status].dot)} />
-        <span className="text-[13px] font-semibold">{L(STATUS_META[status])}</span>
-        <span className="num text-[12px] text-ink-3">{items.length}</span>
+        <span className="text-[14.5px] font-semibold">{L(STATUS_META[status])}</span>
+        <span className="num text-[13.5px] text-ink-3">{items.length}</span>
         <div className="flex-1" />
-        {total > 0 && <span className="num text-[11.5px] text-ink-3">{fmtMoney(total, lang)}</span>}
+        {total > 0 && <span className="num text-[13px] text-ink-3">{fmtMoney(total, lang)}</span>}
       </div>
       <div className="flex min-h-24 flex-col gap-2">
         {items.map((i) => (
@@ -185,16 +185,16 @@ function ItemCard({ item, onOpen }: { item: PlanItem; onOpen: () => void }) {
       style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0) rotate(2deg)` : undefined }}
       className={cx("cursor-grab rounded-[var(--radius-md)] bg-white p-3 shadow-[var(--shadow-1)] transition-shadow hover:shadow-[var(--shadow-2)] active:cursor-grabbing", isDragging && "z-20 shadow-[var(--shadow-3)]")}
     >
-      <div className="mb-1.5 flex items-center gap-1.5 text-[11.5px] text-ink-3">
-        <Icon name={KIND_META[item.kind].icon} size={13} />
+      <div className="mb-1.5 flex items-center gap-1.5 text-[13px] text-ink-3">
+        <Icon name={KIND_META[item.kind].icon} size={15} />
         {L(KIND_META[item.kind])}
         {item.destId && BY_ID[item.destId] && <span className="truncate">· {dname(BY_ID[item.destId], lang)}</span>}
       </div>
-      <p className="text-[14px] leading-snug font-semibold">{item.title}</p>
-      <div className="mt-2 flex items-center gap-2 text-[12px] text-ink-3">
+      <p className="text-[15.5px] leading-snug font-semibold">{item.title}</p>
+      <div className="mt-2 flex items-center gap-2 text-[13.5px] text-ink-3">
         {item.date && <span className="num">{fmtDate(item.date, lang, { day: "numeric", month: "short" })}</span>}
         {item.cost != null && item.cost > 0 && <span className="num">{fmtMoney(item.cost, lang)}</span>}
-        {item.ref && <Icon name="ticket" size={13} />}
+        {item.ref && <Icon name="ticket" size={15} />}
         <div className="flex-1" />
         {likers.length > 0 && <AvatarGroup size={20} people={likers.map((t) => ({ name: t!.name, tone: t!.id === s.travellers[0].id ? "clay" : "sage" }))} />}
       </div>

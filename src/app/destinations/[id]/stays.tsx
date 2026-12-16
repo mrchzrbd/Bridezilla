@@ -213,20 +213,20 @@ export function LiveStays({ d }: { d: Destination }) {
         {areas.length > 1 && (
           <div className="flex rounded-full bg-linen p-1">
             {areas.map((a, i) => (
-              <button key={a.page} onClick={() => setAreaIx(i)} className={cx("rounded-full px-3 py-1 text-[13px] font-semibold", i === areaIx ? "bg-white shadow-[var(--shadow-1)]" : "text-ink-3")}>
+              <button key={a.page} onClick={() => setAreaIx(i)} className={cx("rounded-full px-3 py-1 text-[14.5px] font-semibold", i === areaIx ? "bg-white shadow-[var(--shadow-1)]" : "text-ink-3")}>
                 {a.page} <span className="num opacity-50">{a.total}</span>
               </button>
             ))}
           </div>
         )}
-        <span className="flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[12.5px] font-semibold text-ivory">
-          <Icon name="calendar" size={14} />
+        <span className="flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-[14px] font-semibold text-ivory">
+          <Icon name="calendar" size={16} />
           {start && end ? `${fmtD(start)} → ${fmtD(end)} · ${nights} ${tr("nights", "nuits")}` : tr("Set your dates in the trip to see prices", "Indiquez vos dates pour voir les prix")}
         </span>
         <span className="flex-1" />
-        <label className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3">
+        <label className="flex items-center gap-1.5 text-[14px] font-medium text-ink-3">
           {tr("Sort", "Trier")}
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field !h-8 !w-auto !py-0 !text-[13px]">
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="field !h-8 !w-auto !py-0 !text-[14.5px]">
             <option value="fit">{tr("Best for you two", "Le mieux pour vous")}</option>
             <option value="rating">{tr("Top rated", "Mieux notés")}</option>
             <option value="reviews">{tr("Most reviewed", "Plus d'avis")}</option>
@@ -236,15 +236,15 @@ export function LiveStays({ d }: { d: Destination }) {
       </div>
       <div className="scroll-x mb-4 flex items-center gap-2">
         {allTypes.length > 1 && allTypes.map((t) => (
-          <button key={t} className="chip !h-8 !text-[12.5px]" aria-pressed={types.includes(t)} onClick={() => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>
+          <button key={t} className="chip !h-8 !text-[14px]" aria-pressed={types.includes(t)} onClick={() => setTypes((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>
             {lang === "fr" ? TYPE_FR[t] ?? t : t} <span className="num opacity-50">{hotels.filter((h) => h.type === t).length}</span>
           </button>
         ))}
-        <button className="chip !h-8 !text-[12.5px]" aria-pressed={breakfast} onClick={() => setBreakfast((b) => !b)}>☕ {tr("Breakfast included", "Petit-déj inclus")}</button>
+        <button className="chip !h-8 !text-[14px]" aria-pressed={breakfast} onClick={() => setBreakfast((b) => !b)}>☕ {tr("Breakfast included", "Petit-déj inclus")}</button>
       </div>
 
       {start && end && (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-3">
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-3">
           <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-[#00aa6c]" /> {tr("Live prices per room per night, taxes may be extra", "Prix en direct par chambre et par nuit, taxes parfois en plus")}</span>
           <span>{tr(`Your budget points to about ${fmtMoney(target, lang)} a night`, `Votre budget vise environ ${fmtMoney(target, lang)} la nuit`)}</span>
           {rates.loading && <span className="flex items-center gap-1"><span className="skeleton inline-block h-2 w-10" /> {tr("checking 4 booking sites…", "on interroge 4 sites…")}</span>}
@@ -255,22 +255,22 @@ export function LiveStays({ d }: { d: Destination }) {
         <button onClick={() => setOpen(topPick)} className="group mb-5 grid w-full overflow-hidden rounded-[22px] bg-ink text-left text-ivory md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <span className="relative block h-56 md:h-full md:min-h-[260px]">
             <Img srcs={[taImg(topPick.image), fallbackPics[0]]} alt={topPick.name} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]" />
-            <span className="absolute top-3 left-3 rounded-full bg-clay-500 px-2.5 py-1 text-[12px] font-bold text-white">{tr("Our pick for you two", "Notre choix pour vous deux")}</span>
+            <span className="absolute top-3 left-3 rounded-full bg-clay-500 px-2.5 py-1 text-[13.5px] font-bold text-white">{tr("Our pick for you two", "Notre choix pour vous deux")}</span>
           </span>
           <span className="flex flex-col p-6">
             <span className="display text-[28px] leading-tight md:text-[32px]">{topPick.name}</span>
-            <span className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ivory/80">
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-[14.5px] text-ivory/80">
               {topPick.rating != null && <span className="num rounded-md bg-[#00aa6c] px-1.5 py-0.5 font-semibold text-white">{topPick.rating.toFixed(1)}</span>}
               {topPick.rating != null && RATING_WORD(topPick.rating, tr)} · {fmtNum(topPick.reviews, lang, 0)} {tr("reviews", "avis")} · {lang === "fr" ? TYPE_FR[topPick.type] ?? topPick.type : topPick.type}
             </span>
-            <span className="mt-4 space-y-1.5 text-[13.5px]">
-              {pickWhy(topPick).map((w) => <span key={w} className="flex gap-2"><Icon name="check" size={15} className="mt-0.5 shrink-0 text-clay-300" />{w}</span>)}
+            <span className="mt-4 space-y-1.5 text-[15px]">
+              {pickWhy(topPick).map((w) => <span key={w} className="flex gap-2"><Icon name="check" size={17} className="mt-0.5 shrink-0 text-clay-300" />{w}</span>)}
             </span>
             {best(topPick.key) && (
               <span className="mt-auto flex items-end justify-between gap-3 pt-5">
                 <span>
-                  <span className="display num block text-[40px] leading-none">{fmtMoney(best(topPick.key)!.rate, lang)}<span className="text-[14px] text-ivory/60"> /{tr("night", "nuit")}</span></span>
-                  <span className="text-[12px] text-ivory/60">{best(topPick.key)!.name} · {fmtMoney(best(topPick.key)!.rate * nights, lang)} {tr(`for ${nights} nights`, `pour ${nights} nuits`)}</span>
+                  <span className="display num block text-[40px] leading-none">{fmtMoney(best(topPick.key)!.rate, lang)}<span className="text-[15.5px] text-ivory/60"> /{tr("night", "nuit")}</span></span>
+                  <span className="text-[13.5px] text-ivory/60">{best(topPick.key)!.name} · {fmtMoney(best(topPick.key)!.rate * nights, lang)} {tr(`for ${nights} nights`, `pour ${nights} nuits`)}</span>
                 </span>
                 <span className="btn btn-sm bg-ivory text-ink">{tr("See all prices", "Tous les prix")}</span>
               </span>
@@ -289,14 +289,14 @@ export function LiveStays({ d }: { d: Destination }) {
             })}
           </div>
           <input type="range" min={pMin} max={maxPrice} step={5} value={cap ?? maxPrice} onChange={(e) => setCap(Number(e.target.value))} className="-mt-1 w-full accent-[var(--color-clay-500)]" aria-label={tr("Maximum price per night", "Prix maximum par nuit")} />
-          <p className="flex justify-between text-[11.5px] text-ink-3"><span className="num">{fmtMoney(pMin, lang)}</span><span>{tr(`Up to ${fmtMoney(cap ?? maxPrice, lang)} a night · ${list.length} places`, `Jusqu'à ${fmtMoney(cap ?? maxPrice, lang)} la nuit · ${list.length} adresses`)}</span><span className="num">{fmtMoney(maxPrice, lang)}</span></p>
+          <p className="flex justify-between text-[13px] text-ink-3"><span className="num">{fmtMoney(pMin, lang)}</span><span>{tr(`Up to ${fmtMoney(cap ?? maxPrice, lang)} a night · ${list.length} places`, `Jusqu'à ${fmtMoney(cap ?? maxPrice, lang)} la nuit · ${list.length} adresses`)}</span><span className="num">{fmtMoney(maxPrice, lang)}</span></p>
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         {/* list */}
         <div className="scroll-x flex gap-3 lg:grid lg:max-h-[760px] lg:auto-rows-max lg:grid-cols-2 lg:content-start lg:overflow-y-auto lg:pr-1" style={{ scrollSnapType: "x mandatory" }}>
-          {list.length === 0 && <p className="p-6 text-[14px] text-ink-3">{tr("Nothing matches: loosen a filter.", "Rien ne correspond : relâchez un filtre.")}</p>}
+          {list.length === 0 && <p className="p-6 text-[15.5px] text-ink-3">{tr("Nothing matches: loosen a filter.", "Rien ne correspond : relâchez un filtre.")}</p>}
           {list.map((h, i) => {
             const p = best(h.key);
             const allR = rates.data?.rates[h.key] ?? [];
@@ -312,18 +312,18 @@ export function LiveStays({ d }: { d: Destination }) {
               >
                 <div className="relative">
                   <Img srcs={[taImg(h.image), h.image ? viaCache(taImg(h.image)!) : null, fallbackPics[i % Math.max(1, fallbackPics.length)]]} alt={h.name} className="h-44 w-full" />
-                  {top && <span className="absolute top-2 left-2 rounded-full bg-clay-500 px-2 py-0.5 text-[11px] font-bold text-white">{tr(`Pick #${i + 1}`, `Choix n°${i + 1}`)}</span>}
+                  {top && <span className="absolute top-2 left-2 rounded-full bg-clay-500 px-2 py-0.5 text-[13px] font-bold text-white">{tr(`Pick #${i + 1}`, `Choix n°${i + 1}`)}</span>}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-3.5">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="line-clamp-2 text-[15px] leading-snug font-semibold">{h.name}</h3>
+                    <h3 className="line-clamp-2 text-[16px] leading-snug font-semibold">{h.name}</h3>
                     <Tip text={compare.includes(h.key) ? tr("In comparison", "Dans le comparateur") : tr("Compare", "Comparer")}>
-                      <button onClick={(e) => { e.stopPropagation(); toggleCompare(h.key); }} className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold", compare.includes(h.key) ? "bg-ink text-white" : "bg-linen text-ink-2")} aria-label={tr("Compare", "Comparer")}>
+                      <button onClick={(e) => { e.stopPropagation(); toggleCompare(h.key); }} className={cx("grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold", compare.includes(h.key) ? "bg-ink text-white" : "bg-linen text-ink-2")} aria-label={tr("Compare", "Comparer")}>
                         {compare.includes(h.key) ? compare.indexOf(h.key) + 1 : "⇄"}
                       </button>
                     </Tip>
                   </div>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-ink-3">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] text-ink-3">
                     {h.rating != null && (
                       <span className="flex items-center gap-1 font-semibold text-ink">
                         {h.rating.toFixed(1)} <Bubbles r={h.rating} /> <span className="font-normal text-ink-3">{RATING_WORD(h.rating, tr)}</span>
@@ -332,20 +332,20 @@ export function LiveStays({ d }: { d: Destination }) {
                     <span className="num">{fmtNum(h.reviews, lang, 0)} {tr("reviews", "avis")}</span>
                     <span>· {lang === "fr" ? TYPE_FR[h.type] ?? h.type : h.type}</span>
                   </p>
-                  {h.labels.length > 0 && <p className="mt-1 text-[12px] font-medium text-sage-700">{h.labels.map((l) => (/breakfast/i.test(l) ? tr("☕ Breakfast included", "☕ Petit-déj inclus") : l)).join(" · ")}</p>}
+                  {h.labels.length > 0 && <p className="mt-1 text-[13.5px] font-medium text-sage-700">{h.labels.map((l) => (/breakfast/i.test(l) ? tr("☕ Breakfast included", "☕ Petit-déj inclus") : l)).join(" · ")}</p>}
                   <div className="mt-auto flex items-end justify-between gap-2 pt-3">
                     {p ? (
                       <div>
-                        <p className="num text-[20px] leading-none font-bold">{fmtMoney(p.rate, lang)}<span className="text-[12px] font-medium text-ink-3"> /{tr("night", "nuit")}</span></p>
-                        <p className="mt-1 text-[11.5px] text-ink-3">{p.name}{allR.length > 1 ? tr(", the cheapest", ", le moins cher") : ""}</p>
-                        <p className="num text-[11.5px] text-ink-3">{fmtMoney(p.rate * nights, lang)} {tr(`for ${nights} nights`, `pour ${nights} nuits`)}</p>
+                        <p className="num text-[20px] leading-none font-bold">{fmtMoney(p.rate, lang)}<span className="text-[13.5px] font-medium text-ink-3"> /{tr("night", "nuit")}</span></p>
+                        <p className="mt-1 text-[13px] text-ink-3">{p.name}{allR.length > 1 ? tr(", the cheapest", ", le moins cher") : ""}</p>
+                        <p className="num text-[13px] text-ink-3">{fmtMoney(p.rate * nights, lang)} {tr(`for ${nights} nights`, `pour ${nights} nuits`)}</p>
                       </div>
                     ) : rates.loading ? (
                       <span className="skeleton h-6 w-24" />
                     ) : (
-                      <span className="text-[12px] text-ink-3">{start ? tr("No price for these dates", "Pas de prix à ces dates") : ""}</span>
+                      <span className="text-[13.5px] text-ink-3">{start ? tr("No price for these dates", "Pas de prix à ces dates") : ""}</span>
                     )}
-                    <span className="shrink-0 rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold">{tr("Details", "Détails")}</span>
+                    <span className="shrink-0 rounded-full bg-linen px-2.5 py-1 text-[13.5px] font-semibold">{tr("Details", "Détails")}</span>
                   </div>
                 </div>
               </article>
@@ -356,7 +356,7 @@ export function LiveStays({ d }: { d: Destination }) {
         {/* map with price pins */}
         <div className="lg:sticky lg:top-32 lg:self-start">
           <MapView points={points} onSelect={onPin} selected={sel} maxZoom={14} className="h-[340px] lg:h-[760px]" />
-          <p className="mt-1.5 text-[11.5px] text-ink-3">
+          <p className="mt-1.5 text-[13px] text-ink-3">
             {tr("Tap a price to see the hotel.", "Touchez un prix pour voir l'hôtel.")} {tr("Hotels, scores and photos: Tripadvisor. Prices: Booking.com, Trip.com, Agoda, Vio via Xotelo.", "Hôtels, notes et photos : Tripadvisor. Prix : Booking.com, Trip.com, Agoda, Vio via Xotelo.")}
           </p>
         </div>
@@ -389,15 +389,15 @@ function Compare({ hotels, best, rates, d, onRemove, onSave }: { hotels: Hotel[]
   ];
   return (
     <div className="mt-6 overflow-x-auto rounded-[18px] border border-line bg-white">
-      <table className="w-full min-w-[520px] text-[13.5px]">
+      <table className="w-full min-w-[520px] text-[15px]">
         <thead>
           <tr>
-            <th className="w-28 p-3 text-left text-[12px] font-semibold text-ink-3">{tr("Side by side", "Côte à côte")}</th>
+            <th className="w-28 p-3 text-left text-[13.5px] font-semibold text-ink-3">{tr("Side by side", "Côte à côte")}</th>
             {vals.map((v) => (
               <th key={v.h.key} className="p-3 text-left align-top">
                 <Img srcs={[taImg(v.h.image, 400)]} alt={v.h.name} className="mb-2 h-24 w-full rounded-[10px]" />
                 <p className="line-clamp-2 font-semibold">{v.h.name}</p>
-                <button onClick={() => onRemove(v.h.key)} className="mt-1 text-[12px] font-medium text-ink-3 underline">{tr("Remove", "Retirer")}</button>
+                <button onClick={() => onRemove(v.h.key)} className="mt-1 text-[13.5px] font-medium text-ink-3 underline">{tr("Remove", "Retirer")}</button>
               </th>
             ))}
           </tr>
@@ -405,7 +405,7 @@ function Compare({ hotels, best, rates, d, onRemove, onSave }: { hotels: Hotel[]
         <tbody>
           {rows.map((r) => (
             <tr key={r.label} className="border-t border-line">
-              <td className="p-3 text-[12.5px] text-ink-3">{r.label}</td>
+              <td className="p-3 text-[14px] text-ink-3">{r.label}</td>
               {vals.map((v) => (
                 <td key={v.h.key} className={cx("num p-3", r.win?.(v) && vals.length > 1 && "font-bold text-sage-700")}>{r.cell(v)}</td>
               ))}
@@ -414,7 +414,7 @@ function Compare({ hotels, best, rates, d, onRemove, onSave }: { hotels: Hotel[]
           <tr className="border-t border-line">
             <td />
             {vals.map((v) => (
-              <td key={v.h.key} className="p-3"><button className="btn btn-secondary btn-sm" onClick={() => onSave(v.h)}><Icon name="plus" size={14} /> {tr("Shortlist", "Présélectionner")}</button></td>
+              <td key={v.h.key} className="p-3"><button className="btn btn-secondary btn-sm" onClick={() => onSave(v.h)}><Icon name="plus" size={16} /> {tr("Shortlist", "Présélectionner")}</button></td>
             ))}
           </tr>
         </tbody>
@@ -437,14 +437,14 @@ function HotelSheet({ hotel, onClose, d, rates, loadingRates, month, onSave, fal
       {h && (
         <div className="space-y-5">
           <Img srcs={[taImg(h.image, 1200), fallback]} alt={h.name} className="h-56 w-full rounded-[14px] md:h-72" />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
             {h.rating != null && <span className="flex items-center gap-1.5 font-semibold">{h.rating.toFixed(1)} <Bubbles r={h.rating} /> {RATING_WORD(h.rating, tr)}</span>}
             <span className="num text-ink-3">{fmtNum(h.reviews, lang, 0)} {tr("Tripadvisor reviews", "avis Tripadvisor")}</span>
             <span className="text-ink-3">{lang === "fr" ? TYPE_FR[h.type] ?? h.type : h.type} · {h.area}</span>
           </div>
 
           <div>
-            <p className="mb-2 text-[13px] font-semibold text-ink-3">{start && end ? tr(`Prices for ${nights} nights, 2 adults, live`, `Prix pour ${nights} nuits, 2 adultes, en direct`) : tr("Set your dates to see prices", "Indiquez vos dates pour voir les prix")}</p>
+            <p className="mb-2 text-[14.5px] font-semibold text-ink-3">{start && end ? tr(`Prices for ${nights} nights, 2 adults, live`, `Prix pour ${nights} nuits, 2 adultes, en direct`) : tr("Set your dates to see prices", "Indiquez vos dates pour voir les prix")}</p>
             {loadingRates ? (
               <div className="space-y-2"><Skeleton className="h-11" /><Skeleton className="h-11" /></div>
             ) : sorted.length ? (
@@ -453,20 +453,20 @@ function HotelSheet({ hotel, onClose, d, rates, loadingRates, month, onSave, fal
                   <li key={r.code}>
                     <a href={linkFor(r.code, L)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-linen/60">
                       <span className="flex-1 font-semibold">{r.name}</span>
-                      {i === 0 && sorted.length > 1 && <span className="rounded-full bg-sage-100 px-2 py-0.5 text-[11.5px] font-bold text-sage-800">{tr("Cheapest", "Le moins cher")}</span>}
+                      {i === 0 && sorted.length > 1 && <span className="rounded-full bg-sage-100 px-2 py-0.5 text-[13px] font-bold text-sage-800">{tr("Cheapest", "Le moins cher")}</span>}
                       <span className="num text-right">
-                        <span className="text-[16px] font-bold">{fmtMoney(r.rate, lang)}</span>
-                        <span className="block text-[11.5px] text-ink-3">{fmtMoney(r.rate * nights, lang)} {tr("total", "au total")}</span>
+                        <span className="text-[17px] font-bold">{fmtMoney(r.rate, lang)}</span>
+                        <span className="block text-[13px] text-ink-3">{fmtMoney(r.rate * nights, lang)} {tr("total", "au total")}</span>
                       </span>
-                      <Icon name="external" size={14} className="text-ink-3" />
+                      <Icon name="external" size={16} className="text-ink-3" />
                     </a>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[13.5px] text-ink-2">{tr("No site has rooms at these dates. Try the calendar below for other days.", "Aucun site n'a de chambre à ces dates. Essayez d'autres jours avec le calendrier.")}</p>
+              <p className="text-[15px] text-ink-2">{tr("No site has rooms at these dates. Try the calendar below for other days.", "Aucun site n'a de chambre à ces dates. Essayez d'autres jours avec le calendrier.")}</p>
             )}
-            {spread > 5 && <p className="mt-2 text-[12.5px] font-medium text-sage-700">{tr(`Booking on the cheapest site saves ${fmtMoney(spread * nights, lang)} over the dearest.`, `Réserver sur le site le moins cher fait économiser ${fmtMoney(spread * nights, lang)}.`)}</p>}
+            {spread > 5 && <p className="mt-2 text-[14px] font-medium text-sage-700">{tr(`Booking on the cheapest site saves ${fmtMoney(spread * nights, lang)} over the dearest.`, `Réserver sur le site le moins cher fait économiser ${fmtMoney(spread * nights, lang)}.`)}</p>}
           </div>
 
           {end && <PriceCalendar hotelKey={h.key} out={end} month={month} start={start} />}
@@ -474,9 +474,9 @@ function HotelSheet({ hotel, onClose, d, rates, loadingRates, month, onSave, fal
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <button className="btn btn-primary" onClick={() => onSave(h)}><Icon name="plus" size={16} /> {tr("Shortlist for our trip", "Présélectionner")}</button>
             <button className="btn btn-secondary" onClick={onCompare}>{inCompare ? tr("In comparison ✓", "Dans le comparateur ✓") : tr("Compare", "Comparer")}</button>
-            <a className="btn btn-ghost" href={h.url} target="_blank" rel="noreferrer">{tr("All reviews & photos", "Tous les avis et photos")} <Icon name="external" size={14} /></a>
-            <a className="btn btn-ghost" href={`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}`} target="_blank" rel="noreferrer">Maps <Icon name="external" size={14} /></a>
-            <a className="btn btn-ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(h.name + " room tour")}`} target="_blank" rel="noreferrer">{tr("Room tour videos", "Visites en vidéo")} <Icon name="external" size={14} /></a>
+            <a className="btn btn-ghost" href={h.url} target="_blank" rel="noreferrer">{tr("All reviews & photos", "Tous les avis et photos")} <Icon name="external" size={16} /></a>
+            <a className="btn btn-ghost" href={`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}`} target="_blank" rel="noreferrer">Maps <Icon name="external" size={16} /></a>
+            <a className="btn btn-ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(h.name + " room tour")}`} target="_blank" rel="noreferrer">{tr("Room tour videos", "Visites en vidéo")} <Icon name="external" size={16} /></a>
           </div>
         </div>
       )}
@@ -502,7 +502,7 @@ function PriceCalendar({ hotelKey, out, month, start }: { hotelKey: string; out:
   const tone = { cheap: "bg-sage-500 text-white", average: "bg-sand text-ink", high: "bg-clay-400 text-white" } as const;
   return (
     <div>
-      <p className="mb-2 text-[13px] font-semibold text-ink-3">{tr("Cheaper days to arrive", "Les jours d'arrivée les moins chers")}</p>
+      <p className="mb-2 text-[14.5px] font-semibold text-ink-3">{tr("Cheaper days to arrive", "Les jours d'arrivée les moins chers")}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {months.map((m) => {
           const y = m < month ? year + 1 : year;
@@ -511,8 +511,8 @@ function PriceCalendar({ hotelKey, out, month, start }: { hotelKey: string; out:
           const pad = (first.getUTCDay() + 6) % 7;
           return (
             <div key={m}>
-              <p className="mb-1.5 text-[13px] font-semibold">{MONTHS_LONG[lang][m - 1]} {y}</p>
-              <div className="grid grid-cols-7 gap-1 text-center text-[11.5px]">
+              <p className="mb-1.5 text-[14.5px] font-semibold">{MONTHS_LONG[lang][m - 1]} {y}</p>
+              <div className="grid grid-cols-7 gap-1 text-center text-[13px]">
                 {(lang === "fr" ? "LMMJVSD" : "MTWTFSS").split("").map((c, i) => <span key={i} className="text-ink-3">{c}</span>)}
                 {Array.from({ length: pad }, (_, i) => <span key={"p" + i} />)}
                 {Array.from({ length: days }, (_, i) => {
@@ -529,7 +529,7 @@ function PriceCalendar({ hotelKey, out, month, start }: { hotelKey: string; out:
           );
         })}
       </div>
-      <p className="mt-2 flex flex-wrap gap-3 text-[11.5px] text-ink-3">
+      <p className="mt-2 flex flex-wrap gap-3 text-[13px] text-ink-3">
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-sage-500" /> {tr("cheaper", "moins cher")}</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-sand" /> {tr("usual", "normal")}</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-clay-400" /> {tr("pricier", "plus cher")}</span>
@@ -573,13 +573,13 @@ export function SplitStay({ d }: { d: Destination }) {
     <div className="rounded-[22px] border border-line bg-white p-5 md:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="display text-[24px] leading-none">{tr("Split your stay", "Partagez votre séjour")}</p>
-        <p className="text-[13px] text-ink-3">{tr(`${total} nights, ${places.length} bases, one transfer between each`, `${total} nuits, ${places.length} étapes, un transfert entre chaque`)}</p>
+        <p className="text-[14.5px] text-ink-3">{tr(`${total} nights, ${places.length} bases, one transfer between each`, `${total} nuits, ${places.length} étapes, un transfert entre chaque`)}</p>
       </div>
       <div className="mt-5 flex h-14 overflow-hidden rounded-[14px]">
         {split.map((n, i) => (
           <div key={places[i]} className="relative flex items-center justify-center text-white transition-[flex-grow] duration-500" style={{ flexGrow: n, background: SPLIT_TONES[i] }}>
-            <span className="truncate px-2 text-[13px] font-semibold">{places[i]} · {n}</span>
-            {i < split.length - 1 && <span className="absolute top-1/2 right-0 z-10 grid size-7 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow"><Icon name="car" size={13} /></span>}
+            <span className="truncate px-2 text-[14.5px] font-semibold">{places[i]} · {n}</span>
+            {i < split.length - 1 && <span className="absolute top-1/2 right-0 z-10 grid size-7 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow"><Icon name="car" size={15} /></span>}
           </div>
         ))}
       </div>
@@ -588,16 +588,16 @@ export function SplitStay({ d }: { d: Destination }) {
           <div key={p} className="flex items-center gap-3 rounded-[14px] bg-linen/60 p-3">
             <span className="size-3 shrink-0 rounded-full" style={{ background: SPLIT_TONES[i] }} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold">{p}</span>
-              <span className="num text-[12px] text-ink-3">≈ {fmtMoney(night(p).est, lang)}/{tr("night", "nuit")}{night(p).hotels ? ` · ${night(p).hotels} ${tr("hotels live", "hôtels en direct")}` : ""}</span>
+              <span className="block truncate text-[15.5px] font-semibold">{p}</span>
+              <span className="num text-[13.5px] text-ink-3">≈ {fmtMoney(night(p).est, lang)}/{tr("night", "nuit")}{night(p).hotels ? ` · ${night(p).hotels} ${tr("hotels live", "hôtels en direct")}` : ""}</span>
             </span>
-            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, -1)} aria-label={tr("One night less", "Une nuit de moins")}><Icon name="minus" size={14} /></button>
+            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, -1)} aria-label={tr("One night less", "Une nuit de moins")}><Icon name="minus" size={16} /></button>
             <span className="num w-5 text-center font-semibold">{split[i]}</span>
-            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, 1)} aria-label={tr("One night more", "Une nuit de plus")}><Icon name="plus" size={14} /></button>
+            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, 1)} aria-label={tr("One night more", "Une nuit de plus")}><Icon name="plus" size={16} /></button>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[13.5px]">
+      <p className="mt-4 text-[15px]">
         <span className="font-semibold">{tr("Hotels, about ", "Hôtels, environ ")}{fmtMoney(bill, lang)}</span>
         <span className="text-ink-3">{tr(" for the whole stay at your style. Tip: end in the calmest place, to fly home rested.", " pour tout le séjour, à votre style. Astuce : finissez au plus calme, pour rentrer reposés.")}</span>
       </p>

@@ -8,6 +8,8 @@ import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
 import { dname, estimateTotal, hoursLabel, monthRating, tagline } from "@/lib/logic";
 import { monthClimate, bookingLinks } from "@/lib/live";
 import { useFetch } from "@/lib/useFetch";
+import { stopViews } from "@/lib/warm";
+import { flag } from "@/lib/countries";
 import { uid, type ItemKind } from "@/lib/model";
 import type { Listing } from "@/lib/wikivoyage";
 import { experienceLinks } from "@/lib/links";
@@ -29,11 +31,16 @@ export const guideUrl = (d: Destination) => `/api/guide?pages=${encodeURICompone
 /** The couple's own trip dates: first day and the day they fly home. */
 /** The destination the page is showing; a built trip brings its own number of nights. */
 export const PageDest = createContext<Destination | null>(null);
+/** Inside one city's tab of a multi-city trip: that city's nights, counted from the trip start. */
+export const StopLeg = createContext<{ offset: number; nights: number } | null>(null);
+
 export function useTripDates() {
   const { s } = useStore();
   const pd = useContext(PageDest);
-  const nightsN = pd?.trip?.nights || s.trip.nights;
-  const start = s.trip.start || null;
+  const leg = useContext(StopLeg);
+  const nightsN = leg?.nights || pd?.trip?.nights || s.trip.nights;
+  const tripStart = s.trip.start || null;
+  const start = tripStart && leg?.offset ? new Date(new Date(tripStart + "T12:00").getTime() + leg.offset * 86400000).toISOString().slice(0, 10) : tripStart;
   const end = start ? new Date(new Date(start + "T12:00").getTime() + nightsN * 86400000).toISOString().slice(0, 10) : null;
   const month = start ? Number(start.slice(5, 7)) : 7;
   return { start, end, month, nights: nightsN };
@@ -53,6 +60,12 @@ export function DecisionBar({ d }: { d: Destination }) {
   const total = Math.round(estimateTotal(d, nights, s.trip.level) / 50) * 50;
   const ok = total <= s.trip.budget;
   const visa = useCoupleVisa([d]).get(d);
+  // a trip across several countries: papers for each country, not just the first one
+  const countries = useMemo(() => {
+    const seen = new Set<string>();
+    return stopViews(d).filter((v) => v.countryCode && !seen.has(v.countryCode) && (seen.add(v.countryCode), true));
+  }, [d]);
+  const multi = useCoupleVisa(countries);
   const pick = useForYou().picks.find((p) => p.d.id === d.id);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
@@ -60,29 +73,29 @@ export function DecisionBar({ d }: { d: Destination }) {
   const [ph, pm] = paris.split(":").map(Number);
   const lh = (((ph + d.timeDiff) % 24) + 24) % 24;
   const there = `${String(Math.floor(lh)).padStart(2, "0")}:${String((pm + Math.round((d.timeDiff % 1) * 60) + 60) % 60).padStart(2, "0")}`;
-  const tile = "group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-[20px] p-5 transition-transform duration-300 hover:-translate-y-0.5";
-  const kick = "text-[11.5px] font-semibold tracking-[0.08em] uppercase opacity-70";
+  const tile = "group relative flex min-h-[156px] flex-col justify-between gap-2 overflow-hidden rounded-[20px] p-4 md:min-h-[172px] md:p-5 transition-transform duration-300 hover:-translate-y-0.5";
+  const kick = "text-[13px] font-semibold tracking-[0.08em] uppercase opacity-70";
   return (
     <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
       <a href="#story" className={cx(tile, "bg-ink text-ivory")}>
         <span className={kick}>{tr("Fit for you two", "Pour vous deux")}</span>
-        <span className="display num text-[52px] leading-none md:text-[60px]">{pick ? `${pick.score}%` : "—"}</span>
-        <span className="text-[12.5px] text-ivory/70">{tr("season, budget, flight and papers", "saison, budget, vol et papiers")}</span>
+        <span className="display num text-[40px] leading-none md:text-[60px]">{pick ? `${pick.score}%` : "—"}</span>
+        <span className="text-[14px] text-ivory/70">{tr("season, budget, flight and papers", "saison, budget, vol et papiers")}</span>
       </a>
       <a href="#weather" className={cx(tile, r === "great" ? "bg-grain-sage text-white" : r === "fine" ? "bg-ochre-50 text-[#5d4310]" : "bg-clay-100 text-clay-800")}>
         <span className={kick}>{MONTHS_LONG[lang][month - 1]}</span>
-        <span className="display text-[34px] leading-none md:text-[40px]">{r === "great" ? tr("Ideal", "Idéal") : r === "fine" ? tr("Good", "Bien") : tr("Off season", "Hors saison")}</span>
-        <span className="num text-[13px] opacity-85">{mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm ${tr("of rain", "de pluie")}` : ""}</span>
+        <span className="display text-[28px] leading-none md:text-[40px]">{r === "great" ? tr("Ideal", "Idéal") : r === "fine" ? tr("Good", "Bien") : tr("Off season", "Hors saison")}</span>
+        <span className="num text-[14.5px] opacity-85">{mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm ${tr("of rain", "de pluie")}` : ""}</span>
       </a>
       <a href="#getting-there" className={cx(tile, "border border-line bg-white")}>
-        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="plane" size={13} />{tr("From Paris", "Depuis Paris")}</span>
-        <span className="display num text-[40px] leading-none md:text-[46px]">{hoursLabel(d.flightHours)}</span>
-        <span className="text-[13px] text-ink-3">{d.direct ? tr("direct flights exist", "vols directs possibles") : tr("usually one change", "souvent une escale")}</span>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="plane" size={15} />{tr("From Paris", "Depuis Paris")}</span>
+        <span className="display num text-[32px] leading-none md:text-[46px]">{hoursLabel(d.flightHours)}</span>
+        <span className="text-[14.5px] text-ink-3">{d.direct ? tr("direct flights exist", "vols directs possibles") : tr("usually one change", "souvent une escale")}</span>
       </a>
       <a href="#budget" className={cx(tile, ok ? "bg-linen" : "bg-clay-100")}>
-        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="wallet" size={13} />{tr(`${nights} nights for two`, `${nights} nuits à deux`)}</span>
-        <span className="display num text-[38px] leading-none md:text-[44px]">≈ {fmtMoney(total, lang)}</span>
-        <span className={cx("text-[13px] font-medium", ok ? "text-sage-700" : "text-clay-700")}>{ok ? tr(`${fmtMoney(s.trip.budget - total, lang)} under budget`, `${fmtMoney(s.trip.budget - total, lang)} sous le budget`) : tr(`${fmtMoney(total - s.trip.budget, lang)} over budget`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus`)}</span>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="wallet" size={15} />{tr(`${nights} nights for two`, `${nights} nuits à deux`)}</span>
+        <span className="display num text-[28px] leading-none md:text-[44px]">≈ {fmtMoney(total, lang)}</span>
+        <span className={cx("text-[14.5px] font-medium", ok ? "text-sage-700" : "text-clay-700")}>{ok ? tr(`${fmtMoney(s.trip.budget - total, lang)} under budget`, `${fmtMoney(s.trip.budget - total, lang)} sous le budget`) : tr(`${fmtMoney(total - s.trip.budget, lang)} over budget`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus`)}</span>
       </a>
       <a href="#weather" className={cx(tile, "border border-line bg-white")}>
         <span className={cx(kick, "text-ink-3")}>{tr("Best months", "Meilleurs mois")}</span>
@@ -92,32 +105,48 @@ export function DecisionBar({ d }: { d: Destination }) {
             return <span key={m} title={MONTHS_LONG[lang][m - 1]} className={cx("flex-1 rounded-[3px]", x === "great" ? "h-full bg-sage-600" : x === "fine" ? "h-2/3 bg-sage-200" : "h-1/4 bg-sand", m === month && "ring-2 ring-clay-500 ring-offset-1")} />;
           })}
         </span>
-        <span className="flex justify-between text-[10.5px] text-ink-3 capitalize">{[1, 4, 7, 10, 12].map((m) => <span key={m}>{MONTHS[lang][m - 1]}</span>)}</span>
+        <span className="flex justify-between text-[12.5px] text-ink-3 capitalize">{[1, 4, 7, 10, 12].map((m) => <span key={m}>{MONTHS[lang][m - 1]}</span>)}</span>
       </a>
       <a href="#getting-there" className={cx(tile, "border border-line bg-white")}>
-        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="clock" size={13} />{tr("Right now", "En ce moment")}</span>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="clock" size={15} />{tr("Right now", "En ce moment")}</span>
         <span className="flex items-end gap-3">
-          <span><span className="display num block text-[34px] leading-none md:text-[40px]">{there}</span><span className="text-[12px] text-ink-3">{tr("there", "là-bas")}</span></span>
-          <span className="pb-1"><span className="num block text-[16px] font-semibold text-ink-3">{paris}</span><span className="text-[12px] text-ink-3">Paris</span></span>
+          <span><span className="display num block text-[28px] leading-none md:text-[40px]">{there}</span><span className="text-[13.5px] text-ink-3">{tr("there", "là-bas")}</span></span>
+          <span className="pb-1"><span className="num block text-[17px] font-semibold text-ink-3">{paris}</span><span className="text-[13.5px] text-ink-3">Paris</span></span>
         </span>
-        <span className="text-[13px] text-ink-3">{d.timeDiff === 0 ? tr("same time as Paris", "même heure qu'à Paris") : `${d.timeDiff > 0 ? "+" : "−"}${Math.abs(d.timeDiff)} h · ${Math.abs(d.timeDiff) >= 5 ? tr("plan a jet-lag day", "prévoir un jour calme") : tr("no real jet lag", "pas de vrai décalage")}`}</span>
+        <span className="text-[14.5px] text-ink-3">{d.timeDiff === 0 ? tr("same time as Paris", "même heure qu'à Paris") : `${d.timeDiff > 0 ? "+" : "−"}${Math.abs(d.timeDiff)} h · ${Math.abs(d.timeDiff) >= 5 ? tr("plan a jet-lag day", "prévoir un jour calme") : tr("no real jet lag", "pas de vrai décalage")}`}</span>
       </a>
       <a href="#entry" className={cx(tile, "border border-line bg-white")}>
-        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="passport" size={13} />{tr("Papers", "Papiers")}</span>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="passport" size={15} />{tr("Papers", "Papiers")}</span>
         <span className="space-y-2">
-          {visa ? visa.people.map((p) => (
+          {countries.length > 1 ? (
+            countries.map((c) => {
+              const v = multi.get(c);
+              return (
+                <span key={c.countryCode} className="block">
+                  <span className="block truncate text-[16px] font-semibold">{flag(c.countryCode)} {c.country}</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {v ? v.people.map((p) => (
+                      <span key={p.traveller.id} className={cx("rounded-full px-2 py-0.5 text-[13px] font-semibold", VISA_TONE[p.result.level])}>
+                        {p.traveller.name} · {VISA_SHORT[p.result.level][lang]}
+                      </span>
+                    )) : <span className="text-[13px] text-ink-3">…</span>}
+                  </span>
+                </span>
+              );
+            })
+          ) : visa ? visa.people.map((p) => (
             <span key={p.traveller.id} className="flex items-center justify-between gap-2">
-              <span className="display truncate text-[20px] leading-none">{p.traveller.name}</span>
-              <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold", VISA_TONE[p.result.level])}>{VISA_SHORT[p.result.level][lang]}</span>
+              <span className="display truncate text-[22px] leading-none">{p.traveller.name}</span>
+              <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-[14px] font-semibold", VISA_TONE[p.result.level])}>{VISA_SHORT[p.result.level][lang]}</span>
             </span>
-          )) : <span className="text-[13px] text-ink-3">{tr("Add nationalities", "Ajoutez les nationalités")}</span>}
+          )) : <span className="text-[14.5px] text-ink-3">{tr("Add nationalities", "Ajoutez les nationalités")}</span>}
         </span>
-        <span className="text-[12.5px] text-ink-3">{tr("steps and dates below", "étapes et dates plus bas")}</span>
+        <span className="text-[14px] text-ink-3">{tr("steps and dates below", "étapes et dates plus bas")}</span>
       </a>
       <a href="#romance" className={cx(tile, "bg-grain-clay text-white")}>
         <span className={kick}>{tr("The honeymoon moment", "Le moment lune de miel")}</span>
-        <span className="display text-[19px] leading-snug md:text-[21px]">“{d.romance ?? tagline(d, lang)}”</span>
-        <span className="text-[12.5px] opacity-80">{tr("ideas for two →", "idées à deux →")}</span>
+        <span className="display text-[18px] leading-snug md:text-[21px]">“{d.romance ?? tagline(d, lang)}”</span>
+        <span className="text-[14px] opacity-80">{tr("ideas for two →", "idées à deux →")}</span>
       </a>
     </div>
   );
@@ -159,14 +188,14 @@ export function WhereToStay({ d }: { d: Destination }) {
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[16px] bg-linen/70 p-3">
-        <span className="flex items-center gap-1.5 px-1 text-[13px] font-semibold">
-          <Icon name="calendar" size={15} />
+        <span className="flex items-center gap-1.5 px-1 text-[14.5px] font-semibold">
+          <Icon name="calendar" size={17} />
           {start && end ? `${fmtD(start)} → ${fmtD(end)}` : tr("Your dates", "Vos dates")} · {tr("2 adults", "2 adultes")}
         </span>
         <span className="flex-1" />
         {searches.map((x) => (
-          <a key={x.label} href={x.url} target="_blank" rel="noreferrer" className="chip !h-8 !bg-white !text-[12.5px]">
-            {x.label} <Icon name="external" size={12} className="opacity-50" />
+          <a key={x.label} href={x.url} target="_blank" rel="noreferrer" className="chip !h-8 !bg-white !text-[14px]">
+            {x.label} <Icon name="external" size={14} className="opacity-50" />
           </a>
         ))}
       </div>
@@ -175,7 +204,7 @@ export function WhereToStay({ d }: { d: Destination }) {
         <div className="mb-5 flex flex-wrap gap-2">
           {d.stayTypes.map((t) => (
             <a key={t} href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${place} ${t}`)}&group_adults=2${start && end ? `&checkin=${start}&checkout=${end}` : ""}`} target="_blank" rel="noreferrer" className="chip">
-              <Icon name="bed" size={15} /> {t}
+              <Icon name="bed" size={17} /> {t}
             </a>
           ))}
         </div>
@@ -202,7 +231,7 @@ export function WhereToStay({ d }: { d: Destination }) {
               <PlaceTile key={l.name + i} l={l} d={d} badge={l.tier ? `${"€".repeat(l.tier === "budget" ? 1 : l.tier === "mid" ? 2 : 3)} ${TIER[l.tier]}` : undefined} book={{ label: "Booking", url: `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(`${l.name} ${place}`)}&group_adults=2${start && end ? `&checkin=${start}&checkout=${end}` : ""}` }} />
             ))}
           </div>
-          {shown.length > 12 && <p className="mt-3 text-[12.5px] text-ink-3">{tr(`${shown.length - 12} more on the map below`, `${shown.length - 12} de plus sur la carte plus bas`)}</p>}
+          {shown.length > 12 && <p className="mt-3 text-[14px] text-ink-3">{tr(`${shown.length - 12} more on the map below`, `${shown.length - 12} de plus sur la carte plus bas`)}</p>}
         </>
       )}
     </div>
@@ -233,33 +262,33 @@ export function PlaceTile({ l, d, badge, book }: { l: Listing; d: Destination; b
       {photo || own.loading ? (
         <div className="relative">
           <Photo src={photo} alt={l.name} className="h-44 w-full" />
-          {badge && <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11.5px] font-semibold backdrop-blur">{badge}</span>}
-          {own.data?.site && <span className="absolute right-2 bottom-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white">{own.data.site}</span>}
+          {badge && <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[13px] font-semibold backdrop-blur">{badge}</span>}
+          {own.data?.site && <span className="absolute right-2 bottom-2 rounded bg-black/55 px-1.5 py-0.5 text-[12px] text-white">{own.data.site}</span>}
         </div>
       ) : badge ? (
-        <span className="mx-4 mt-4 self-start rounded-full bg-linen px-2 py-0.5 text-[11.5px] font-semibold">{badge}</span>
+        <span className="mx-4 mt-4 self-start rounded-full bg-linen px-2 py-0.5 text-[13px] font-semibold">{badge}</span>
       ) : null}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[15.5px] leading-snug font-semibold">{l.name}</h3>
+          <h3 className="text-[16.5px] leading-snug font-semibold">{l.name}</h3>
           {me && (
             <Tip text={saved ? tr("Saved", "Gardé") : tr("Save to our trip", "Garder pour le voyage")}>
               <button onClick={save} className={cx("grid size-7 shrink-0 place-items-center rounded-full", saved ? "bg-sage-600 text-white" : "bg-linen text-ink-2 hover:bg-sand")} aria-label={tr("Save", "Garder")}>
-                <Icon name={saved ? "check" : "plus"} size={14} />
+                <Icon name={saved ? "check" : "plus"} size={16} />
               </button>
             </Tip>
           )}
         </div>
-        <p className="mt-0.5 flex flex-wrap gap-x-2 text-[12.5px] text-ink-3">
+        <p className="mt-0.5 flex flex-wrap gap-x-2 text-[14px] text-ink-3">
           {l.price && <span className="num line-clamp-1 font-medium text-sage-700">{l.price}</span>}
-          {d.guidePages.length > 1 && <span className="flex items-center gap-0.5"><Icon name="pin" size={12} />{l.page}</span>}
+          {d.guidePages.length > 1 && <span className="flex items-center gap-0.5"><Icon name="pin" size={14} />{l.page}</span>}
         </p>
-        {l.description && <p className="mt-1.5 line-clamp-2 text-[13px] text-ink-2">{l.description}</p>}
+        {l.description && <p className="mt-1.5 line-clamp-2 text-[14.5px] text-ink-2">{l.description}</p>}
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-          {book && <a href={book.url} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[12px] font-semibold text-ivory">{book.label}</a>}
-          <a href={L.tripadvisor} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">{tr("Reviews", "Avis")}</a>
-          <a href={l.lat != null ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lon}` : L.maps} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">Maps</a>
-          {l.url && <a href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sand">{tr("Website", "Site")}</a>}
+          {book && <a href={book.url} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 text-[13.5px] font-semibold text-ivory">{book.label}</a>}
+          <a href={L.tripadvisor} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[13.5px] font-semibold text-ink-2 hover:bg-sand">{tr("Reviews", "Avis")}</a>
+          <a href={l.lat != null ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lon}` : L.maps} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[13.5px] font-semibold text-ink-2 hover:bg-sand">Maps</a>
+          {l.url && <a href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-linen px-2.5 py-1 text-[13.5px] font-semibold text-ink-2 hover:bg-sand">{tr("Website", "Site")}</a>}
         </div>
       </div>
     </article>
@@ -296,11 +325,11 @@ export function GettingThere({ d }: { d: Destination }) {
           { icon: "car" as const, t: tr("Getting around", "Se déplacer"), text: around },
         ].map((x) => (
           <div key={x.t} className="rounded-[18px] border border-line bg-white p-5">
-            <p className="flex items-center gap-2 text-[14px] font-semibold"><Icon name={x.icon} size={16} className="text-sage-600" />{x.t}</p>
-            {local.loading ? <Skeleton className="mt-3 h-16" /> : <p className="mt-2 line-clamp-4 text-[13.5px] text-ink-2">{x.text || tr("See the practical guide below.", "Voir le guide pratique plus bas.")}</p>}
+            <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Icon name={x.icon} size={16} className="text-sage-600" />{x.t}</p>
+            {local.loading ? <Skeleton className="mt-3 h-16" /> : <p className="mt-2 line-clamp-4 text-[15px] text-ink-2">{x.text || tr("See the practical guide below.", "Voir le guide pratique plus bas.")}</p>}
           </div>
         ))}
-        {local.data?.url && <a href="#practical" className="text-[12.5px] font-semibold text-clay-600 hover:underline">{tr("Full practical guide ↓", "Tout le guide pratique ↓")}</a>}
+        {local.data?.url && <a href="#practical" className="text-[14px] font-semibold text-clay-600 hover:underline">{tr("Full practical guide ↓", "Tout le guide pratique ↓")}</a>}
       </div>
     </div>
   );
@@ -361,8 +390,8 @@ export function Videos({ d }: { d: Destination }) {
                 </button>
               )}
             </div>
-            <p className="mt-2 text-[14.5px] font-semibold">{main.title}</p>
-            <p className="text-[12.5px] text-ink-3">{[main.channel, main.views, main.ago].filter(Boolean).join(" · ")}</p>
+            <p className="mt-2 text-[16px] font-semibold">{main.title}</p>
+            <p className="text-[14px] text-ink-3">{[main.channel, main.views, main.ago].filter(Boolean).join(" · ")}</p>
           </div>
           <ul className="grid max-h-[460px] grid-cols-2 gap-2 overflow-y-auto pr-1 lg:grid-cols-1">
             {vids.filter((v) => v.id !== main.id).slice(0, 8).map((v) => (
@@ -371,11 +400,11 @@ export function Videos({ d }: { d: Destination }) {
                   <span className="relative w-[120px] shrink-0 overflow-hidden rounded-[8px]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" className="aspect-video w-full object-cover" loading="lazy" />
-                    {v.length && <span className="num absolute right-1 bottom-1 rounded bg-black/75 px-1 text-[10.5px] text-white">{v.length}</span>}
+                    {v.length && <span className="num absolute right-1 bottom-1 rounded bg-black/75 px-1 text-[12.5px] text-white">{v.length}</span>}
                   </span>
                   <span className="min-w-0">
-                    <span className="line-clamp-2 text-[12.5px] leading-snug font-semibold">{v.title}</span>
-                    <span className="mt-0.5 block truncate text-[11.5px] text-ink-3">{v.channel}</span>
+                    <span className="line-clamp-2 text-[14px] leading-snug font-semibold">{v.title}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-ink-3">{v.channel}</span>
                   </span>
                 </button>
               </li>
@@ -384,11 +413,11 @@ export function Videos({ d }: { d: Destination }) {
         </div>
       )}
       <div className="mt-8">
-        <p className="mb-2 text-[15px] font-semibold">{tr("Your saved clips", "Vos clips gardés")}</p>
-        <p className="mb-3 text-[12.5px] text-ink-3">{tr("Paste a TikTok, Reel or any link: it plays here for both of you.", "Collez un TikTok, un Reel ou un lien : il se lit ici pour vous deux.")}</p>
+        <p className="mb-2 text-[16px] font-semibold">{tr("Your saved clips", "Vos clips gardés")}</p>
+        <p className="mb-3 text-[14px] text-ink-3">{tr("Paste a TikTok, Reel or any link: it plays here for both of you.", "Collez un TikTok, un Reel ou un lien : il se lit ici pour vous deux.")}</p>
         <InspirationSection destId={d.id} />
       </div>
-      <p className="mt-4 text-[11.5px] text-ink-3">
+      <p className="mt-4 text-[13px] text-ink-3">
         YouTube · <Link href="/sources" className="underline">{tr("sources", "sources")}</Link>
       </p>
     </div>
@@ -433,21 +462,21 @@ export function MapSection({ d }: { d: Destination }) {
           {MAP_KINDS.map((m) => {
             const n = count(m.k);
             return (
-              <button key={m.k} disabled={!n} onClick={() => { setKind(m.k); setSel(null); }} className={cx("pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold shadow-[var(--shadow-1)] transition-colors disabled:opacity-40", kind === m.k ? "bg-ink text-ivory" : "bg-white/95 text-ink backdrop-blur")}>
-                <Icon name={m.icon} size={14} />{lang === "fr" ? m.fr : m.en}<span className="num opacity-60">{n}</span>
+              <button key={m.k} disabled={!n} onClick={() => { setKind(m.k); setSel(null); }} className={cx("pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14.5px] font-semibold shadow-[var(--shadow-1)] transition-colors disabled:opacity-40", kind === m.k ? "bg-ink text-ivory" : "bg-white/95 text-ink backdrop-blur")}>
+                <Icon name={m.icon} size={16} />{lang === "fr" ? m.fr : m.en}<span className="num opacity-60">{n}</span>
               </button>
             );
           })}
         </div>
       </div>
       {!loading && !list.length ? (
-        <p className="mt-4 text-[13.5px] text-ink-3">{kind === "mine" ? tr("Tap + on any place to keep it here.", "Touchez + sur un lieu pour le garder ici.") : tr("Nothing in this category.", "Rien dans cette catégorie.")}</p>
+        <p className="mt-4 text-[15px] text-ink-3">{kind === "mine" ? tr("Tap + on any place to keep it here.", "Touchez + sur un lieu pour le garder ici.") : tr("Nothing in this category.", "Rien dans cette catégorie.")}</p>
       ) : (
         <div ref={rail} className="scroll-x -mx-4 mt-4 flex snap-x gap-3 px-4 pb-2 md:mx-0 md:px-0">
           {list.map((l, i) => (
             <div key={key(l, i)} data-k={key(l, i)} onMouseEnter={() => setSel(key(l, i))} className={cx("flex w-[270px] shrink-0 snap-start rounded-[18px] transition-shadow", sel === key(l, i) && "ring-2 ring-clay-400")}>
               <div className="relative flex w-full">
-                <span className="num absolute top-2.5 right-2.5 z-10 grid size-6 place-items-center rounded-full bg-ink text-[11px] font-semibold text-ivory">{i + 1}</span>
+                <span className="num absolute top-2.5 right-2.5 z-10 grid size-6 place-items-center rounded-full bg-ink text-[13px] font-semibold text-ivory">{i + 1}</span>
                 <PlaceTile l={l} d={d} />
               </div>
             </div>
@@ -455,7 +484,7 @@ export function MapSection({ d }: { d: Destination }) {
         </div>
       )}
       {data?.pages && (
-        <p className="mt-3 text-[11.5px] text-ink-3">
+        <p className="mt-3 text-[13px] text-ink-3">
           Wikivoyage · OpenStreetMap ·{" "}
           {data.pages.map((p, i) => (
             <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className="underline">{p.title}{i < data.pages.length - 1 ? ", " : ""}</a>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { MONTHS, fmtMoney, useT } from "@/lib/i18n";
+import { warmTrip } from "@/lib/warm";
 import { useFetch } from "@/lib/useFetch";
 import { useDests } from "@/lib/useDest";
 import { useTrips } from "@/lib/useTrips";
@@ -63,15 +64,15 @@ export function Builder() {
     <div className="space-y-6">
       <header className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
         <div>
-          <p className="text-[13px] font-semibold text-clay-600">{tr("Any city, island or region in the world", "N'importe quelle ville, île ou région du monde")}</p>
+          <p className="text-[14.5px] font-semibold text-clay-600">{tr("Any city, island or region in the world", "N'importe quelle ville, île ou région du monde")}</p>
           <h1 className="display mt-1 text-[38px] leading-[1.05] md:text-[52px]">{tr("Build your honeymoon", "Composez votre lune de miel")}</h1>
-          <p className="mt-2 max-w-[52ch] text-[15px] text-ink-2">
+          <p className="mt-2 max-w-[52ch] text-[16px] text-ink-2">
             {tr("One place or five. Add them in order, set the nights; the app checks the months, flights, transfers, budget and papers for that exact trip.", "Un endroit ou cinq. Ajoutez-les dans l'ordre, réglez les nuits ; l'app vérifie mois, vols, trajets, budget et papiers pour ce voyage précis.")}
           </p>
         </div>
         <StopSearch onPick={(h) => add(h.title)} busy={busy} placeholder={trip?.stops.length ? tr("Add another stop: Shanghai, Kyoto, Zanzibar…", "Ajouter une étape : Shanghai, Kyoto, Zanzibar…") : tr("Where to? Beijing, Bali, Santorini, Patagonia…", "Où ça ? Pékin, Bali, Santorin, Patagonie…")} />
       </header>
-      {failed && <p className="rounded-[12px] bg-clay-50 px-4 py-2.5 text-[13.5px] text-clay-800">{tr(`Couldn't load ${failed} right now. Try again in a moment.`, `Impossible de charger ${failed} pour l'instant. Réessayez dans un instant.`)}</p>}
+      {failed && <p className="rounded-[12px] bg-clay-50 px-4 py-2.5 text-[15px] text-clay-800">{tr(`Couldn't load ${failed} right now. Try again in a moment.`, `Impossible de charger ${failed} pour l'instant. Réessayez dans un instant.`)}</p>}
 
       {list.length > 0 && (
         <div className="scroll-x flex gap-2">
@@ -80,7 +81,7 @@ export function Builder() {
               {t.name || t.stops.map((x) => x.snap.name[lang]).join(" · ") || tr("Empty trip", "Voyage vide")}
             </button>
           ))}
-          <button onClick={() => setTripId("new")} className="chip shrink-0" data-on={tripId === "new"}><Icon name="plus" size={14} /> {tr("New trip", "Nouveau voyage")}</button>
+          <button onClick={() => setTripId("new")} className="chip shrink-0" data-on={tripId === "new"}><Icon name="plus" size={16} /> {tr("New trip", "Nouveau voyage")}</button>
         </div>
       )}
 
@@ -89,7 +90,7 @@ export function Builder() {
       ) : (
         <StartPoints onIdea={async (d) => { setBusy(d.name); const t = await fromIdea(d); setBusy(null); if (t) setTripId(t.id); else setFailed(d.name); }} onPick={(title) => add(title, true)} busy={busy} />
       )}
-      <p className="text-[12px] text-ink-3">
+      <p className="text-[13.5px] text-ink-3">
         {tr("Places and photos: Wikivoyage and Wikidata. Climate: two recent years of daily weather from Open-Meteo. Distances and times are estimates; the trip page shows the live flights and hotels.", "Lieux et photos : Wikivoyage et Wikidata. Climat : deux années récentes de météo quotidienne (Open-Meteo). Distances et durées estimées ; la page du voyage montre vols et hôtels en direct.")}
         {s.trips && Object.keys(s.trips).length > 0 && ` ${tr("Your trips are shared between your two phones.", "Vos voyages sont partagés entre vos deux téléphones.")}`}
       </p>
@@ -130,19 +131,19 @@ function StopSearch({ onPick, busy, placeholder }: { onPick: (h: StopHit) => voi
           aria-label={tr("Search a place", "Chercher un lieu")}
           className="h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-4"
         />
-        {busy ? <span className="flex items-center gap-2 px-3 text-[13px] text-ink-3"><span className="spinner" />{busy}</span> : loading && <span className="spinner mr-3" />}
+        {busy ? <span className="flex items-center gap-2 px-3 text-[14.5px] text-ink-3"><span className="spinner" />{busy}</span> : loading && <span className="spinner mr-3" />}
       </div>
       {open && deb.length >= 2 && (
         <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-[18px] border border-line bg-white shadow-[var(--shadow-3)]">
-          {!loading && !hits.length && <p className="p-4 text-[14px] text-ink-3">{tr("No guide for that place yet. Try the nearest city or the island's name.", "Pas de guide pour ce lieu. Essayez la ville la plus proche ou le nom de l'île.")}</p>}
+          {!loading && !hits.length && <p className="p-4 text-[15.5px] text-ink-3">{tr("No guide for that place yet. Try the nearest city or the island's name.", "Pas de guide pour ce lieu. Essayez la ville la plus proche ou le nom de l'île.")}</p>}
           {hits.slice(0, 7).map((h, i) => (
             <button key={h.qid} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h)} onMouseEnter={() => setHi(i)} className={cx("flex w-full items-center gap-3 px-3 py-2.5 text-left", i === hi && "bg-linen")}>
               <SafeImg srcs={commonsSrcs(h.image, 330)} alt="" className="size-12 shrink-0 rounded-[10px]" fallback={<span className="grid h-full w-full place-items-center text-[20px]">{h.cc ? flag(h.cc) : "📍"}</span>} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{h.title}</span>
-                <span className="block truncate text-[12.5px] text-ink-3">{h.cc ? `${flag(h.cc)} ${countryName(h.cc, lang)}` : h.country}{h.kind ? ` · ${kindLabel(h.kind, lang)}` : ""}</span>
+                <span className="block truncate text-[16px] font-semibold">{h.title}</span>
+                <span className="block truncate text-[14px] text-ink-3">{h.cc ? `${flag(h.cc)} ${countryName(h.cc, lang)}` : h.country}{h.kind ? ` · ${kindLabel(h.kind, lang)}` : ""}</span>
               </span>
-              <span className="rounded-full bg-ink px-3 py-1 text-[12.5px] font-semibold text-white">{tr("Add", "Ajouter")}</span>
+              <span className="rounded-full bg-ink px-3 py-1 text-[14px] font-semibold text-white">{tr("Add", "Ajouter")}</span>
             </button>
           ))}
         </div>
@@ -167,6 +168,14 @@ function TripBoard({ trip, onEdit, onAdd, busy, onDelete }: { trip: TripPlan; on
   const move = (i: number, dir: -1 | 1) => onEdit((t) => { const st = [...t.stops]; const j = i + dir; if (j < 0 || j >= st.length) return t; [st[i], st[j]] = [st[j], st[i]]; return { ...t, stops: st }; });
   const setN = (i: number, n: number) => onEdit((t) => ({ ...t, stops: t.stops.map((x, k) => (k === i ? { ...x, nights: Math.max(1, Math.min(21, n)) } : x)) }));
   const drop = (i: number) => onEdit((t) => ({ ...t, stops: t.stops.filter((_, k) => k !== i) }));
+  // start loading the trip page's hotels, sights and guide while they are still building
+  const stopKey = stops.map((x) => x.title).join("|");
+  useEffect(() => {
+    if (!d || !stopKey) return;
+    const t = setTimeout(() => warmTrip(d), 1800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopKey, d?.id]);
 
   return (
     <div className="space-y-5">
@@ -203,7 +212,7 @@ function TripBoard({ trip, onEdit, onAdd, busy, onDelete }: { trip: TripPlan; on
           defaultValue={trip.name ?? ""}
           onBlur={(e) => onEdit((t) => ({ ...t, name: e.target.value.trim() || undefined }))}
           placeholder={tr("Name this trip (optional)", "Nommer ce voyage (facultatif)")}
-          className="h-10 min-w-[200px] flex-1 rounded-[12px] bg-white/10 px-3 text-[14px] text-ivory outline-none placeholder:text-ivory/40"
+          className="h-10 min-w-[200px] flex-1 rounded-[12px] bg-white/10 px-3 text-[15.5px] text-ivory outline-none placeholder:text-ivory/40"
         />
         <button onClick={() => update((p) => ({ ...p, shortlist: inShort ? p.shortlist.filter((x) => x !== trip.id) : [...p.shortlist, trip.id] }), inShort ? undefined : { en: `shortlisted the trip ${d?.name ?? ""}`, fr: `a sélectionné le voyage ${d?.name ?? ""}` })} className="btn bg-white/10 text-ivory hover:bg-white/20">
           <Icon name={inShort ? "check" : "heart"} size={16} /> {inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Shortlist it", "Le sélectionner")}
@@ -225,9 +234,9 @@ function Paris({ label, hours }: { label: string; hours?: number }) {
   return (
     <div className="flex w-[92px] shrink-0 flex-col items-center justify-center rounded-[18px] bg-ink p-3 text-center text-ivory">
       <Icon name="plane" size={18} className="text-clay-300" />
-      <p className="mt-1.5 text-[11.5px] text-ivory/60">{label}</p>
+      <p className="mt-1.5 text-[13px] text-ivory/60">{label}</p>
       <p className="display text-[18px]">Paris</p>
-      {hours != null && <p className="num mt-0.5 text-[11.5px] text-ivory/70">≈ {hoursLabel(hours)}</p>}
+      {hours != null && <p className="num mt-0.5 text-[13px] text-ivory/70">≈ {hoursLabel(hours)}</p>}
     </div>
   );
 }
@@ -240,9 +249,9 @@ function Hop({ a, b }: { a: TripStop; b: TripStop }) {
   return (
     <div className="flex w-[86px] shrink-0 flex-col items-center justify-center px-1 text-center">
       <div className="h-px w-full border-t-2 border-dashed border-clay-300" />
-      <span className="-mt-3.5 grid size-7 place-items-center rounded-full bg-clay-500 text-white"><Icon name={MODE_ICON[h.mode]} size={14} /></span>
-      <p className="mt-1 text-[11.5px] font-semibold">{word[h.mode]}</p>
-      <p className="num text-[11px] text-ink-3">{h.km} km · ≈{hoursLabel(h.hours)}</p>
+      <span className="-mt-3.5 grid size-7 place-items-center rounded-full bg-clay-500 text-white"><Icon name={MODE_ICON[h.mode]} size={16} /></span>
+      <p className="mt-1 text-[13px] font-semibold">{word[h.mode]}</p>
+      <p className="num text-[13px] text-ink-3">{h.km} km · ≈{hoursLabel(h.hours)}</p>
     </div>
   );
 }
@@ -256,25 +265,25 @@ function StopCard({ stop, i, n, month, onNights, onMove, onDrop }: { stop: TripS
   return (
     <div className="group relative w-[232px] shrink-0 overflow-hidden rounded-[20px] bg-white shadow-[var(--shadow-1)]">
       <SafeImg srcs={commonsSrcs(s.image, 500)} alt={s.name[lang]} className="h-[120px] w-full" fallback={<span className="bg-grain-sage absolute inset-0" />} />
-      <span className="num absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-white text-[13px] font-bold">{i + 1}</span>
+      <span className="num absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-white text-[14.5px] font-bold">{i + 1}</span>
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-        {i > 0 && <button onClick={() => onMove(-1)} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Earlier", "Plus tôt")}><Icon name="arrowLeft" size={14} /></button>}
-        {i < n - 1 && <button onClick={() => onMove(1)} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Later", "Plus tard")}><Icon name="arrowRight" size={14} /></button>}
-        <button onClick={onDrop} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Remove", "Retirer")}><Icon name="close" size={14} /></button>
+        {i > 0 && <button onClick={() => onMove(-1)} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Earlier", "Plus tôt")}><Icon name="arrowLeft" size={16} /></button>}
+        {i < n - 1 && <button onClick={() => onMove(1)} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Later", "Plus tard")}><Icon name="arrowRight" size={16} /></button>}
+        <button onClick={onDrop} className="grid size-7 place-items-center rounded-full bg-white/90" aria-label={tr("Remove", "Retirer")}><Icon name="close" size={16} /></button>
       </div>
       <div className="p-3">
         <p className="display truncate text-[19px] leading-tight">{s.name[lang]}</p>
-        <p className="truncate text-[12px] text-ink-3">{s.cc ? `${flag(s.cc)} ` : ""}{s.cc ? countryName(s.cc, lang) : s.countryName[lang]}{s.kind ? ` · ${kindLabel(s.kind, lang)}` : ""}</p>
+        <p className="truncate text-[13.5px] text-ink-3">{s.cc ? `${flag(s.cc)} ` : ""}{s.cc ? countryName(s.cc, lang) : s.countryName[lang]}{s.kind ? ` · ${kindLabel(s.kind, lang)}` : ""}</p>
         {c && (
-          <p className="mt-2 flex items-center gap-2 text-[12.5px]">
+          <p className="mt-2 flex items-center gap-2 text-[14px]">
             <span className={cx("rounded-full px-2 py-0.5 font-semibold", score! >= 0.78 ? "bg-sage-100 text-sage-800" : score! >= 0.62 ? "bg-ochre-50 text-[#5d4310]" : "bg-clay-100 text-clay-800")}>{MONTHS[lang][m]}</span>
             <span className="num">{Math.round(c.hi[m])}° · {c.rain[m]} mm</span>
           </p>
         )}
         <div className="mt-2.5 flex items-center justify-between rounded-[12px] bg-linen p-1">
-          <button onClick={() => onNights(stop.nights - 1)} className="grid size-8 place-items-center rounded-[9px] bg-white text-[16px] font-bold" aria-label={tr("One night less", "Une nuit de moins")}>−</button>
-          <span className="text-[13.5px] font-semibold"><span className="num">{stop.nights}</span> {tr(stop.nights > 1 ? "nights" : "night", stop.nights > 1 ? "nuits" : "nuit")}</span>
-          <button onClick={() => onNights(stop.nights + 1)} className="grid size-8 place-items-center rounded-[9px] bg-white text-[16px] font-bold" aria-label={tr("One night more", "Une nuit de plus")}>+</button>
+          <button onClick={() => onNights(stop.nights - 1)} className="grid size-8 place-items-center rounded-[9px] bg-white text-[17px] font-bold" aria-label={tr("One night less", "Une nuit de moins")}>−</button>
+          <span className="text-[15px] font-semibold"><span className="num">{stop.nights}</span> {tr(stop.nights > 1 ? "nights" : "night", stop.nights > 1 ? "nuits" : "nuit")}</span>
+          <button onClick={() => onNights(stop.nights + 1)} className="grid size-8 place-items-center rounded-[9px] bg-white text-[17px] font-bold" aria-label={tr("One night more", "Une nuit de plus")}>+</button>
         </div>
       </div>
     </div>
@@ -284,9 +293,9 @@ function StopCard({ stop, i, n, month, onNights, onMove, onDrop }: { stop: TripS
 function Stat({ icon, label, big, small, tone }: { icon: IconName; label: string; big: string; small?: string; tone?: "good" | "warn" }) {
   return (
     <div className="rounded-[18px] border border-line bg-white p-4">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-ink-3 uppercase"><Icon name={icon} size={13} />{label}</p>
+      <p className="flex items-center gap-1.5 text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase"><Icon name={icon} size={15} />{label}</p>
       <p className="display mt-1.5 text-[30px] leading-none">{big}</p>
-      {small && <p className={cx("mt-1.5 text-[12.5px]", tone === "warn" ? "text-clay-600" : tone === "good" ? "text-sage-700" : "text-ink-3")}>{small}</p>}
+      {small && <p className={cx("mt-1.5 text-[14px]", tone === "warn" ? "text-clay-600" : tone === "good" ? "text-sage-700" : "text-ink-3")}>{small}</p>}
     </div>
   );
 }
@@ -300,12 +309,12 @@ function Papers({ stops }: { stops: TripStop[] }) {
   const visa = useCoupleVisa(pseudo);
   return (
     <div className="rounded-[18px] border border-line bg-white p-4">
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-ink-3 uppercase"><Icon name="passport" size={13} />{tr("Papers", "Papiers")}</p>
+      <p className="flex items-center gap-1.5 text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase"><Icon name="passport" size={15} />{tr("Papers", "Papiers")}</p>
       <ul className="mt-2 space-y-1.5">
         {pseudo.map((p) => {
           const v = visa.get(p);
           return (
-            <li key={p.countryCode} className="text-[12.5px]">
+            <li key={p.countryCode} className="text-[14px]">
               <span className="font-semibold">{flag(p.countryCode)} {countryName(p.countryCode, lang)}</span>
               {v ? (
                 <span className="mt-0.5 flex flex-wrap gap-1">
@@ -354,13 +363,13 @@ function MonthGrid({ stops, months, tripMonth }: { stops: TripStop[]; months: nu
     <div className="rounded-[20px] border border-line bg-white p-4 md:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="display text-[22px]">{tr("When it works", "Quand ça marche")}</p>
-        <p className="text-[13.5px]">
+        <p className="text-[15px]">
           <span className="text-ink-3">{tr("Best for this combination: ", "Idéal pour cette combinaison : ")}</span>
           <b>{bestM.map((m) => MONTHS[lang][m - 1]).join(", ")}</b>
         </p>
       </div>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center text-[12px]">
+        <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center text-[13.5px]">
           <thead>
             <tr>
               <th className="w-[150px]" />
@@ -372,7 +381,7 @@ function MonthGrid({ stops, months, tripMonth }: { stops: TripStop[]; months: nu
           <tbody>
             {stops.map((s) => (
               <tr key={s.title}>
-                <td className="truncate pr-2 text-left text-[13px] font-medium">{s.snap.name[lang]}</td>
+                <td className="truncate pr-2 text-left text-[14.5px] font-medium">{s.snap.name[lang]}</td>
                 {Array.from({ length: 12 }, (_, i) => {
                   const c = s.snap.climate;
                   const v = c ? comfort(c, i + 1, coolStop(s.snap)) : null;
@@ -385,7 +394,7 @@ function MonthGrid({ stops, months, tripMonth }: { stops: TripStop[]; months: nu
               </tr>
             ))}
             <tr>
-              <td className="pr-2 text-left text-[13px] font-bold">{tr("Whole trip", "Tout le voyage")}</td>
+              <td className="pr-2 text-left text-[14.5px] font-bold">{tr("Whole trip", "Tout le voyage")}</td>
               {months.map((v, i) => (
                 <td key={i} className={cx("h-3 rounded-full", tone(v), i + 1 === tripMonth && "ring-2 ring-clay-500")} />
               ))}
@@ -393,7 +402,7 @@ function MonthGrid({ stops, months, tripMonth }: { stops: TripStop[]; months: nu
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[13px] text-ink-2">
+      <p className="mt-2 text-[14.5px] text-ink-2">
         <b>{tr(`Your month, ${MONTHS.en[tripMonth - 1]}: `, `Votre mois, ${MONTHS.fr[tripMonth - 1]} : `)}</b>
         {yours >= 0.78 ? tr("a great time for all of it.", "un excellent moment pour tout le voyage.") : yours >= 0.62 ? tr("good, with small compromises.", "bien, avec de petits compromis.") : tr("not ideal.", "pas idéal.")}
         {why.length > 0 && ` ${why.join(" · ")}.`}
@@ -414,7 +423,7 @@ function NextStop({ stops, onAdd, busy }: { stops: TripStop[]; onAdd: (t: string
   if (!loading && !hits.length) return null;
   return (
     <div>
-      <p className="mb-2 text-[15px] font-semibold">{tr(`Goes well after ${last.name.en}`, `Se combine bien après ${last.name.fr}`)}</p>
+      <p className="mb-2 text-[16px] font-semibold">{tr(`Goes well after ${last.name.en}`, `Se combine bien après ${last.name.fr}`)}</p>
       <div className="scroll-x -mx-4 flex gap-3 px-4 pb-1 md:mx-0 md:px-0">
         {loading && Array.from({ length: 5 }, (_, i) => <div key={i} className="skeleton h-[150px] w-[180px] shrink-0 rounded-[16px]" />)}
         {hits.map((h) => {
@@ -423,10 +432,10 @@ function NextStop({ stops, onAdd, busy }: { stops: TripStop[]; onAdd: (t: string
             <button key={h.qid} onClick={() => onAdd(h.title)} disabled={!!busy} className="group relative h-[150px] w-[180px] shrink-0 overflow-hidden rounded-[16px] text-left text-white disabled:opacity-60">
               <SafeImg srcs={commonsSrcs(h.image, 330)} alt="" className="!absolute inset-0" imgClassName="group-hover:scale-105" fallback={<span className="bg-grain-sage absolute inset-0" />} />
               <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <span className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-white text-ink"><Icon name={busy === h.title ? "clock" : "plus"} size={15} /></span>
+              <span className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-white text-ink"><Icon name={busy === h.title ? "clock" : "plus"} size={17} /></span>
               <span className="absolute inset-x-3 bottom-2.5">
                 <span className="display block truncate text-[17px] leading-tight">{h.title}</span>
-                <span className="flex items-center gap-1 text-[11.5px] opacity-85"><Icon name={MODE_ICON[hp.mode]} size={11} /> ≈{hoursLabel(hp.hours)} · {h.cc ? countryName(h.cc, lang) : ""}</span>
+                <span className="flex items-center gap-1 text-[13px] opacity-85"><Icon name={MODE_ICON[hp.mode]} size={13} /> ≈{hoursLabel(hp.hours)} · {h.cc ? countryName(h.cc, lang) : ""}</span>
               </span>
             </button>
           );
@@ -445,7 +454,7 @@ function StartPoints({ onIdea, onPick, busy }: { onIdea: (d: (typeof ALL)[number
   return (
     <div className="space-y-6">
       <div>
-        <p className="mb-2 text-[14px] font-semibold">{tr("Or start with one place", "Ou commencez par un lieu")}</p>
+        <p className="mb-2 text-[15.5px] font-semibold">{tr("Or start with one place", "Ou commencez par un lieu")}</p>
         <div className="flex flex-wrap gap-2">
           {quick.map((q) => (
             <button key={q} onClick={() => onPick(q)} disabled={!!busy} className="chip">{busy === q ? "…" : q}</button>
@@ -454,8 +463,8 @@ function StartPoints({ onIdea, onPick, busy }: { onIdea: (d: (typeof ALL)[number
       </div>
       <div>
         <div className="mb-2 flex items-baseline justify-between">
-          <p className="text-[14px] font-semibold">{tr("Or start from one of our ideas, then change anything", "Ou partez d'une de nos idées, puis changez tout")}</p>
-          <Link href="/discover?s=ideas" className="text-[13px] font-semibold text-sage-700 hover:underline">{tr(`All ${ALL.length} ideas →`, `Les ${ALL.length} idées →`)}</Link>
+          <p className="text-[15.5px] font-semibold">{tr("Or start from one of our ideas, then change anything", "Ou partez d'une de nos idées, puis changez tout")}</p>
+          <Link href="/discover?s=ideas" className="text-[14.5px] font-semibold text-sage-700 hover:underline">{tr(`All ${ALL.length} ideas →`, `Les ${ALL.length} idées →`)}</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {ideas.map((d) => {
@@ -466,7 +475,7 @@ function StartPoints({ onIdea, onPick, busy }: { onIdea: (d: (typeof ALL)[number
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
                 <span className="absolute inset-x-3 bottom-3">
                   <span className="display block text-[18px] leading-tight">{lang === "fr" && d.fr?.tagline ? d.name : d.name}</span>
-                  <span className="mt-0.5 block text-[11.5px] opacity-85">{d.guidePages.join(" → ")}</span>
+                  <span className="mt-0.5 block text-[13px] opacity-85">{d.guidePages.join(" → ")}</span>
                 </span>
                 {busy === d.name && <span className="absolute inset-0 grid place-items-center bg-black/40"><span className="spinner" /></span>}
               </button>

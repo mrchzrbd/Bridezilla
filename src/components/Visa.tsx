@@ -104,7 +104,7 @@ export function VisaDetail({ v, lang }: { v: CoupleVisa; lang: Lang }) {
   return (
     <ul className="space-y-2.5">
       {v.people.map((p) => (
-        <li key={p.traveller.id} className="flex items-start gap-3 text-[14px]">
+        <li key={p.traveller.id} className="flex items-start gap-3 text-[15.5px]">
           <VisaBadge level={p.result.level} lang={lang} className="mt-0.5" />
           <span>
             <span className="font-semibold">{p.traveller.name}</span>

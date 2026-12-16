@@ -92,7 +92,7 @@ export default function Home() {
       <section className="relative isolate -mx-4 overflow-hidden px-4 pt-2 pb-10 md:mx-0 md:rounded-[var(--radius-xl)] md:px-10 md:pt-8 md:pb-12">
         <div className="bg-felt-home absolute inset-0 -z-20" />
         {focus[0] && <HeroBackdrop d={focus[0]} />}
-        <p className="pt-4 text-[15px] text-ivory/80 md:pt-0">
+        <p className="pt-4 text-[16px] text-ivory/80 md:pt-0">
           {hello} {me?.name} · <span className="italic">{L(me?.nickname)}</span>
         </p>
         <BoardingPass stage={stage} stageIdx={stageIdx} chosen={chosen} trip={trip} wedding={wedding} />
@@ -103,7 +103,7 @@ export default function Home() {
         <div>
           <div className="mb-3 flex items-baseline justify-between gap-4 border-b border-line pb-3">
             <h2 className="display text-[26px]">{tr("To do", "À faire")}</h2>
-            <Link href="/board" className="link-more text-[13.5px]"><span>{tr("Open the Planner", "Ouvrir le planner")}</span><Icon name="arrowRight" size={14} /></Link>
+            <Link href="/board" className="link-more text-[15px]"><span>{tr("Open the Planner", "Ouvrir le planner")}</span><Icon name="arrowRight" size={16} /></Link>
           </div>
           <ul>
             {today.map((t) => (
@@ -113,7 +113,7 @@ export default function Home() {
                     {t.text}
                   </Checkbox>
                 </div>
-                {t.board && <span className="hidden text-[12px] text-ink-3 sm:inline">{t.board}</span>}
+                {t.board && <span className="hidden text-[13.5px] text-ink-3 sm:inline">{t.board}</span>}
                 {t.due && (
                   <span className={cx("badge num shrink-0", t.due < todayIso ? "badge-brick" : "badge-plain")}>
                     {t.due < todayIso ? tr("Late · ", "Retard · ") : ""}
@@ -122,14 +122,14 @@ export default function Home() {
                 )}
               </li>
             ))}
-            {!today.length && <li className="py-4 text-[14px] text-ink-3">{tr("Nothing due. Enjoy it.", "Rien à faire. Profitez-en.")}</li>}
+            {!today.length && <li className="py-4 text-[15.5px] text-ink-3">{tr("Nothing due. Enjoy it.", "Rien à faire. Profitez-en.")}</li>}
           </ul>
           <BoardPeek />
         </div>
         <aside className="flex flex-col gap-8">
           {partner && (
             <div>
-              <p className="mb-3 flex items-center gap-2 text-[14px] font-semibold">
+              <p className="mb-3 flex items-center gap-2 text-[15.5px] font-semibold">
                 {news.length ? tr(`New from ${partner.name}`, `Du nouveau de ${partner.name}`) : tr("Lately", "Récemment")}
                 {news.length > 0 && <span className="badge badge-clay num">{news.length}</span>}
               </p>
@@ -137,13 +137,13 @@ export default function Home() {
                 {(news.length ? news : recent).slice(0, 4).map((a) => {
                   const t = s.travellers.find((x) => x.id === a.who);
                   return (
-                    <li key={a.at + a.who} className="flex items-start gap-2.5 text-[14px]">
+                    <li key={a.at + a.who} className="flex items-start gap-2.5 text-[15.5px]">
                       <Avatar name={t?.name ?? "?"} size={24} tone={t?.id === s.travellers[0].id ? "clay" : "sage"} />
-                      <span className="min-w-0 flex-1 leading-snug"><span className="font-semibold">{t?.name}</span> {L(a.text)} <span className="text-[12px] text-ink-3">· {relTime(a.at, lang)}</span></span>
+                      <span className="min-w-0 flex-1 leading-snug"><span className="font-semibold">{t?.name}</span> {L(a.text)} <span className="text-[13.5px] text-ink-3">· {relTime(a.at, lang)}</span></span>
                     </li>
                   );
                 })}
-                {!news.length && !recent.length && <li className="text-[14px] text-ink-3">{tr("Quiet so far.", "Calme pour l'instant.")}</li>}
+                {!news.length && !recent.length && <li className="text-[15.5px] text-ink-3">{tr("Quiet so far.", "Calme pour l'instant.")}</li>}
               </ul>
             </div>
           )}
@@ -158,7 +158,7 @@ export default function Home() {
             <h2 className="display text-[30px] leading-tight md:text-[36px]">{tr("Picked for you two", "Choisi pour vous deux")}</h2>
             <TasteLine />
           </div>
-          <Link href="/discover" className="link-more text-[14px]"><span>{tr("All 103 places", "Les 103 destinations")}</span><Icon name="arrowRight" size={15} /></Link>
+          <Link href="/discover" className="link-more text-[15.5px]"><span>{tr("All 103 places", "Les 103 destinations")}</span><Icon name="arrowRight" size={17} /></Link>
         </div>
         <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
           {picks[0] && <BigPick p={picks[0]} />}
@@ -175,7 +175,7 @@ export default function Home() {
           <h2 className="display text-[26px]">{tr("Over there, right now", "Là-bas, en ce moment")}</h2>
           <LiveDot />
         </div>
-        <p className="mb-4 -mt-2 text-[13.5px] text-ink-3">{focusLabel}</p>
+        <p className="mb-4 -mt-2 text-[15px] text-ink-3">{focusLabel}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {focus.map((d) => <LiveTile key={d.id} d={d} rates={rates.data?.rates} />)}
         </div>
@@ -187,7 +187,7 @@ export default function Home() {
           <div aria-hidden className="bg-halftone pointer-events-none absolute -top-6 -right-4 -z-10 h-40 w-72 rounded-[var(--radius-xl)]" />
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="display text-[26px]">{tr("It's a match", "C'est un match")} <span className="num text-clay-500">{matches.length}</span></h2>
-            <Link href="/shortlist?tab=hearts" className="link-more text-[14px]"><span>{tr("All matches", "Tous les matchs")}</span><Icon name="arrowRight" size={15} /></Link>
+            <Link href="/shortlist?tab=hearts" className="link-more text-[15.5px]"><span>{tr("All matches", "Tous les matchs")}</span><Icon name="arrowRight" size={17} /></Link>
           </div>
           <Carousel label={tr("Matches", "Matchs")}>
             {matches.map((d, i) => <div key={d.id} className="w-[280px] md:w-[320px]">{i === 0 ? <Tilt><DestinationCard d={d} /></Tilt> : <DestinationCard d={d} />}</div>)}
@@ -198,11 +198,11 @@ export default function Home() {
       {/* Guides: just a reading list */}
       <section className="border-t border-line pt-6">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-3">
-          <p className="text-[14px] font-semibold">{tr("Worth reading now", "À lire maintenant")}</p>
+          <p className="text-[15.5px] font-semibold">{tr("Worth reading now", "À lire maintenant")}</p>
           {guides.map((g) => (
-            <Link key={g.id} href={`/guides/${g.id}`} className="link-more text-[14px]"><span>{L(g.title)}</span><span className="num text-[12px] font-normal text-ink-3">{g.minutes}′</span></Link>
+            <Link key={g.id} href={`/guides/${g.id}`} className="link-more text-[15.5px]"><span>{L(g.title)}</span><span className="num text-[13.5px] font-normal text-ink-3">{g.minutes}′</span></Link>
           ))}
-          <Link href="/guides" className="text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink hover:underline">{tr("All guides", "Tous les guides")}</Link>
+          <Link href="/guides" className="text-[15px] text-ink-3 underline-offset-4 hover:text-ink hover:underline">{tr("All guides", "Tous les guides")}</Link>
         </div>
       </section>
     </div>
@@ -226,14 +226,14 @@ function BoardingPass({ stage, stageIdx, chosen, trip, wedding }: { stage: Stage
     <div className="ticket mt-6 flex flex-col overflow-hidden rounded-[22px] bg-ivory text-ink md:flex-row" style={{ animation: "fade-up 500ms var(--ease-out) both" }}>
       {/* main part */}
       <div className="relative flex-1 p-5 md:p-7">
-        <div className="flex items-center justify-between text-[11.5px] font-semibold tracking-[0.16em] text-ink-3 uppercase">
+        <div className="flex items-center justify-between text-[13px] font-semibold tracking-[0.16em] text-ink-3 uppercase">
           <span>{tr("Boarding pass", "Carte d'embarquement")}</span>
           <span className="mono">HQ {s.wedding.date.slice(2, 4)}{s.wedding.date.slice(5, 7)}</span>
         </div>
         <div className="mt-5 grid grid-cols-[auto_1fr_auto] items-end gap-3 md:gap-6">
           <div>
             <p className="display num text-[54px] leading-none md:text-[76px]">{home}</p>
-            <p className="mt-1 text-[13px] text-ink-3">{s.travellers[0]?.homeCity || "Paris"}</p>
+            <p className="mt-1 text-[14.5px] text-ink-3">{s.travellers[0]?.homeCity || "Paris"}</p>
           </div>
           <div className="relative mb-6 h-px border-t-2 border-dashed border-ink/20">
             <span className="absolute -top-[13px] left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full bg-ivory text-clay-500">
@@ -242,7 +242,7 @@ function BoardingPass({ stage, stageIdx, chosen, trip, wedding }: { stage: Stage
           </div>
           <div className="text-right">
             <p className={cx("display num text-[54px] leading-none md:text-[76px]", !dest && "text-clay-500")}>{dest ? code3(dname(dest, lang)) : "???"}</p>
-            <p className="mt-1 text-[13px] text-ink-3">{dest ? dname(dest, lang) : tr("Still deciding", "À décider")}</p>
+            <p className="mt-1 text-[14.5px] text-ink-3">{dest ? dname(dest, lang) : tr("Still deciding", "À décider")}</p>
           </div>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-dashed border-ink/15 pt-5 sm:grid-cols-4">
@@ -255,11 +255,11 @@ function BoardingPass({ stage, stageIdx, chosen, trip, wedding }: { stage: Stage
       {/* tear-off stub */}
       <div className="relative flex flex-col justify-between gap-5 border-t-2 border-dashed border-ink/15 bg-linen p-5 md:w-[290px] md:border-t-0 md:border-l-2 md:p-7">
         <div>
-          <p className="text-[11.5px] font-semibold tracking-[0.16em] text-ink-3 uppercase">{tr("Boarding in", "Embarquement dans")}</p>
+          <p className="text-[13px] font-semibold tracking-[0.16em] text-ink-3 uppercase">{tr("Boarding in", "Embarquement dans")}</p>
           <p className="display num mt-1 text-[56px] leading-none"><PopNumber value={trip != null && trip >= 0 ? trip : 0} /><span className="ml-1.5 text-[18px] text-ink-3">{tr("days", "jours")}</span></p>
         </div>
         <div>
-          <p className="text-[11.5px] font-semibold tracking-[0.16em] text-ink-3 uppercase">{tr("Gate", "Porte")} {stageIdx + 1}/5 · {L(STAGE_LABEL[stage])}</p>
+          <p className="text-[13px] font-semibold tracking-[0.16em] text-ink-3 uppercase">{tr("Gate", "Porte")} {stageIdx + 1}/5 · {L(STAGE_LABEL[stage])}</p>
           <div className="mt-2 flex gap-1" aria-hidden>
             {STAGES.map((st, i) => <span key={st} className={cx("h-1.5 flex-1 rounded-full", i < stageIdx ? "bg-sage-600" : i === stageIdx ? "bg-clay-500" : "bg-sand")} />)}
           </div>
@@ -276,9 +276,9 @@ function BoardingPass({ stage, stageIdx, chosen, trip, wedding }: { stage: Stage
 function Cell({ k, v, sub }: { k: string; v: string; sub?: string }) {
   return (
     <div>
-      <dt className="text-[11.5px] font-semibold tracking-[0.14em] text-ink-3 uppercase">{k}</dt>
-      <dd className="mt-1 text-[15px] font-semibold">{v}</dd>
-      {sub && <dd className="text-[12.5px] text-ink-3">{sub}</dd>}
+      <dt className="text-[13px] font-semibold tracking-[0.14em] text-ink-3 uppercase">{k}</dt>
+      <dd className="mt-1 text-[16px] font-semibold">{v}</dd>
+      {sub && <dd className="text-[14px] text-ink-3">{sub}</dd>}
     </div>
   );
 }
@@ -306,7 +306,7 @@ function BoardPeek() {
   const total = Math.max(1, liveCards(b).length);
   return (
     <Link href="/board" className={cx("group mt-6 block overflow-hidden rounded-[var(--radius-lg)] p-4 text-white press", bgClass(b.bg))}>
-      <div className="mb-3 flex items-center justify-between text-[14px] font-semibold">
+      <div className="mb-3 flex items-center justify-between text-[15.5px] font-semibold">
         <span>{b.emoji} {b.name}</span>
         <Icon name="arrowRight" size={16} className="transition-transform group-hover:translate-x-1" />
       </div>
@@ -318,12 +318,12 @@ function BoardPeek() {
               <div className="flex h-14 items-end">
                 <span className="block w-full rounded-[5px] bg-ivory/90 transition-[height] duration-500 ease-[var(--ease-out)]" style={{ height: `${Math.max(10, (n / total) * 100)}%` }} />
               </div>
-              <p className="mt-1.5 truncate text-[12px] font-semibold">{l.name} <span className="num opacity-70">{n}</span></p>
+              <p className="mt-1.5 truncate text-[13.5px] font-semibold">{l.name} <span className="num opacity-70">{n}</span></p>
             </div>
           );
         })}
       </div>
-      {!liveCards(b).length && <p className="mt-2 text-[13px] opacity-80">{tr("Empty for now", "Vide pour l'instant")}</p>}
+      {!liveCards(b).length && <p className="mt-2 text-[14.5px] opacity-80">{tr("Empty for now", "Vide pour l'instant")}</p>}
     </Link>
   );
 }
@@ -335,19 +335,19 @@ function PinnedNotes() {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[14px] font-semibold">{tr("Notes", "Notes")}</p>
-        <Link href="/board?view=notes" className="link-more text-[13px]"><span>{notes.length ? tr("Wall", "Le mur") : tr("Write one", "En écrire une")}</span><Icon name="arrowRight" size={14} /></Link>
+        <p className="text-[15.5px] font-semibold">{tr("Notes", "Notes")}</p>
+        <Link href="/board?view=notes" className="link-more text-[14.5px]"><span>{notes.length ? tr("Wall", "Le mur") : tr("Write one", "En écrire une")}</span><Icon name="arrowRight" size={16} /></Link>
       </div>
       {notes.length ? (
         <div className="grid grid-cols-2 gap-3">
           {notes.map((m, i) => (
-            <Link key={m.id} href="/board?view=notes" className="block rounded-[4px] p-3 text-[14px] leading-snug shadow-[0_8px_16px_-12px_rgb(30_34_25/0.5)] transition-transform hover:rotate-0" style={{ background: MEMO_HEX[m.color], transform: `rotate(${i ? 1.2 : -1}deg)`, fontFamily: "var(--font-display)" }}>
+            <Link key={m.id} href="/board?view=notes" className="block rounded-[4px] p-3 text-[15.5px] leading-snug shadow-[0_8px_16px_-12px_rgb(30_34_25/0.5)] transition-transform hover:rotate-0" style={{ background: MEMO_HEX[m.color], transform: `rotate(${i ? 1.2 : -1}deg)`, fontFamily: "var(--font-display)" }}>
               <span className="line-clamp-4">{m.text}</span>
             </Link>
           ))}
         </div>
       ) : (
-        <p className="text-[13.5px] text-ink-3">{tr("Door codes, ideas, that wine's name.", "Codes, idées, le nom de ce vin.")}</p>
+        <p className="text-[15px] text-ink-3">{tr("Door codes, ideas, that wine's name.", "Codes, idées, le nom de ce vin.")}</p>
       )}
     </div>
   );
@@ -358,9 +358,9 @@ function TasteLine() {
   const { taste } = useForYou();
   const { tr, lang } = useT();
   const v = (x: Vibe) => (lang === "fr" ? VIBE_FR[x] : VIBE_LABELS[x]).toLowerCase();
-  if (taste.signals < 2) return <p className="mt-1 text-[14px] text-ink-3">{tr("By month, budget and distance. Swipe a few and it learns your taste.", "Selon le mois, le budget et la distance. Swipez un peu et il apprend vos goûts.")}</p>;
+  if (taste.signals < 2) return <p className="mt-1 text-[15.5px] text-ink-3">{tr("By month, budget and distance. Swipe a few and it learns your taste.", "Selon le mois, le budget et la distance. Swipez un peu et il apprend vos goûts.")}</p>;
   return (
-    <p className="mt-1 text-[14px] text-ink-3">
+    <p className="mt-1 text-[15.5px] text-ink-3">
       {tr(`Learned from ${taste.signals} choices: `, `Appris de ${taste.signals} choix : `)}
       <span className="font-semibold text-sage-700">{taste.likes.map(v).join(", ")}</span>
       {taste.avoids.length > 0 && <>{tr(", less ", ", moins ")}<span className="font-semibold text-ink-2">{taste.avoids.map(v).join(", ")}</span></>}
@@ -373,7 +373,7 @@ function Why({ r }: { r: Reason[] }) {
     <span className="flex flex-wrap gap-1.5">
       {r.map((x) => (
         <span key={x.text} className={cx("badge", x.tone === "clay" ? "badge-clay" : x.tone === "sage" ? "badge-sage" : "badge-plain")}>
-          <Icon name={x.icon} size={12} /> {x.text}
+          <Icon name={x.icon} size={14} /> {x.text}
         </span>
       ))}
     </span>
@@ -389,9 +389,9 @@ function BigPick({ p }: { p: Pick }) {
       <div className="scrim-b absolute inset-0" />
       <span className="absolute top-4 right-4"><ScoreWhy score={p.score} parts={p.parts} align="end" className="bg-white/90! backdrop-blur-md" /></span>
       <div className="absolute inset-x-0 bottom-0 p-6">
-        <p className="text-[13px] text-white/80">{flag(p.d.countryCode)} {countryName(p.d.countryCode, lang)}</p>
+        <p className="text-[14.5px] text-white/80">{flag(p.d.countryCode)} {countryName(p.d.countryCode, lang)}</p>
         <p className="display text-[34px] leading-tight">{dname(p.d, lang)}</p>
-        <p className="mb-3 text-[14.5px] text-white/85">{tagline(p.d, lang)}</p>
+        <p className="mb-3 text-[16px] text-white/85">{tagline(p.d, lang)}</p>
         <Why r={p.reasons} />
       </div>
     </Link>
@@ -444,8 +444,8 @@ function SwipeCta({ cards }: { cards: Destination[] }) {
       <div className="min-w-0">
         <p className="eyebrow">{tr("Swipe together", "Swiper à deux")}</p>
         <p className="display mt-1 text-[24px] leading-tight">{left ? tr(`${left} places to swipe`, `${left} destinations à swiper`) : tr("All swiped!", "Tout est swipé !")}</p>
-        <p className="mt-1.5 text-[13.5px] text-ink-3">{tr("Yes or no, one card at a time. Matches show up for both of you.", "Oui ou non, une carte à la fois. Les matchs apparaissent pour vous deux.")}</p>
-        <span className="link-more mt-3 text-[13.5px]"><span>{tr("Start swiping", "Commencer")}</span><Icon name="arrowRight" size={14} /></span>
+        <p className="mt-1.5 text-[15px] text-ink-3">{tr("Yes or no, one card at a time. Matches show up for both of you.", "Oui ou non, une carte à la fois. Les matchs apparaissent pour vous deux.")}</p>
+        <span className="link-more mt-3 text-[15px]"><span>{tr("Start swiping", "Commencer")}</span><Icon name="arrowRight" size={16} /></span>
       </div>
     </Link>
   );

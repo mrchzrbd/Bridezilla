@@ -56,7 +56,7 @@ export default function Sources() {
     <div className="mx-auto max-w-4xl space-y-12 pb-16">
       <header className="pt-2">
         <h1 className="display text-[36px] leading-tight md:text-[44px]">{tr("Where our information comes from", "D'où viennent nos informations")}</h1>
-        <p className="mt-3 max-w-2xl text-[15.5px] text-ink-2">
+        <p className="mt-3 max-w-2xl text-[16.5px] text-ink-2">
           {tr(
             "Every number in the app has a source. Data that changes slowly is refreshed each time the app is updated; data that changes daily is fetched live.",
             "Chaque chiffre de l'app a une source. Ce qui change lentement est rafraîchi à chaque mise à jour de l'app ; ce qui change chaque jour est chargé en direct.",
@@ -68,39 +68,39 @@ export default function Sources() {
         <h2 className="mb-3 text-[18px] font-semibold">{tr("Right now", "En ce moment")}</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="card p-5">
-            <p className="mb-1 text-[14px] font-semibold">{tr("Live connections", "Connexions en direct")}</p>
-            <p className="mb-3 text-[12.5px] text-ink-3">{tr("Tested from your browser as this page opened.", "Testées depuis votre navigateur à l'ouverture de la page.")}</p>
+            <p className="mb-1 text-[15.5px] font-semibold">{tr("Live connections", "Connexions en direct")}</p>
+            <p className="mb-3 text-[14px] text-ink-3">{tr("Tested from your browser as this page opened.", "Testées depuis votre navigateur à l'ouverture de la page.")}</p>
             <ul className="divide-y divide-line">
               {CHECKS.map((c) => {
                 const h = health[c.id];
                 return (
-                  <li key={c.id} className="flex items-center gap-3 py-2 text-[13.5px]">
+                  <li key={c.id} className="flex items-center gap-3 py-2 text-[15px]">
                     <span className={cx("h-2 w-2 shrink-0 rounded-full", !h ? "bg-sand animate-pulse" : h.ok ? "bg-sage-600" : "bg-clay-500")} />
                     <span className="flex-1">{c.label[lang]}</span>
-                    <span className="text-[12px] text-ink-3">{SOURCES[c.source].name}</span>
-                    <span className="num w-14 text-right text-[12px] text-ink-3">{h ? (h.ok ? `${h.ms} ms` : tr("down", "en panne")) : "…"}</span>
+                    <span className="text-[13.5px] text-ink-3">{SOURCES[c.source].name}</span>
+                    <span className="num w-14 text-right text-[13.5px] text-ink-3">{h ? (h.ok ? `${h.ms} ms` : tr("down", "en panne")) : "…"}</span>
                   </li>
                 );
               })}
             </ul>
           </div>
           <div className="card p-5">
-            <p className="mb-1 text-[14px] font-semibold">{tr("Refreshed with each update", "Rafraîchi à chaque mise à jour")}</p>
-            <p className="mb-3 text-[12.5px] text-ink-3">{built ? tr(`Last refresh ${fmtDate(built, "en")}`, `Dernier rafraîchissement le ${fmtDate(built, "fr")}`) : tr("Not refreshed yet", "Pas encore rafraîchi")}</p>
+            <p className="mb-1 text-[15.5px] font-semibold">{tr("Refreshed with each update", "Rafraîchi à chaque mise à jour")}</p>
+            <p className="mb-3 text-[14px] text-ink-3">{built ? tr(`Last refresh ${fmtDate(built, "en")}`, `Dernier rafraîchissement le ${fmtDate(built, "fr")}`) : tr("Not refreshed yet", "Pas encore rafraîchi")}</p>
             <ul className="divide-y divide-line">
               {STEPS.map((st) => {
                 const m = LIVE.meta[st.key] as { ok: boolean; at: string | null; error?: string; note?: string } | undefined;
                 return (
-                  <li key={st.key} title={m?.error ?? m?.note} className="flex items-center gap-3 py-2 text-[13.5px]">
+                  <li key={st.key} title={m?.error ?? m?.note} className="flex items-center gap-3 py-2 text-[15px]">
                     <span className={cx("h-2 w-2 shrink-0 rounded-full", !m ? "bg-sand" : m.ok ? "bg-sage-600" : "bg-ochre")} />
                     <span className="flex-1">{st.label[lang]}</span>
-                    <span className="num text-[12px] text-ink-3">{st.count()}</span>
-                    <span className="w-24 text-right text-[12px] text-ink-3">{fmtDate(m?.at, lang) ?? "–"}</span>
+                    <span className="num text-[13.5px] text-ink-3">{st.count()}</span>
+                    <span className="w-24 text-right text-[13.5px] text-ink-3">{fmtDate(m?.at, lang) ?? "–"}</span>
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-3 text-[12px] text-ink-3">{tr("Amber means the last refresh failed and the previous data is still in use.", "Ambre : le dernier rafraîchissement a échoué, les données précédentes restent en place.")}</p>
+            <p className="mt-3 text-[13.5px] text-ink-3">{tr("Amber means the last refresh failed and the previous data is still in use.", "Ambre : le dernier rafraîchissement a échoué, les données précédentes restent en place.")}</p>
           </div>
         </div>
       </section>
@@ -111,11 +111,11 @@ export default function Sources() {
           {(Object.keys(SOURCES) as SourceId[]).filter((k) => k !== "editorial").map((k) => (
             <a key={k} href={SOURCES[k].url} target="_blank" rel="noreferrer" className="flex items-center gap-4 px-5 py-3.5 hover:bg-linen/60">
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-semibold">{SOURCES[k].name}</p>
-                <p className="text-[13px] text-ink-3">{SOURCES[k].what[lang]}</p>
+                <p className="text-[16px] font-semibold">{SOURCES[k].name}</p>
+                <p className="text-[14.5px] text-ink-3">{SOURCES[k].what[lang]}</p>
               </div>
-              <span className="hidden text-[12px] text-ink-3 sm:block">{SOURCES[k].licence}</span>
-              <Icon name="external" size={15} className="shrink-0 text-ink-3" />
+              <span className="hidden text-[13.5px] text-ink-3 sm:block">{SOURCES[k].licence}</span>
+              <Icon name="external" size={17} className="shrink-0 text-ink-3" />
             </a>
           ))}
         </div>
@@ -158,7 +158,7 @@ export default function Sources() {
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="text-[18px] font-semibold">{tr("Photo credits", "Crédits photo")}</h2>
-          <p className="text-[12.5px] text-ink-3">{tr(`${photos.length} places, one hand-checked photo each, chosen by Wikidata editors for the place`, `${photos.length} lieux, une photo vérifiée à la main pour chacun, celle que Wikidata retient pour le lieu`)}</p>
+          <p className="text-[14px] text-ink-3">{tr(`${photos.length} places, one hand-checked photo each, chosen by Wikidata editors for the place`, `${photos.length} lieux, une photo vérifiée à la main pour chacun, celle que Wikidata retient pour le lieu`)}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {(showAll ? photos : photos.slice(0, 12)).map((d) => {
@@ -166,8 +166,8 @@ export default function Sources() {
             return (
               <a key={d.id} href={p.p} target="_blank" rel="noreferrer" className="group block">
                 <Photo src={photoUrl(p, 330)} alt={p.c || dname(d, lang)} className="aspect-[4/3] rounded-[10px]" />
-                <p className="mt-1.5 truncate text-[12.5px] font-medium">{dname(d, lang)}</p>
-                <p className="truncate text-[11.5px] text-ink-3">{p.a} · {p.l}</p>
+                <p className="mt-1.5 truncate text-[14px] font-medium">{dname(d, lang)}</p>
+                <p className="truncate text-[13px] text-ink-3">{p.a} · {p.l}</p>
               </a>
             );
           })}
@@ -177,10 +177,10 @@ export default function Sources() {
             {tr(`Show all ${photos.length}`, `Voir les ${photos.length}`)}
           </button>
         )}
-        {!photos.length && <p className="text-[13.5px] text-ink-3">{tr("Photos load live from Wikipedia until the next refresh.", "Les photos viennent de Wikipédia en direct jusqu'au prochain rafraîchissement.")}</p>}
+        {!photos.length && <p className="text-[15px] text-ink-3">{tr("Photos load live from Wikipedia until the next refresh.", "Les photos viennent de Wikipédia en direct jusqu'au prochain rafraîchissement.")}</p>}
       </section>
 
-      <p className="text-[12.5px] text-ink-3">
+      <p className="text-[14px] text-ink-3">
         {tr("Spotted something wrong? Every block links to its source, so you can check it.", "Une erreur ? Chaque bloc renvoie à sa source pour vérifier.")}{" "}
         <Link href="/guides" className="font-medium text-sage-700 underline">{tr("Guides", "Guides")}</Link>
       </p>
@@ -191,8 +191,8 @@ export default function Sources() {
 function Method({ title, body }: { title: string; body: string }) {
   return (
     <div className="card p-5">
-      <p className="mb-1.5 text-[14.5px] font-semibold">{title}</p>
-      <p className="text-[13.5px] leading-relaxed text-ink-2">{body}</p>
+      <p className="mb-1.5 text-[16px] font-semibold">{title}</p>
+      <p className="text-[15px] leading-relaxed text-ink-2">{body}</p>
     </div>
   );
 }

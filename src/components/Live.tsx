@@ -58,7 +58,7 @@ export function localTime(offsetSeconds: number, now: number, lang: "en" | "fr")
 export function LiveDot({ label }: { label?: string }) {
   const { tr } = useT();
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold tracking-wide text-sage-700 uppercase">
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-wide text-sage-700 uppercase">
       <span className="relative flex h-2 w-2">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sage-500 opacity-60" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-sage-600" />
@@ -81,7 +81,7 @@ export function LiveTile({ d, rates }: { d: Destination; rates: Record<string, n
     <Link href={`/destinations/${d.id}`} className="card card-hover group flex overflow-hidden press">
       <Photo src={photo.data?.src} alt={d.name} className="w-[38%] shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col p-4">
-        <p className="truncate text-[12.5px] text-ink-3">{flag(d.countryCode)} {countryName(d.countryCode, lang)}</p>
+        <p className="truncate text-[14px] text-ink-3">{flag(d.countryCode)} {countryName(d.countryCode, lang)}</p>
         <p className="display truncate text-[18px] leading-tight">{dname(d, lang)}</p>
         <div className="mt-auto pt-3">
           {fc.loading && !c ? (
@@ -90,14 +90,14 @@ export function LiveTile({ d, rates }: { d: Destination; rates: Record<string, n
             <p className="flex items-center gap-2">
               <Icon name={w.icon} size={20} className={w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
               <span className="display num text-[26px] leading-none">{Math.round(c.temperature_2m)}°</span>
-              <span className="truncate text-[12.5px] text-ink-3">{lang === "fr" ? w.fr : w.en}</span>
+              <span className="truncate text-[14px] text-ink-3">{lang === "fr" ? w.fr : w.en}</span>
             </p>
           ) : (
-            <p className="text-[12.5px] text-ink-3">{tr("Weather unavailable", "Météo indisponible")}</p>
+            <p className="text-[14px] text-ink-3">{tr("Weather unavailable", "Météo indisponible")}</p>
           )}
-          <p className="num mt-1.5 flex flex-wrap gap-x-3 text-[12.5px] text-ink-2">
+          <p className="num mt-1.5 flex flex-wrap gap-x-3 text-[14px] text-ink-2">
             {fc.data && (
-              <span className="inline-flex items-center gap-1"><Icon name="clock" size={12} className="text-ink-3" />{localTime(fc.data.utc_offset_seconds, now, lang)}</span>
+              <span className="inline-flex items-center gap-1"><Icon name="clock" size={14} className="text-ink-3" />{localTime(fc.data.utc_offset_seconds, now, lang)}</span>
             )}
             {d.currency !== "EUR" && r ? <span>1 € = {fmtNum(r, lang, r < 10 ? 2 : 0)} {d.currency}</span> : d.currency === "EUR" ? <span>{tr("Pay in euros", "Paiement en euros")}</span> : null}
           </p>
@@ -118,10 +118,10 @@ export function WeekStrip({ d, className }: { d: Destination; className?: string
     <div className={cx("grid grid-cols-7 gap-1", className)}>
       {days.map((x, i) => (
         <div key={x.t} className="flex flex-col items-center gap-1 rounded-[var(--radius-md)] py-2" style={{ animation: `fade-up 300ms ${i * 40}ms both` }}>
-          <span className="text-[12px] font-semibold text-ink-3 uppercase">{new Date(x.t + "T12:00:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "short" }).replace(".", "")}</span>
+          <span className="text-[13.5px] font-semibold text-ink-3 uppercase">{new Date(x.t + "T12:00:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "short" }).replace(".", "")}</span>
           <Icon name={x.w.icon} size={18} className={x.w.icon === "sun" ? "text-ochre" : "text-ink-3"} />
-          <span className="num text-[13px] font-semibold">{Math.round(x.max)}°</span>
-          <span className="num text-[11.5px] text-ink-3">{Math.round(x.min)}°</span>
+          <span className="num text-[14.5px] font-semibold">{Math.round(x.max)}°</span>
+          <span className="num text-[13px] text-ink-3">{Math.round(x.min)}°</span>
         </div>
       ))}
     </div>

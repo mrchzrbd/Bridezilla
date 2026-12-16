@@ -72,12 +72,12 @@ function Hub() {
               scroll={false}
               aria-current={on ? "page" : undefined}
               className={cx(
-                "relative flex shrink-0 items-center gap-1.5 px-3 py-3.5 text-[14px] whitespace-nowrap transition-colors",
+                "relative flex shrink-0 items-center gap-1.5 px-3 py-3.5 text-[15.5px] whitespace-nowrap transition-colors",
                 on ? "font-semibold text-ink" : "font-medium text-ink-3 hover:text-ink",
               )}
             >
               {it.label}
-              {it.count != null && <span className="num text-[12px] text-ink-3">{it.count}</span>}
+              {it.count != null && <span className="num text-[13.5px] text-ink-3">{it.count}</span>}
               {on && <span className="absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-ink" />}
             </Link>
           );

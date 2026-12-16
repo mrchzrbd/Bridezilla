@@ -152,12 +152,12 @@ function BoardSwitcher({ boards, current, onPick, onNew, dark }: { boards: Board
         <button
           onClick={toggle}
           aria-expanded={open}
-          className={cx("flex h-10 items-center gap-2 rounded-full pr-3 pl-1.5 text-[14px] font-semibold backdrop-blur-md transition-colors", dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-white/80 shadow-[var(--shadow-1)] hover:bg-white")}
+          className={cx("flex h-10 items-center gap-2 rounded-full pr-3 pl-1.5 text-[15.5px] font-semibold backdrop-blur-md transition-colors", dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-white/80 shadow-[var(--shadow-1)] hover:bg-white")}
         >
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-white/90 text-[15px]">{current.emoji}</span>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-white/90 text-[16px]">{current.emoji}</span>
           <span className="hidden sm:inline">{tr("Boards", "Tableaux")}</span>
-          <span className="num rounded-full bg-black/10 px-1.5 text-[12px]">{boards.length}</span>
-          <Icon name="chevronDown" size={15} />
+          <span className="num rounded-full bg-black/10 px-1.5 text-[13.5px]">{boards.length}</span>
+          <Icon name="chevronDown" size={17} />
         </button>
       )}
     >
@@ -175,12 +175,12 @@ function BoardSwitcher({ boards, current, onPick, onNew, dark }: { boards: Board
                 }}
                 className={cx("flex w-full items-center gap-3 rounded-[10px] p-1.5 text-left hover:bg-linen", b.id === current.id && "bg-linen")}
               >
-                <span className={cx("grid h-9 w-12 shrink-0 place-items-center rounded-[6px] text-[16px]", bgClass(b.bg))}>{b.emoji}</span>
+                <span className={cx("grid h-9 w-12 shrink-0 place-items-center rounded-[6px] text-[17px]", bgClass(b.bg))}>{b.emoji}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-semibold">{b.name}</span>
-                  <span className="num block text-[12px] text-ink-3">{n} {n === 1 ? tr("card", "carte") : tr("cards", "cartes")}</span>
+                  <span className="block truncate text-[15.5px] font-semibold">{b.name}</span>
+                  <span className="num block text-[13.5px] text-ink-3">{n} {n === 1 ? tr("card", "carte") : tr("cards", "cartes")}</span>
                 </span>
-                {b.starred && <Icon name="star" size={14} fill="currentColor" className="text-ochre" />}
+                {b.starred && <Icon name="star" size={16} fill="currentColor" className="text-ochre" />}
               </button>
             );
           })}
@@ -204,8 +204,8 @@ function FilterButton({ board, filter, setFilter, dark }: { board: Board; filter
       label={tr("Filter cards", "Filtrer les cartes")}
       trigger={({ toggle, open }) => (
         <button onClick={toggle} aria-expanded={open} className={cx("btn btn-sm", dark ? "bg-white/15 text-white hover:bg-white/25" : "btn-secondary")}>
-          <Icon name="filter" size={15} /> {tr("Filter", "Filtrer")}
-          {n > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-clay-500 px-1 text-[11.5px] text-white">{n}</span>}
+          <Icon name="filter" size={17} /> {tr("Filter", "Filtrer")}
+          {n > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-clay-500 px-1 text-[13px] text-white">{n}</span>}
         </button>
       )}
     >
@@ -220,7 +220,7 @@ function FilterButton({ board, filter, setFilter, dark }: { board: Board; filter
                 key={l.id}
                 aria-pressed={on}
                 onClick={() => setFilter({ ...filter, labels: on ? filter.labels.filter((x) => x !== l.id) : [...filter.labels, l.id] })}
-                className={cx("chip h-7 px-2.5 text-[12.5px]", on && "ring-2 ring-ink")}
+                className={cx("chip h-7 px-2.5 text-[14px]", on && "ring-2 ring-ink")}
                 style={{ background: LABEL_HEX[l.color].bg, color: LABEL_HEX[l.color].fg, boxShadow: "none" }}
               >
                 {l.name}
@@ -314,12 +314,12 @@ function BoardMenu({ board, dark, onOpen }: { board: Board; dark: boolean; onOpe
       </Popover>
       <Modal open={archived} onClose={() => setArchived(false)} title={tr("Archived cards", "Cartes archivées")} size="sm">
         {!arch.length ? (
-          <p className="text-[14px] text-ink-3">{tr("Nothing archived.", "Rien d'archivé.")}</p>
+          <p className="text-[15.5px] text-ink-3">{tr("Nothing archived.", "Rien d'archivé.")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {arch.map((c) => (
               <li key={c.id} className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-white px-3 py-2 shadow-[var(--shadow-1)]">
-                <button className="min-w-0 flex-1 truncate text-left text-[14px]" onClick={() => { setArchived(false); onOpen(c); }}>{c.title}</button>
+                <button className="min-w-0 flex-1 truncate text-left text-[15.5px]" onClick={() => { setArchived(false); onOpen(c); }}>{c.title}</button>
                 <button className="btn btn-secondary btn-sm" onClick={() => patchCard(board.id, c.id, { archived: false })}>{tr("Restore", "Restaurer")}</button>
               </li>
             ))}
@@ -354,8 +354,8 @@ function NewBoard({ open, onClose, onCreate }: { open: boolean; onClose: () => v
               ))}
             </div>
             <div className="p-3">
-              <p className="text-[14.5px] font-semibold">{TPL[t].emoji} {L(TPL[t].name)}</p>
-              <p className="mt-0.5 text-[13px] text-ink-3">{L(TPL[t].blurb)}</p>
+              <p className="text-[16px] font-semibold">{TPL[t].emoji} {L(TPL[t].name)}</p>
+              <p className="mt-0.5 text-[14.5px] text-ink-3">{L(TPL[t].blurb)}</p>
             </div>
           </button>
         ))}

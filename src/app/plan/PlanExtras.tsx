@@ -55,13 +55,13 @@ export function Itinerary({ onOpen }: { onOpen: (i: PlanItem) => void }) {
           const stay = stayOn(day);
           return (
             <li key={day} className="relative flex gap-4">
-              <span className={cx("num relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[13px] font-bold", list.length ? "bg-ink text-ivory" : "bg-white text-ink-3 shadow-[var(--shadow-1)]")}>{n + 1}</span>
+              <span className={cx("num relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14.5px] font-bold", list.length ? "bg-ink text-ivory" : "bg-white text-ink-3 shadow-[var(--shadow-1)]")}>{n + 1}</span>
               <div className="card min-w-0 flex-1 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-semibold capitalize">{fmtDate(day, lang, { weekday: "long", day: "numeric", month: "long" })}</p>
                   <span className="flex flex-wrap gap-1.5">
-                    {where[n] && <span className="badge"><Icon name="pin" size={12} /> {where[n]}{n > 0 && where[n - 1] && where[n - 1] !== where[n] ? ` · ${tr("travel day", "jour de trajet")}` : ""}</span>}
-                    {stay && <span className="badge badge-sage"><Icon name="bed" size={12} /> {stay.title}</span>}
+                    {where[n] && <span className="badge"><Icon name="pin" size={14} /> {where[n]}{n > 0 && where[n - 1] && where[n - 1] !== where[n] ? ` · ${tr("travel day", "jour de trajet")}` : ""}</span>}
+                    {stay && <span className="badge badge-sage"><Icon name="bed" size={14} /> {stay.title}</span>}
                   </span>
                 </div>
                 {list.length ? (
@@ -70,15 +70,15 @@ export function Itinerary({ onOpen }: { onOpen: (i: PlanItem) => void }) {
                       <li key={i.id}>
                         <button onClick={() => onOpen(i)} className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] bg-ivory px-3 py-2 text-left transition-colors hover:bg-linen">
                           <Icon name={KIND_META[i.kind].icon} size={16} className="text-ink-3" />
-                          <span className="num w-12 text-[12.5px] text-ink-3">{i.time ?? ""}</span>
-                          <span className="flex-1 text-[14px] font-medium">{i.title}</span>
-                          <span className="text-[11.5px] text-ink-3">{L(KIND_META[i.kind])}</span>
+                          <span className="num w-12 text-[14px] text-ink-3">{i.time ?? ""}</span>
+                          <span className="flex-1 text-[15.5px] font-medium">{i.title}</span>
+                          <span className="text-[13px] text-ink-3">{L(KIND_META[i.kind])}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-[13px] text-ink-3">{n === 0 ? tr("Departure day", "Jour du départ") : n === days.length - 1 ? tr("Flying home", "Retour") : tr("Free day. Lovely.", "Journée libre. Parfait.")}</p>
+                  <p className="mt-1 text-[14.5px] text-ink-3">{n === 0 ? tr("Departure day", "Jour du départ") : n === days.length - 1 ? tr("Flying home", "Retour") : tr("Free day. Lovely.", "Journée libre. Parfait.")}</p>
                 )}
               </div>
             </li>
@@ -88,13 +88,13 @@ export function Itinerary({ onOpen }: { onOpen: (i: PlanItem) => void }) {
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <div className="card p-4">
           <p className="mb-3 font-semibold">{tr("Not scheduled yet", "Pas encore planifié")}</p>
-          {!unscheduled.length && <p className="text-[13px] text-ink-3">{tr("Everything has a day.", "Tout a sa journée.")}</p>}
+          {!unscheduled.length && <p className="text-[14.5px] text-ink-3">{tr("Everything has a day.", "Tout a sa journée.")}</p>}
           <ul className="space-y-2">
             {unscheduled.map((i) => (
               <li key={i.id} className="rounded-[var(--radius-sm)] bg-ivory p-2.5">
-                <p className="text-[13.5px] font-medium">{i.title}</p>
+                <p className="text-[15px] font-medium">{i.title}</p>
                 <select
-                  className="field mt-2 h-9 text-[13px]"
+                  className="field mt-2 h-9 text-[14.5px]"
                   value=""
                   onChange={(e) => update((p) => ({ ...p, items: p.items.map((x) => (x.id === i.id ? { ...x, date: e.target.value, updatedAt: new Date().toISOString() } : x)) }))}
                   aria-label={tr("Pick a day", "Choisir un jour")}
@@ -133,9 +133,9 @@ export function Route({ onOpen }: { onOpen: (i: PlanItem) => void }) {
       <div className="card max-h-[62svh] overflow-y-auto p-4">
         {chosen.map((d, n) => (
           <div key={d.id} className="mb-4">
-            <p className="mb-2 flex items-center gap-2 font-semibold"><span className="num grid h-6 w-6 place-items-center rounded-full bg-ink text-[12px] text-ivory">{n + 1}</span>{dname(d, lang)}</p>
-            {d.trip && <p className="mb-2 pl-8 text-[13px] text-ink-3">{d.trip.stops.map((st) => `${st.snap.name[lang]} · ${st.nights} ${tr("n.", "n.")}`).join(" → ")}</p>}
-            <ul className="space-y-1 pl-8 text-[13.5px]">
+            <p className="mb-2 flex items-center gap-2 font-semibold"><span className="num grid h-6 w-6 place-items-center rounded-full bg-ink text-[13.5px] text-ivory">{n + 1}</span>{dname(d, lang)}</p>
+            {d.trip && <p className="mb-2 pl-8 text-[14.5px] text-ink-3">{d.trip.stops.map((st) => `${st.snap.name[lang]} · ${st.nights} ${tr("n.", "n.")}`).join(" → ")}</p>}
+            <ul className="space-y-1 pl-8 text-[15px]">
               {s.items.filter((i) => i.destId === d.id).map((i) => (
                 <li key={i.id}><button className="text-left hover:underline" onClick={() => onOpen(i)}>{i.title}</button></li>
               ))}
@@ -166,17 +166,17 @@ export function Budget() {
       <div className="card p-5">
         <div className="flex items-center gap-5">
           <Ring value={planned / s.trip.budget} size={96} stroke={8} tone={left < 0 ? "clay" : "sage"}>
-            <span className="num text-[15px]">{Math.round((planned / s.trip.budget) * 100)}%</span>
+            <span className="num text-[16px]">{Math.round((planned / s.trip.budget) * 100)}%</span>
           </Ring>
           <div>
-            <p className="text-[13px] text-ink-3">{tr("Committed so far", "Engagé jusqu'ici")}</p>
+            <p className="text-[14.5px] text-ink-3">{tr("Committed so far", "Engagé jusqu'ici")}</p>
             <p className="display num text-[34px] leading-none">{fmtMoney(planned, lang)}</p>
-            <p className={cx("mt-1.5 text-[13.5px] font-medium", left < 0 ? "text-clay-600" : "text-sage-700")}>
+            <p className={cx("mt-1.5 text-[15px] font-medium", left < 0 ? "text-clay-600" : "text-sage-700")}>
               {left >= 0 ? tr(`${fmtMoney(left, lang)} left`, `Il reste ${fmtMoney(left, lang)}`) : tr(`${fmtMoney(-left, lang)} over`, `${fmtMoney(-left, lang)} de dépassement`)}
             </p>
           </div>
         </div>
-        <dl className="mt-6 space-y-2 border-t border-line pt-4 text-[14px]">
+        <dl className="mt-6 space-y-2 border-t border-line pt-4 text-[15.5px]">
           <div className="flex justify-between"><dt>{tr("Already paid", "Déjà payé")}</dt><dd className="num font-semibold">{fmtMoney(paid, lang)}</dd></div>
           <div className="flex justify-between"><dt>{tr("Still to pay", "Reste à payer")}</dt><dd className="num font-semibold">{fmtMoney(Math.max(0, planned - paid), lang)}</dd></div>
           <div className="flex justify-between text-ink-3"><dt>{tr("Ideas not chosen yet", "Idées pas encore choisies")}</dt><dd className="num">{fmtMoney(ideas, lang)}</dd></div>
@@ -189,18 +189,18 @@ export function Budget() {
       <div className="card p-5">
         <p className="mb-4 font-semibold">{tr("Where it goes", "Où part l'argent")}</p>
         {!byKind.length ? (
-          <p className="text-[14px] text-ink-3">{tr("Add costs to chosen or booked items on the board to see the split.", "Ajoutez des coûts aux éléments choisis ou réservés pour voir la répartition.")}</p>
+          <p className="text-[15.5px] text-ink-3">{tr("Add costs to chosen or booked items on the board to see the split.", "Ajoutez des coûts aux éléments choisis ou réservés pour voir la répartition.")}</p>
         ) : (
           <ul className="space-y-3">
             {byKind.map(({ k, v }) => (
               <li key={k}>
-                <div className="mb-1 flex justify-between text-[13.5px]"><span className="flex items-center gap-2"><Icon name={KIND_META[k].icon} size={15} className="text-ink-3" /> {L(KIND_META[k])}</span><span className="num font-semibold">{fmtMoney(v, lang)}</span></div>
+                <div className="mb-1 flex justify-between text-[15px]"><span className="flex items-center gap-2"><Icon name={KIND_META[k].icon} size={17} className="text-ink-3" /> {L(KIND_META[k])}</span><span className="num font-semibold">{fmtMoney(v, lang)}</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-sage-500 transition-[width] duration-700" style={{ width: `${(v / max) * 100}%` }} /></div>
               </li>
             ))}
           </ul>
         )}
-        <Link href="/guides/budget" className="link-more mt-6 text-[13.5px]"><span>{tr("How to build a honeymoon budget", "Construire le budget")}</span><Icon name="arrowRight" size={15} /></Link>
+        <Link href="/guides/budget" className="link-more mt-6 text-[15px]"><span>{tr("How to build a honeymoon budget", "Construire le budget")}</span><Icon name="arrowRight" size={17} /></Link>
       </div>
     </div>
   );
@@ -228,13 +228,13 @@ export function Documents() {
               <li key={t.id} className="flex items-start gap-3 py-3.5">
                 <div className="min-w-0 flex-1">
                   {t.auto === true ? (
-                    <p className="flex items-center gap-3 text-[14.5px] text-ink-3"><span className="grid h-5 w-5 place-items-center rounded-[6px] bg-sage-600 text-white"><Icon name="check" size={13} strokeWidth={3} /></span>{L(t.text)} <span className="badge badge-sage">{tr("auto-checked", "vérifié")}</span></p>
+                    <p className="flex items-center gap-3 text-[16px] text-ink-3"><span className="grid h-5 w-5 place-items-center rounded-[6px] bg-sage-600 text-white"><Icon name="check" size={15} strokeWidth={3} /></span>{L(t.text)} <span className="badge badge-sage">{tr("auto-checked", "vérifié")}</span></p>
                   ) : (
                     <Checkbox strike checked={dn} onChange={(v) => update((p) => ({ ...p, tasks: { ...p.tasks, [t.id]: { done: v, by: me?.id ?? "", at: new Date().toISOString() } } }), v ? { en: `ticked “${t.text.en}”`, fr: `a coché « ${t.text.fr} »` } : undefined)}>
                       {L(t.text)}
                     </Checkbox>
                   )}
-                  <div className="mt-1 flex flex-wrap gap-x-3 pl-8 text-[12.5px] text-ink-3">
+                  <div className="mt-1 flex flex-wrap gap-x-3 pl-8 text-[14px] text-ink-3">
                     {t.auto === false && <span className="font-medium text-clay-600">{tr("Needs attention", "À regarder")}</span>}
                     {t.why && <span>{L(t.why)}</span>}
                     {rec?.done && <span>{tr("by", "par")} {s.travellers.find((x) => x.id === rec.by)?.name} · {fmtDate(rec.at, lang, { day: "numeric", month: "short" })}</span>}
@@ -249,10 +249,10 @@ export function Documents() {
       </div>
       <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
         <div className="card flex items-center gap-4 p-5">
-          <Ring value={done / tasks.length} size={64} stroke={6}><span className="num text-[13px]">{done}/{tasks.length}</span></Ring>
-          <p className="text-[14px] text-ink-2">{tr("Documents and to-dos, generated from your passports, destination and dates.", "Documents et tâches, générés à partir de vos passeports, destination et dates.")}</p>
+          <Ring value={done / tasks.length} size={64} stroke={6}><span className="num text-[14.5px]">{done}/{tasks.length}</span></Ring>
+          <p className="text-[15.5px] text-ink-2">{tr("Documents and to-dos, generated from your passports, destination and dates.", "Documents et tâches, générés à partir de vos passeports, destination et dates.")}</p>
         </div>
-        <Link href="/guides/timeline" className="link-more text-[13.5px]"><span>{tr("What to book when", "Quoi réserver, et quand")}</span><Icon name="arrowRight" size={15} /></Link>
+        <Link href="/guides/timeline" className="link-more text-[15px]"><span>{tr("What to book when", "Quoi réserver, et quand")}</span><Icon name="arrowRight" size={17} /></Link>
       </aside>
     </div>
   );
@@ -308,7 +308,7 @@ export function Packing() {
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <Segmented label={tr("For", "Pour")} value={who} onChange={setWho} options={[{ value: "all", label: tr("Both", "Les deux") }, ...s.travellers.map((t) => ({ value: t.id, label: t.name }))]} />
         <div className="flex-1" />
-        <span className="num text-[13px] text-ink-3">{done}/{s.packing.length} {tr("packed", "dans la valise")}</span>
+        <span className="num text-[14.5px] text-ink-3">{done}/{s.packing.length} {tr("packed", "dans la valise")}</span>
       </div>
       <form
         className="mb-5 flex gap-2"
@@ -328,12 +328,12 @@ export function Packing() {
           {list.filter((i) => i.group === g).map((i) => (
             <div key={i.id} className="group flex items-center">
               <div className="flex-1"><Checkbox strike checked={i.done} onChange={(v) => set(i.id, { done: v })}>{i.label}</Checkbox></div>
-              <button className="icon-btn h-8 w-8 opacity-0 group-hover:opacity-100 focus:opacity-100" onClick={() => update((p) => ({ ...p, packing: p.packing.filter((x) => x.id !== i.id) }))} aria-label={tr("Remove", "Retirer")}><Icon name="close" size={14} /></button>
+              <button className="icon-btn h-8 w-8 opacity-0 group-hover:opacity-100 focus:opacity-100" onClick={() => update((p) => ({ ...p, packing: p.packing.filter((x) => x.id !== i.id) }))} aria-label={tr("Remove", "Retirer")}><Icon name="close" size={16} /></button>
             </div>
           ))}
         </section>
       ))}
-      <button className="btn btn-ghost btn-sm" onClick={generate}><Icon name="sparkle" size={15} /> {tr("Add suggestions again", "Rajouter les suggestions")}</button>
+      <button className="btn btn-ghost btn-sm" onClick={generate}><Icon name="sparkle" size={17} /> {tr("Add suggestions again", "Rajouter les suggestions")}</button>
     </div>
   );
 }

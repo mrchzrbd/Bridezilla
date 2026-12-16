@@ -110,7 +110,7 @@ export function DayPlanner({ d }: { d: Destination }) {
     <div>
       <div className="mb-5 grid gap-4 md:grid-cols-[320px_1fr] md:items-end">
         <Range value={nights} onChange={setNights} min={5} max={Math.max(14, d.idealNights[1])} label={tr("Nights there", "Nuits sur place")} format={(n) => tr(`${n} nights`, `${n} nuits`)} />
-        <div className="flex flex-wrap items-center gap-3 text-[13px] text-ink-3">
+        <div className="flex flex-wrap items-center gap-3 text-[14.5px] text-ink-3">
           <span>{tr(`Guides suggest ${d.idealNights[0]}–${d.idealNights[1]} nights. Tap any slot to change it.`, `Les guides conseillent ${d.idealNights[0]} à ${d.idealNights[1]} nuits. Touchez un créneau pour le changer.`)}</span>
           {saved && <button onClick={reset} className="font-semibold text-clay-600 hover:underline">{tr("Back to the suggestion", "Revenir à la suggestion")}</button>}
         </div>
@@ -127,7 +127,7 @@ export function DayPlanner({ d }: { d: Destination }) {
               day === i && "ring-2 ring-clay-500",
             )}
           >
-            <p className="num text-[11.5px] font-semibold tracking-wide uppercase opacity-60">{tr(`Day ${i + 1}`, `Jour ${i + 1}`)}</p>
+            <p className="num text-[13px] font-semibold tracking-wide uppercase opacity-60">{tr(`Day ${i + 1}`, `Jour ${i + 1}`)}</p>
             <p className="display mt-0.5 line-clamp-1 text-[18px] leading-tight">{label(i)}</p>
             <ul className="mt-2.5 space-y-1.5">
               {SLOTS.map((sl) => {
@@ -138,15 +138,15 @@ export function DayPlanner({ d }: { d: Destination }) {
                   <li key={sl.k}>
                     <button
                       onClick={(e) => { e.stopPropagation(); setDay(i); setSlot(open ? null : sl.k); }}
-                      className={cx("flex w-full items-center gap-2 rounded-[10px] p-1.5 text-left text-[12.5px] transition-colors", open ? "bg-clay-100 text-ink" : i === 0 || i === nights ? "hover:bg-white/10" : "hover:bg-linen")}
+                      className={cx("flex w-full items-center gap-2 rounded-[10px] p-1.5 text-left text-[14px] transition-colors", open ? "bg-clay-100 text-ink" : i === 0 || i === nights ? "hover:bg-white/10" : "hover:bg-linen")}
                     >
                       {l?.image ? (
                         <Photo src={commonsThumb(l.image, 330)} alt="" className="size-9 shrink-0 rounded-[8px]" />
                       ) : (
-                        <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-black/5"><Icon name={sl.icon} size={15} className="opacity-60" /></span>
+                        <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-black/5"><Icon name={sl.icon} size={17} className="opacity-60" /></span>
                       )}
                       <span className="min-w-0">
-                        <span className="block text-[10.5px] uppercase opacity-55">{lang === "fr" ? sl.fr : sl.en}</span>
+                        <span className="block text-[12.5px] uppercase opacity-55">{lang === "fr" ? sl.fr : sl.en}</span>
                         <span className="line-clamp-1 font-medium">{v ?? "—"}</span>
                       </span>
                     </button>
@@ -157,9 +157,9 @@ export function DayPlanner({ d }: { d: Destination }) {
             {(() => {
               const h = hint(i);
               return (
-                <div className={cx("mt-2.5 space-y-1 border-t pt-2 text-[11.5px] leading-snug", i === 0 || i === nights ? "border-white/15 text-ivory/75" : "border-line text-ink-3")}>
-                  {h.food && <p className="flex gap-1.5"><Icon name="fork" size={12} className="mt-0.5 shrink-0 text-clay-500" /><span className="line-clamp-1">{h.food}</span></p>}
-                  <p className="flex gap-1.5"><Icon name="car" size={12} className="mt-0.5 shrink-0 text-sage-600" /><span className="line-clamp-1">{h.move}</span></p>
+                <div className={cx("mt-2.5 space-y-1 border-t pt-2 text-[13px] leading-snug", i === 0 || i === nights ? "border-white/15 text-ivory/75" : "border-line text-ink-3")}>
+                  {h.food && <p className="flex gap-1.5"><Icon name="fork" size={14} className="mt-0.5 shrink-0 text-clay-500" /><span className="line-clamp-1">{h.food}</span></p>}
+                  <p className="flex gap-1.5"><Icon name="car" size={14} className="mt-0.5 shrink-0 text-sage-600" /><span className="line-clamp-1">{h.move}</span></p>
                 </div>
               );
             })()}
@@ -170,13 +170,13 @@ export function DayPlanner({ d }: { d: Destination }) {
       {slot && (
         <div className="mt-4 rounded-[18px] border border-line bg-white p-4">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <p className="text-[14px] font-semibold">{tr(`Day ${day + 1}`, `Jour ${day + 1}`)} · {lang === "fr" ? SLOTS.find((x) => x.k === slot)!.fr : SLOTS.find((x) => x.k === slot)!.en}</p>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search the guide…", "Chercher dans le guide…")} className="field !h-9 max-w-[260px] flex-1 text-[13.5px]" />
+            <p className="text-[15.5px] font-semibold">{tr(`Day ${day + 1}`, `Jour ${day + 1}`)} · {lang === "fr" ? SLOTS.find((x) => x.k === slot)!.fr : SLOTS.find((x) => x.k === slot)!.en}</p>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search the guide…", "Chercher dans le guide…")} className="field !h-9 max-w-[260px] flex-1 text-[15px]" />
             <button onClick={() => setSlot(null)} className="icon-btn ml-auto" aria-label={tr("Close", "Fermer")}><Icon name="close" size={16} /></button>
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {quick.map((x) => (
-              <button key={x} onClick={() => setValue(day, slot, x)} className="chip !h-8 !text-[12.5px]">{x}</button>
+              <button key={x} onClick={() => setValue(day, slot, x)} className="chip !h-8 !text-[14px]">{x}</button>
             ))}
           </div>
           <div className="grid max-h-[340px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
@@ -184,12 +184,12 @@ export function DayPlanner({ d }: { d: Destination }) {
               <button key={l.name} onClick={() => setValue(day, slot, l.name)} className="flex items-center gap-2.5 rounded-[12px] border border-line p-2 text-left hover:border-clay-300 hover:bg-clay-50/50">
                 {l.image ? <Photo src={commonsThumb(l.image, 330)} alt="" className="size-12 shrink-0 rounded-[8px]" /> : <span className="grid size-12 shrink-0 place-items-center rounded-[8px] bg-linen"><Icon name={l.kind === "eat" ? "fork" : l.kind === "drink" ? "sparkle" : l.kind === "do" ? "ticket" : "camera"} size={16} className="text-ink-3" /></span>}
                 <span className="min-w-0">
-                  <span className="line-clamp-2 text-[12.5px] leading-snug font-semibold">{l.name}</span>
-                  {l.price && <span className="line-clamp-1 text-[11px] text-ink-3">{l.price}</span>}
+                  <span className="line-clamp-2 text-[14px] leading-snug font-semibold">{l.name}</span>
+                  {l.price && <span className="line-clamp-1 text-[13px] text-ink-3">{l.price}</span>}
                 </span>
               </button>
             ))}
-            {!options.length && <p className="col-span-full text-[13px] text-ink-3">{guide.loading ? tr("Loading the guide…", "Chargement du guide…") : tr("Nothing found.", "Rien trouvé.")}</p>}
+            {!options.length && <p className="col-span-full text-[14.5px] text-ink-3">{guide.loading ? tr("Loading the guide…", "Chargement du guide…") : tr("Nothing found.", "Rien trouvé.")}</p>}
           </div>
         </div>
       )}
@@ -199,15 +199,15 @@ export function DayPlanner({ d }: { d: Destination }) {
           {points.length ? (
             <MapView points={points} route maxZoom={13} className="h-[300px] w-full" />
           ) : (
-            <div className="grid h-[300px] place-items-center bg-linen/60 p-6 text-center text-[13px] text-ink-3">{tr("Pick places from the guide and this day's route shows here.", "Choisissez des lieux du guide : l'itinéraire du jour s'affiche ici.")}</div>
+            <div className="grid h-[300px] place-items-center bg-linen/60 p-6 text-center text-[14.5px] text-ink-3">{tr("Pick places from the guide and this day's route shows here.", "Choisissez des lieux du guide : l'itinéraire du jour s'affiche ici.")}</div>
           )}
         </div>
         <div className="flex flex-col gap-3 rounded-[18px] bg-linen/70 p-4">
           <p className="display text-[22px] leading-tight">{tr(`Day ${day + 1}`, `Jour ${day + 1}`)} · {label(day)}</p>
           <ol className="space-y-2">
             {dayStops.filter((x) => x.v).map((x) => (
-              <li key={x.slot.k} className="text-[12.5px]">
-                <span className="flex items-center gap-1.5 font-semibold"><Icon name={x.slot.icon} size={13} className="text-ink-3" />{x.v}</span>
+              <li key={x.slot.k} className="text-[14px]">
+                <span className="flex items-center gap-1.5 font-semibold"><Icon name={x.slot.icon} size={15} className="text-ink-3" />{x.v}</span>
                 {x.at && (x.at.hours || x.at.price) && <span className="block pl-5 text-ink-3">{[x.at.hours, x.at.price].filter(Boolean).join(" · ")}</span>}
               </li>
             ))}
@@ -215,10 +215,10 @@ export function DayPlanner({ d }: { d: Destination }) {
           {(() => {
             const h = hint(day);
             return (
-              <div className="space-y-1.5 rounded-[12px] bg-white p-3 text-[12.5px]">
-                <p className="flex gap-2"><Icon name="car" size={14} className="mt-0.5 shrink-0 text-sage-600" /><span>{stops.length > 1 ? <><b className="num">{km.toFixed(km < 10 ? 1 : 0)} km</b> {tr("between stops. ", "entre les étapes. ")}{km > 40 ? tr("Long day: hire a driver for the day.", "Longue journée : prenez un chauffeur pour la journée.") : km > 2 ? h.move : tr("Close together: walk.", "Tout proche : à pied.")}</> : h.move}</span></p>
-                {h.food && <p className="flex gap-2"><Icon name="fork" size={14} className="mt-0.5 shrink-0 text-clay-500" /><span>{h.food}</span></p>}
-                {h.tip && <p className="flex gap-2"><Icon name="sparkle" size={14} className="mt-0.5 shrink-0 text-ochre-500" /><span>{h.tip}</span></p>}
+              <div className="space-y-1.5 rounded-[12px] bg-white p-3 text-[14px]">
+                <p className="flex gap-2"><Icon name="car" size={16} className="mt-0.5 shrink-0 text-sage-600" /><span>{stops.length > 1 ? <><b className="num">{km.toFixed(km < 10 ? 1 : 0)} km</b> {tr("between stops. ", "entre les étapes. ")}{km > 40 ? tr("Long day: hire a driver for the day.", "Longue journée : prenez un chauffeur pour la journée.") : km > 2 ? h.move : tr("Close together: walk.", "Tout proche : à pied.")}</> : h.move}</span></p>
+                {h.food && <p className="flex gap-2"><Icon name="fork" size={16} className="mt-0.5 shrink-0 text-clay-500" /><span>{h.food}</span></p>}
+                {h.tip && <p className="flex gap-2"><Icon name="sparkle" size={16} className="mt-0.5 shrink-0 text-ochre-500" /><span>{h.tip}</span></p>}
               </div>
             );
           })()}
@@ -231,7 +231,7 @@ export function DayPlanner({ d }: { d: Destination }) {
                 setSent(true);
               }}
             >
-              <Icon name={sent ? "check" : "board"} size={15} /> {sent ? tr("Sent to the Planner", "Envoyé au planner") : tr("Send all days to the Planner", "Envoyer les jours au planner")}
+              <Icon name={sent ? "check" : "board"} size={17} /> {sent ? tr("Sent to the Planner", "Envoyé au planner") : tr("Send all days to the Planner", "Envoyer les jours au planner")}
             </button>
           )}
         </div>

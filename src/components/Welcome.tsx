@@ -74,7 +74,7 @@ function GiftReveal() {
               <span className="absolute inset-0 rounded-full border border-ivory/40" style={{ animation: "ripple 2.4s 1.2s ease-out infinite" }} />
               <Icon name="gift" size={44} strokeWidth={1.4} />
             </span>
-            <span className="mt-5 text-[15px] font-semibold tracking-wide">{tr("Open it", "Ouvrir")}</span>
+            <span className="mt-5 text-[16px] font-semibold tracking-wide">{tr("Open it", "Ouvrir")}</span>
           </button>
         </div>
       ) : (
@@ -86,7 +86,7 @@ function GiftReveal() {
                 <p className="display text-[22px] leading-none">
                   Honeymoon <span className="italic text-clay-500">HQ</span>
                 </p>
-                <p className="mt-1 text-[12.5px] text-ink-3">{tr("Your honeymoon headquarters", "Le QG de votre lune de miel")}</p>
+                <p className="mt-1 text-[14px] text-ink-3">{tr("Your honeymoon headquarters", "Le QG de votre lune de miel")}</p>
               </div>
             </div>
             <blockquote className="display hang text-[19px] leading-relaxed text-ink-2 italic md:text-[21px]">
@@ -102,8 +102,8 @@ function GiftReveal() {
               ].map((x, i) => (
                 <div key={x.t} className="rounded-[var(--radius-md)] bg-white/70 p-3 shadow-[var(--shadow-1)]" style={{ animation: `fade-up 500ms ${400 + i * 120}ms both` }}>
                   <Icon name={x.icon} className="mx-auto mb-1.5 text-sage-600" />
-                  <p className="text-[13.5px] font-semibold">{x.t}</p>
-                  <p className="text-[12px] text-ink-3">{x.d}</p>
+                  <p className="text-[15px] font-semibold">{x.t}</p>
+                  <p className="text-[13.5px] text-ink-3">{x.d}</p>
                 </div>
               ))}
             </div>
@@ -135,7 +135,7 @@ function WhoIsHere() {
               <Avatar name={t.name} tone={i === 0 ? "clay" : "sage"} size={64} />
               <span>
                 <span className="block text-[17px] font-semibold">{t.name}</span>
-                <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-3">{L(t.nickname)}</span>
+                <span className="mt-0.5 block text-[14px] leading-snug text-ink-3">{L(t.nickname)}</span>
               </span>
             </button>
           ))}
@@ -192,7 +192,7 @@ function Review() {
                 <div key={t.id} className="card mb-4 p-5">
                   <div className="mb-4 flex items-center gap-3">
                     <Avatar name={t.name || "?"} tone={i === 0 ? "clay" : "sage"} size={36} />
-                    <p className="text-[16px] font-semibold">{t.name}</p>
+                    <p className="text-[17px] font-semibold">{t.name}</p>
                   </div>
                   <TravellerForm compact t={t} tripEnd={tripEnd} onChange={(nt) => update((p) => ({ ...p, travellers: p.travellers.map((x) => (x.id === t.id ? nt : x)) }))} />
                 </div>

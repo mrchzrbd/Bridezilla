@@ -302,12 +302,12 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
                 ["visa", tr("Visa", "Visa")],
               ] as [ColorBy, string][]
             ).map(([k, label]) => (
-              <button key={k} role="radio" aria-checked={w.color === k} onClick={() => set({ color: k })} className={cx("rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors", w.color === k ? "bg-ink text-ivory" : "text-ink-2 hover:bg-linen")}>
+              <button key={k} role="radio" aria-checked={w.color === k} onClick={() => set({ color: k })} className={cx("rounded-full px-3 py-1.5 text-[14px] font-semibold transition-colors", w.color === k ? "bg-ink text-ivory" : "text-ink-2 hover:bg-linen")}>
                 {label}
               </button>
             ))}
           </div>
-          <label className="absolute top-3 right-3 z-10 flex cursor-pointer items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-[12.5px] font-semibold shadow-[var(--shadow-2)] backdrop-blur">
+          <label className="absolute top-3 right-3 z-10 flex cursor-pointer items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-[14px] font-semibold shadow-[var(--shadow-2)] backdrop-blur">
             <input type="checkbox" checked={inView} onChange={(e) => setInView(e.target.checked)} className="accent-[var(--color-sage-600)]" />
             {tr("Search as I move the map", "Chercher en déplaçant la carte")}
           </label>
@@ -338,7 +338,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
           <h1 className="display text-[34px] leading-none md:text-[46px]">
             {tr("All", "Tous les")} <span className="text-clay-600 italic">{tr("places", "lieux")}</span>
           </h1>
-          <p className="mt-2 text-[14px] text-ink-3" aria-live="polite">
+          <p className="mt-2 text-[15.5px] text-ink-3" aria-live="polite">
             <span className="num font-semibold text-ink">
               <PopNumber value={listed.length} />
             </span>{" "}
@@ -379,10 +379,10 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
       {!wide && (
         <div className="sticky top-[113px] z-20 -mx-4 mb-3 flex gap-2 border-b border-line bg-ivory/95 px-4 py-2 backdrop-blur">
           <button className={cx("chip", mobileFilters && "!bg-ink !text-ivory")} onClick={() => setMobileFilters(!mobileFilters)} aria-expanded={mobileFilters}>
-            <Icon name="sliders" size={15} /> {tr("Filters", "Filtres")} {activeCount > 0 && <span className="num">· {activeCount}</span>}
+            <Icon name="sliders" size={17} /> {tr("Filters", "Filtres")} {activeCount > 0 && <span className="num">· {activeCount}</span>}
           </button>
           <button className={cx("chip", mobileMap && "!bg-ink !text-ivory")} onClick={() => setMobileMap(!mobileMap)} aria-pressed={mobileMap}>
-            <Icon name="map" size={15} /> {mobileMap ? tr("Hide map", "Masquer la carte") : tr("Map", "Carte")}
+            <Icon name="map" size={17} /> {mobileMap ? tr("Hide map", "Masquer la carte") : tr("Map", "Carte")}
           </button>
         </div>
       )}
@@ -402,9 +402,9 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
           {wide && !huge && (
             <div className="mb-4">
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-[13px] text-ink-3">{tr("Hover a place to see its flight line from Paris", "Survolez un lieu pour voir sa ligne de vol depuis Paris")}</p>
-                <button className="chip !h-8 !text-[12.5px]" onClick={() => setMapStrip(!mapStrip)} aria-expanded={mapStrip}>
-                  <Icon name="map" size={14} /> {mapStrip ? tr("Hide map", "Masquer la carte") : tr("Show map", "Afficher la carte")}
+                <p className="text-[14.5px] text-ink-3">{tr("Hover a place to see its flight line from Paris", "Survolez un lieu pour voir sa ligne de vol depuis Paris")}</p>
+                <button className="chip !h-8 !text-[14px]" onClick={() => setMapStrip(!mapStrip)} aria-expanded={mapStrip}>
+                  <Icon name="map" size={16} /> {mapStrip ? tr("Hide map", "Masquer la carte") : tr("Show map", "Afficher la carte")}
                 </button>
               </div>
               {mapStrip && <div className="h-[380px] overflow-hidden rounded-[var(--radius-lg)] shadow-[var(--shadow-1)]">{map}</div>}
@@ -438,7 +438,7 @@ export function Workspace({ onMonth }: { onMonth?: (m: number) => void }) {
                   <div className="h-1 w-48 overflow-hidden rounded-full bg-linen">
                     <div className="h-full bg-sage-500 transition-all" style={{ width: `${(shown / listed.length) * 100}%` }} />
                   </div>
-                  <p className="num text-[12.5px] text-ink-3">{tr(`${shown} of ${listed.length}`, `${shown} sur ${listed.length}`)}</p>
+                  <p className="num text-[14px] text-ink-3">{tr(`${shown} of ${listed.length}`, `${shown} sur ${listed.length}`)}</p>
                   <button className="btn btn-secondary" onClick={() => setShown((n) => n + 24)}>
                     {tr("Show more", "Voir plus")}
                   </button>
@@ -463,7 +463,7 @@ function Seg<T extends string>({ label, value, onChange, options }: { label: str
   return (
     <div role="radiogroup" aria-label={label} className="scroll-x flex max-w-full rounded-full bg-linen p-1">
       {options.map(([v, l]) => (
-        <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cx("rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap transition-all", value === v ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-3 hover:text-ink")}>
+        <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cx("rounded-full px-3 py-1.5 text-[14.5px] font-semibold whitespace-nowrap transition-all", value === v ? "bg-white text-ink shadow-[var(--shadow-1)]" : "text-ink-3 hover:text-ink")}>
           {l}
         </button>
       ))}
@@ -475,7 +475,7 @@ function RailSection({ title, children, action }: { title: string; children: Rea
   return (
     <section className="border-b border-line py-4 first:pt-0 last:border-0">
       <div className="mb-2.5 flex items-center justify-between">
-        <p className="text-[12.5px] font-semibold tracking-wide text-ink-3 uppercase">{title}</p>
+        <p className="text-[14px] font-semibold tracking-wide text-ink-3 uppercase">{title}</p>
         {action}
       </div>
       {children}
@@ -501,7 +501,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
 
       <RailSection
         title={tr("When", "Quand")}
-        action={w.months.length > 0 ? <button className="text-[12.5px] font-semibold text-sage-700" onClick={() => set({ months: [] })}>{tr("Any", "Peu importe")}</button> : <span className="text-[12px] text-ink-3">{tr(`Trip: ${MONTHS_LONG.en[tripMonth - 1]}`, `Voyage : ${MONTHS_LONG.fr[tripMonth - 1]}`)}</span>}
+        action={w.months.length > 0 ? <button className="text-[14px] font-semibold text-sage-700" onClick={() => set({ months: [] })}>{tr("Any", "Peu importe")}</button> : <span className="text-[13.5px] text-ink-3">{tr(`Trip: ${MONTHS_LONG.en[tripMonth - 1]}`, `Voyage : ${MONTHS_LONG.fr[tripMonth - 1]}`)}</span>}
       >
         <div className="grid grid-cols-6 gap-1">
           {MONTHS[lang].map((name, i) => {
@@ -511,17 +511,17 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
                 <button
                   aria-pressed={on}
                   onClick={() => set({ months: toggle(w.months, m).sort((a, b) => a - b) })}
-                  className={cx("relative flex h-12 w-full flex-col items-center justify-end overflow-hidden rounded-[10px] pb-1 text-[11.5px] capitalize transition-colors", on ? "bg-ink text-ivory" : m === tripMonth ? "bg-white ring-1 ring-clay-300" : "bg-white hover:bg-sand/60")}
+                  className={cx("relative flex h-12 w-full flex-col items-center justify-end overflow-hidden rounded-[10px] pb-1 text-[13px] capitalize transition-colors", on ? "bg-ink text-ivory" : m === tripMonth ? "bg-white ring-1 ring-clay-300" : "bg-white hover:bg-sand/60")}
                 >
                   <span className={cx("absolute inset-x-0 bottom-0", on ? "bg-clay-500/70" : "bg-sage-200/80")} style={{ height: `${Math.round((n / rows.length) * 100)}%` }} />
-                  <span className="relative num text-[12px] font-semibold">{n}</span>
+                  <span className="relative num text-[13.5px] font-semibold">{n}</span>
                   <span className="relative leading-none">{mon3(name)}</span>
                 </button>
               </Tip>
             );
           })}
         </div>
-        <p className="mt-2 text-[12px] text-ink-3">{tr("Pick one or several. Bars: places at their best.", "Un ou plusieurs mois. Barres : lieux au mieux.")}</p>
+        <p className="mt-2 text-[13.5px] text-ink-3">{tr("Pick one or several. Bars: places at their best.", "Un ou plusieurs mois. Barres : lieux au mieux.")}</p>
       </RailSection>
 
       <RailSection title={tr("Mood", "Envie")}>
@@ -530,7 +530,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
             const on = w.vibes.includes(v);
             const n = on ? null : countWith({ vibes: [...w.vibes, v] }, "q");
             return (
-              <button key={v} className="chip !h-8 !px-3 !text-[12.5px]" aria-pressed={on} disabled={n === 0} onClick={() => set({ vibes: toggle(w.vibes, v) })}>
+              <button key={v} className="chip !h-8 !px-3 !text-[14px]" aria-pressed={on} disabled={n === 0} onClick={() => set({ vibes: toggle(w.vibes, v) })}>
                 {lang === "fr" ? VIBE_FR[v] : VIBE_LABELS[v]}
                 {n != null && <span className="num opacity-50">{n}</span>}
               </button>
@@ -545,7 +545,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
             const on = w.regions.includes(r);
             const n = countWith({ regions: [r] }, "q");
             return (
-              <button key={r} className="chip !h-8 !px-3 !text-[12.5px]" aria-pressed={on} disabled={!on && n === 0} onClick={() => set({ regions: toggle(w.regions, r) })}>
+              <button key={r} className="chip !h-8 !px-3 !text-[14px]" aria-pressed={on} disabled={!on && n === 0} onClick={() => set({ regions: toggle(w.regions, r) })}>
                 {lang === "fr" ? REGION_FR[r] : r}
                 <span className="num opacity-50">{n}</span>
               </button>
@@ -567,7 +567,7 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
           mark={s.trip.budget}
           markLabel={tr("our budget", "notre budget")}
         />
-        <button className="mt-2 text-[12.5px] font-semibold text-sage-700 hover:underline" onClick={() => set({ budget: [0, s.trip.budget] })}>
+        <button className="mt-2 text-[14px] font-semibold text-sage-700 hover:underline" onClick={() => set({ budget: [0, s.trip.budget] })}>
           {tr(`Within our ${fmtMoney(s.trip.budget, lang)}`, `Dans nos ${fmtMoney(s.trip.budget, lang)}`)}
         </button>
       </RailSection>
@@ -600,18 +600,18 @@ function FilterRail({ w, set, rows, tripMonth, activeCount, clear, visaReady, vi
       <RailSection title={tr("Warmth", "Chaleur")}>
         <div className="flex flex-wrap gap-1.5">
           {[null, 20, 24, 28].map((t) => (
-            <button key={String(t)} className="chip !h-8 !px-3 !text-[12.5px]" aria-pressed={w.warm === t} onClick={() => set({ warm: t })}>
+            <button key={String(t)} className="chip !h-8 !px-3 !text-[14px]" aria-pressed={w.warm === t} onClick={() => set({ warm: t })}>
               {t == null ? tr("Any", "Peu importe") : `${t}°+`}
               {t != null && <span className="num opacity-50">{countWith({ warm: t }, "warm")}</span>}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12px] text-ink-3">{tr("Average daytime high in your month, 25 years of NASA data.", "Maximale moyenne du mois choisi, 25 ans de données NASA.")}</p>
+        <p className="mt-2 text-[13.5px] text-ink-3">{tr("Average daytime high in your month, 25 years of NASA data.", "Maximale moyenne du mois choisi, 25 ans de données NASA.")}</p>
       </RailSection>
 
       {activeCount > 0 && (
         <button className="btn btn-ghost mt-2 w-full" onClick={clear}>
-          <Icon name="x" size={15} /> {tr(`Clear filters (${activeCount})`, `Effacer les filtres (${activeCount})`)}
+          <Icon name="x" size={17} /> {tr(`Clear filters (${activeCount})`, `Effacer les filtres (${activeCount})`)}
         </button>
       )}
     </div>
@@ -624,11 +624,11 @@ function Switch({ on, onChange, label, count, hint, disabled }: { on: boolean; o
       <span className={cx("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-sage-600" : "bg-line")}>
         <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
       </span>
-      <span className="flex-1 text-[13.5px] leading-tight">
+      <span className="flex-1 text-[15px] leading-tight">
         {label}
-        {hint && <span className="block text-[12px] text-ink-3">{hint}</span>}
+        {hint && <span className="block text-[13.5px] text-ink-3">{hint}</span>}
       </span>
-      {count != null && !on && <span className="num text-[12px] text-ink-3">{count}</span>}
+      {count != null && !on && <span className="num text-[13.5px] text-ink-3">{count}</span>}
     </button>
   );
 }
@@ -645,9 +645,9 @@ function HistoRange({ values, min, max, step, value, onChange, format, label, si
   const inside = values.filter((v) => v >= value[0] && v <= value[1]).length;
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between text-[13px]">
+      <div className="mb-1 flex items-baseline justify-between text-[14.5px]">
         <span className="num font-semibold">{single ? `≤ ${format(value[1])}` : `${format(value[0])} – ${format(value[1])}`}</span>
-        <span className="num text-[12px] text-ink-3">{inside} / {values.length}</span>
+        <span className="num text-[13.5px] text-ink-3">{inside} / {values.length}</span>
       </div>
       <div className="relative h-12">
         <div className="absolute inset-x-0 bottom-2 flex h-10 items-end gap-[2px]">
@@ -657,7 +657,7 @@ function HistoRange({ values, min, max, step, value, onChange, format, label, si
         </div>
         {mark != null && mark > min && mark < max && (
           <span className="pointer-events-none absolute bottom-2 h-10 border-l-2 border-dashed border-clay-500" style={{ left: `${pct(mark)}%` }} title={markLabel}>
-            <span className="absolute -top-4 -translate-x-1/2 text-[10.5px] font-semibold whitespace-nowrap text-clay-700">{markLabel}</span>
+            <span className="absolute -top-4 -translate-x-1/2 text-[12.5px] font-semibold whitespace-nowrap text-clay-700">{markLabel}</span>
           </span>
         )}
         <div className="absolute inset-x-0 bottom-1.5 h-1 rounded-full bg-line">
@@ -695,11 +695,11 @@ function ActivePills({ w, set, clear }: { w: WS; set: (p: Partial<WS>) => void; 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-1.5">
       {pills.map((p) => (
-        <button key={p.label} onClick={p.off} className="flex items-center gap-1.5 rounded-full bg-ink py-1 pr-2 pl-3 text-[12.5px] font-semibold text-ivory capitalize transition-transform hover:scale-[1.03]" style={{ animation: "pop 240ms var(--ease-spring) both" }}>
-          {p.label} <Icon name="x" size={13} />
+        <button key={p.label} onClick={p.off} className="flex items-center gap-1.5 rounded-full bg-ink py-1 pr-2 pl-3 text-[14px] font-semibold text-ivory capitalize transition-transform hover:scale-[1.03]" style={{ animation: "pop 240ms var(--ease-spring) both" }}>
+          {p.label} <Icon name="x" size={15} />
         </button>
       ))}
-      <button className="ml-1 text-[12.5px] font-semibold text-sage-700 hover:underline" onClick={clear}>
+      <button className="ml-1 text-[14px] font-semibold text-sage-700 hover:underline" onClick={clear}>
         {tr("Clear all", "Tout effacer")}
       </button>
     </div>
@@ -717,7 +717,7 @@ function MapLegend({ color, budget, month }: { color: ColorBy; budget: number; m
           ? [[COLORS.great, tr("No visa", "Sans visa")], [COLORS.ochre, tr("Online form", "En ligne")], [COLORS.clay, tr("Visa to plan", "Visa à prévoir")]]
           : [[COLORS.great, "80%+"], ["#7f9563", "65–79%"], [COLORS.ochre, "50–64%"], [COLORS.avoid, "< 50%"]];
   return (
-    <div className="absolute bottom-3 left-3 z-10 rounded-[12px] bg-white/95 px-3 py-2 text-[11.5px] shadow-[var(--shadow-2)] backdrop-blur">
+    <div className="absolute bottom-3 left-3 z-10 rounded-[12px] bg-white/95 px-3 py-2 text-[13px] shadow-[var(--shadow-2)] backdrop-blur">
       <p className="mb-1 font-semibold text-ink-2">
         {color === "weather" ? MONTHS_LONG[lang][month - 1] : color === "price" ? tr("Total for two", "Total à deux") : color === "visa" ? tr("For both of you", "Pour vous deux") : tr("Fit for you", "Pour vous")}
       </p>
@@ -792,25 +792,25 @@ function ResultRow({ r, grid, i, active, compared, shortlisted, onHover, onCompa
       <div className="flex min-w-0 flex-1 flex-col p-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-ink-3">
+            <p className="text-[13.5px] font-medium text-ink-3">
               {flag(d.countryCode)} {countryName(d.countryCode, lang)} · {lang === "fr" ? REGION_FR[d.region] : d.region}
             </p>
             <Link href={`/destinations/${d.id}`} className="display mt-0.5 block text-[21px] leading-tight hover:underline">
               {dname(d, lang)}
             </Link>
-            <p className="mt-1 line-clamp-1 text-[13px] text-ink-3">{tagline(d, lang)}</p>
+            <p className="mt-1 line-clamp-1 text-[14.5px] text-ink-3">{tagline(d, lang)}</p>
           </div>
           <ScoreWhy score={r.score} parts={r.parts} align="end" compact className="shrink-0" />
         </div>
 
         {/* the data line: everything needed to compare without clicking */}
-        <dl className="mt-3 grid grid-cols-4 gap-x-3 border-t border-line pt-3 text-[12.5px]">
+        <dl className="mt-3 grid grid-cols-4 gap-x-3 border-t border-line pt-3 text-[14px]">
           <Fact k={tr("Flight", "Vol")} v={hoursLabel(r.hours)} sub={d.direct ? tr("direct", "direct") : tr("1+ stop", "escale")} />
           <Fact k={tr("From Paris", "De Paris")} v={`${(r.km / 1000).toFixed(1).replace(".", lang === "fr" ? "," : ".")}k km`} sub={d.timeDiff ? `${d.timeDiff > 0 ? "+" : ""}${d.timeDiff} h` : tr("same time", "même heure")} />
           <Fact k={tr("For two", "À deux")} v={fmtMoney(Math.round(r.total / 100) * 100, lang)} sub={tr(`${s.trip.nights} nights`, `${s.trip.nights} nuits`)} tone={r.total > s.trip.budget ? "clay" : undefined} />
           <Fact k={MONTHS_LONG[lang][r.month - 1].slice(0, 5)} v={r.hi != null ? `${r.hi}°` : "—"} sub={r.mc ? `${Math.round(r.mc.rain)} mm` : undefined} />
         </dl>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[12px]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13.5px]">
           <span className="font-semibold text-ink-3">{tr("Entry", "Entrée")}</span>
           {r.visa ? (
             r.visa.people.map((p) => (
@@ -825,14 +825,14 @@ function ResultRow({ r, grid, i, active, compared, shortlisted, onHover, onCompa
 
         <div className="mt-3 flex items-center gap-2">
           <HeartButton size="sm" on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={heart.mine ? tr(`Remove ${d.name} from hearts`, `Retirer ${d.name} des cœurs`) : tr(`Heart ${d.name}`, `Aimer ${d.name}`)} />
-          <button onClick={onShortlist} aria-pressed={shortlisted} className={cx("chip !h-8 !px-3 !text-[12.5px]", shortlisted && "!bg-ink !text-ivory")}>
-            <Icon name={shortlisted ? "check" : "plus"} size={14} /> {shortlisted ? tr("Shortlisted", "Sélectionné") : tr("Shortlist", "Sélection")}
+          <button onClick={onShortlist} aria-pressed={shortlisted} className={cx("chip !h-8 !px-3 !text-[14px]", shortlisted && "!bg-ink !text-ivory")}>
+            <Icon name={shortlisted ? "check" : "plus"} size={16} /> {shortlisted ? tr("Shortlisted", "Sélectionné") : tr("Shortlist", "Sélection")}
           </button>
-          <button onClick={onCompare} aria-pressed={compared} className={cx("chip !h-8 !px-3 !text-[12.5px]", compared && "!bg-sage-600 !text-white")}>
-            <Icon name={compared ? "check" : "sliders"} size={14} /> {tr("Compare", "Comparer")}
+          <button onClick={onCompare} aria-pressed={compared} className={cx("chip !h-8 !px-3 !text-[14px]", compared && "!bg-sage-600 !text-white")}>
+            <Icon name={compared ? "check" : "sliders"} size={16} /> {tr("Compare", "Comparer")}
           </button>
-          <Link href={`/destinations/${d.id}`} className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-sage-700 hover:underline">
-            {tr("Open", "Ouvrir")} <Icon name="arrowRight" size={14} />
+          <Link href={`/destinations/${d.id}`} className="ml-auto flex items-center gap-1 text-[14.5px] font-semibold text-sage-700 hover:underline">
+            {tr("Open", "Ouvrir")} <Icon name="arrowRight" size={16} />
           </Link>
         </div>
       </div>
@@ -843,9 +843,9 @@ function ResultRow({ r, grid, i, active, compared, shortlisted, onHover, onCompa
 function Fact({ k, v, sub, tone }: { k: string; v: string; sub?: string; tone?: "clay" }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-semibold tracking-wide text-ink-3 uppercase">{k}</dt>
-      <dd className={cx("num mt-0.5 text-[14.5px] font-semibold", tone === "clay" && "text-clay-700")}>{v}</dd>
-      {sub && <dd className="truncate text-[11.5px] text-ink-3">{sub}</dd>}
+      <dt className="text-[13px] font-semibold tracking-wide text-ink-3 uppercase">{k}</dt>
+      <dd className={cx("num mt-0.5 text-[16px] font-semibold", tone === "clay" && "text-clay-700")}>{v}</dd>
+      {sub && <dd className="truncate text-[13px] text-ink-3">{sub}</dd>}
     </div>
   );
 }
@@ -871,7 +871,7 @@ function NoMatch({ rows, w, set, clear, inView }: { rows: Row[]; w: WS; set: (p:
     <div className="rounded-[var(--radius-lg)] border border-dashed border-line bg-white/60 p-8 text-center">
       <Icon name="compass" size={28} className="mx-auto text-ink-3" />
       <p className="display mt-3 text-[24px]">{inView ? tr("Nothing in this part of the map", "Rien dans cette partie de la carte") : tr("Nothing matches all of that", "Rien ne correspond à tout ça")}</p>
-      <p className="mt-1 text-[14px] text-ink-3">{inView ? tr("Zoom out or move the map.", "Dézoomez ou déplacez la carte.") : tr("One change brings places back:", "Un seul changement fait revenir des lieux :")}</p>
+      <p className="mt-1 text-[15.5px] text-ink-3">{inView ? tr("Zoom out or move the map.", "Dézoomez ou déplacez la carte.") : tr("One change brings places back:", "Un seul changement fait revenir des lieux :")}</p>
       {!inView && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {best.map((o) => (
@@ -896,7 +896,7 @@ export function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: numb
   const list = by ? rows.slice().sort((a, b) => RANK[monthRating(b.d, by)] - RANK[monthRating(a.d, by)] || (monthClimate(b.d, by)?.comfort ?? 0) - (monthClimate(a.d, by)?.comfort ?? 0)) : rows;
   return (
     <div className="card overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-[13px]">
+      <table className="w-full min-w-[640px] border-collapse text-[14.5px]">
         <thead>
           <tr className="text-ink-3">
             <th className="sticky left-0 z-10 bg-white px-3 py-3 text-left font-semibold">{tr("Place", "Lieu")}</th>
@@ -922,7 +922,7 @@ export function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: numb
                 const mc = monthClimate(r.d, i + 1);
                 return (
                   <td key={i} className={cx("px-0.5 py-1", highlight.includes(i + 1) && "bg-sage-50")}>
-                    <span title={mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm` : rt} className={cx("num mx-auto grid h-6 place-items-center rounded-md text-[10.5px] font-semibold", rt === "great" ? "bg-sage-500 text-white" : rt === "fine" ? "bg-sage-200 text-sage-900" : "bg-linen text-ink-3")}>
+                    <span title={mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm` : rt} className={cx("num mx-auto grid h-6 place-items-center rounded-md text-[12.5px] font-semibold", rt === "great" ? "bg-sage-500 text-white" : rt === "fine" ? "bg-sage-200 text-sage-900" : "bg-linen text-ink-3")}>
                       {mc ? Math.round(mc.hi) : ""}
                     </span>
                   </td>
@@ -932,7 +932,7 @@ export function SeasonsTable({ rows, highlight }: { rows: Row[]; highlight: numb
           ))}
         </tbody>
       </table>
-      <div className="flex flex-wrap gap-5 border-t border-line px-4 py-3 text-[12px] text-ink-3">
+      <div className="flex flex-wrap gap-5 border-t border-line px-4 py-3 text-[13.5px] text-ink-3">
         <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-sage-500" /> {tr("Ideal", "Idéal")}</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-sage-200" /> {tr("Fine", "Correct")}</span>
         <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-linen" /> {tr("Off-season", "Hors saison")}</span>
@@ -950,19 +950,19 @@ function CompareTray({ ids, open, onOpen, onClose, onRemove, onClear }: { ids: s
   return (
     <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" style={{ animation: "fade-up 300ms var(--ease-spring) both" }}>
       <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full bg-ink py-2 pr-2 pl-4 text-ivory shadow-[var(--shadow-3)]">
-        <span className="text-[13px] font-semibold whitespace-nowrap">{tr("Compare", "Comparer")}</span>
+        <span className="text-[14.5px] font-semibold whitespace-nowrap">{tr("Compare", "Comparer")}</span>
         {ids.map((id) => (
-          <span key={id} className="flex items-center gap-1 rounded-full bg-white/12 py-1 pr-1 pl-2.5 text-[12.5px] whitespace-nowrap">
+          <span key={id} className="flex items-center gap-1 rounded-full bg-white/12 py-1 pr-1 pl-2.5 text-[14px] whitespace-nowrap">
             {flag(BY_ID[id].countryCode)} {dname(BY_ID[id], lang)}
             <button aria-label={tr("Remove", "Retirer")} onClick={() => onRemove(id)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/20">
-              <Icon name="x" size={12} />
+              <Icon name="x" size={14} />
             </button>
           </span>
         ))}
         {Array.from({ length: 4 - ids.length }, (_, i) => (
           <span key={i} className="hidden h-7 w-16 rounded-full border border-dashed border-white/25 sm:block" />
         ))}
-        <button className="rounded-full px-2 text-[12.5px] opacity-70 hover:opacity-100" onClick={onClear}>
+        <button className="rounded-full px-2 text-[14px] opacity-70 hover:opacity-100" onClick={onClear}>
           {tr("Clear", "Vider")}
         </button>
         <button className="btn btn-sm !bg-clay-500 !text-white" disabled={ids.length < 2} onClick={open ? onClose : onOpen}>
@@ -997,11 +997,11 @@ export function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; 
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <p className="display text-[22px]">{tr("Side by side", "Côte à côte")}</p>
         <button className="btn btn-ghost btn-sm" onClick={onClose}>
-          <Icon name="x" size={14} /> {tr("Close", "Fermer")}
+          <Icon name="x" size={16} /> {tr("Close", "Fermer")}
         </button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[620px] border-collapse text-[13.5px]">
+        <table className="w-full min-w-[620px] border-collapse text-[15px]">
           <thead>
             <tr>
               <th className="w-[200px]" />
@@ -1020,7 +1020,7 @@ export function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; 
               const top = Math.max(...nums, 1);
               return (
                 <tr key={l.label} className="border-t border-line">
-                  <th className="px-5 py-2.5 text-left text-[12.5px] font-semibold text-ink-3">{l.label}</th>
+                  <th className="px-5 py-2.5 text-left text-[14px] font-semibold text-ink-3">{l.label}</th>
                   {list.map((r, i) => {
                     const v = vals[i];
                     const win = v != null && v === best && nums.length > 1;
@@ -1028,7 +1028,7 @@ export function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; 
                       <td key={r.d.id} className="px-3 py-2.5">
                         <div className={cx("num flex items-center gap-1.5", win && "font-semibold text-sage-800")}>
                           {v == null ? "—" : l.fmt(v, r)}
-                          {win && <Icon name="check" size={13} />}
+                          {win && <Icon name="check" size={15} />}
                         </div>
                         {v != null && (
                           <div className="mt-1 h-1.5 w-full rounded-full bg-linen">
@@ -1042,15 +1042,15 @@ export function CompareTable({ ids, rows, onRemove, onClose }: { ids: string[]; 
               );
             })}
             <tr className="border-t border-line">
-              <th className="px-5 py-2.5 text-left text-[12.5px] font-semibold text-ink-3">{tr("Entry for each of you", "Entrée pour chacun")}</th>
+              <th className="px-5 py-2.5 text-left text-[14px] font-semibold text-ink-3">{tr("Entry for each of you", "Entrée pour chacun")}</th>
               {list.map((r) => (
-                <td key={r.d.id} className="px-3 py-2.5 text-[12.5px]">
+                <td key={r.d.id} className="px-3 py-2.5 text-[14px]">
                   {r.visa ? r.visa.people.map((p) => <div key={p.traveller.id}>{p.traveller.name}: <b>{VISA_SHORT[p.result.level][lang]}</b></div>) : "…"}
                 </td>
               ))}
             </tr>
             <tr className="border-t border-line">
-              <th className="px-5 py-2.5 text-left text-[12.5px] font-semibold text-ink-3">{tr("Best months", "Meilleurs mois")}</th>
+              <th className="px-5 py-2.5 text-left text-[14px] font-semibold text-ink-3">{tr("Best months", "Meilleurs mois")}</th>
               {list.map((r) => (
                 <td key={r.d.id} className="px-3 py-2.5">
                   <div className="flex gap-[2px]">
@@ -1076,7 +1076,7 @@ function CompareHead({ r, onRemove }: { r: Row; onRemove: () => void }) {
     <div className="relative">
       <Photo src={data?.src} alt={dname(r.d, lang)} className="h-32 w-full max-w-[340px] rounded-[12px]" />
       <button onClick={onRemove} aria-label={tr("Remove", "Retirer")} className="absolute top-1.5 right-1.5 grid h-7 w-7 place-items-center rounded-full bg-white/90 shadow">
-        <Icon name="x" size={13} />
+        <Icon name="x" size={15} />
       </button>
       <Link href={`/destinations/${r.d.id}`} className="display mt-2 block text-[17px] leading-tight hover:underline">
         {flag(r.d.countryCode)} {dname(r.d, lang)}

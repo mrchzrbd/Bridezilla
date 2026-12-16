@@ -18,6 +18,8 @@ export async function getJson<T>(url: string, revalidate: number, init?: Request
     ...init,
     headers: { "User-Agent": UA, Accept: "application/json", ...(init?.headers ?? {}) },
     next: { revalidate },
+    // a hanging free API must not hold the whole route until Vercel kills it
+    signal: init?.signal ?? AbortSignal.timeout(12_000),
   });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json() as Promise<T>;

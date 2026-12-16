@@ -47,7 +47,7 @@ function Shortlist() {
     <div>
       <header className="mb-5 flex items-baseline gap-3">
         <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Together", "À deux")}</h1>
-        <span className="text-[15px] text-ink-3">{tr("swipe · match · rank · decide", "swiper · matcher · classer · décider")}</span>
+        <span className="text-[16px] text-ink-3">{tr("swipe · match · rank · decide", "swiper · matcher · classer · décider")}</span>
       </header>
       <Tabs
         value={tab}
@@ -120,7 +120,7 @@ function Hearts({ ids }: { ids: string[] }) {
           }}
           disabled={!filtered.some((id) => !s.shortlist.includes(id))}
         >
-          <Icon name="plus" size={15} /> {tr("Shortlist all shown", "Tout sélectionner")}
+          <Icon name="plus" size={17} /> {tr("Shortlist all shown", "Tout sélectionner")}
         </button>
       </div>
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -176,7 +176,7 @@ function Rank({ onCompare }: { onCompare: () => void }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div>
-        <p className="mb-3 text-[14px] text-ink-3">
+        <p className="mb-3 text-[15.5px] text-ink-3">
           {tr("Drag to order from favourite to least favourite. Only you see your order until you both have ranked.", "Glissez du préféré au moins préféré. Vous seul voyez votre ordre jusqu'à ce que vous ayez tous les deux classé.")}
         </p>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -197,13 +197,13 @@ function Rank({ onCompare }: { onCompare: () => void }) {
       <aside className="space-y-4">
         <div className="card p-5">
           <p className="font-semibold">{tr("Ranking status", "Où en est le classement")}</p>
-          <ul className="mt-3 space-y-2 text-[14px]">
+          <ul className="mt-3 space-y-2 text-[15.5px]">
             {s.travellers.map((t) => {
               const done = (s.rankings[t.id] ?? []).length > 0;
               return (
                 <li key={t.id} className="flex items-center gap-2">
                   <span className={cx("grid h-5 w-5 place-items-center rounded-full", done ? "bg-sage-600 text-white" : "bg-linen text-ink-3")}>
-                    {done ? <Icon name="check" size={12} strokeWidth={3} /> : <Icon name="clock" size={12} />}
+                    {done ? <Icon name="check" size={14} strokeWidth={3} /> : <Icon name="clock" size={14} />}
                   </span>
                   {t.name} {done ? tr("has ranked", "a classé") : tr("hasn't ranked yet", "n'a pas encore classé")}
                 </li>
@@ -213,7 +213,7 @@ function Rank({ onCompare }: { onCompare: () => void }) {
           {ranked && partnerDone ? (
             <Link href="/shortlist?tab=decide" className="btn btn-accent mt-4 w-full">{tr("See where you agree", "Voir où vous êtes d'accord")}</Link>
           ) : (
-            <p className="mt-4 text-[13px] text-ink-3">{tr("The agreement view unlocks once you have both ranked.", "La vue d'accord se débloque quand vous avez classé tous les deux.")}</p>
+            <p className="mt-4 text-[14.5px] text-ink-3">{tr("The agreement view unlocks once you have both ranked.", "La vue d'accord se débloque quand vous avez classé tous les deux.")}</p>
           )}
         </div>
         <button className="btn btn-secondary w-full" onClick={onCompare}>
@@ -245,7 +245,7 @@ function RankRow({ d, index, total, vetoed, onUp, onDown, onRemove, onVeto }: { 
         <Link href={`/destinations/${d.id}`} className="block truncate font-semibold hover:underline">
           {flag(d.countryCode)} {dname(d, lang)}
         </Link>
-        <p className="truncate text-[12.5px] text-ink-3">{tagline(d, lang)}</p>
+        <p className="truncate text-[14px] text-ink-3">{tagline(d, lang)}</p>
       </div>
       {hearts.length > 0 && (
         <span className="hidden sm:block">
@@ -287,7 +287,7 @@ function Compare() {
     { label: tr("Adventure", "Aventure"), get: (d) => "●".repeat(d.vibes.adventure ?? 0) || "–", best: (d) => d.vibes.adventure ?? 0 },
     { label: tr("Food", "Gastronomie"), get: (d) => "●".repeat(d.vibes.food ?? 0) || "–", best: (d) => d.vibes.food ?? 0 },
     { label: tr("Ideal length", "Durée idéale"), get: (d) => tr(`${d.idealNights[0]}–${d.idealNights[1]} nights`, `${d.idealNights[0]}–${d.idealNights[1]} nuits`) },
-    { label: tr("Our notes", "Nos notes"), get: (d) => <span className="text-[12.5px] text-ink-2">{s.notes[d.id] || "–"}</span> },
+    { label: tr("Our notes", "Nos notes"), get: (d) => <span className="text-[14px] text-ink-2">{s.notes[d.id] || "–"}</span> },
   ];
   return (
     <div>
@@ -297,10 +297,10 @@ function Compare() {
             {dname(BY_ID[id], lang)}
           </button>
         ))}
-        <span className="self-center text-[12.5px] text-ink-3">{tr("Up to 4", "Jusqu'à 4")}</span>
+        <span className="self-center text-[14px] text-ink-3">{tr("Up to 4", "Jusqu'à 4")}</span>
       </div>
       <div className="card overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-[14px]">
+        <table className="w-full min-w-[640px] border-collapse text-[15.5px]">
           <thead>
             <tr>
               <th className="w-[170px]" />
@@ -317,7 +317,7 @@ function Compare() {
               const top = scores.length ? Math.max(...scores) : null;
               return (
                 <tr key={r.label} className="border-t border-line">
-                  <th className="p-3 text-left text-[13px] font-medium text-ink-3">{r.label}</th>
+                  <th className="p-3 text-left text-[14.5px] font-medium text-ink-3">{r.label}</th>
                   {ds.map((d, i) => (
                     <td key={d.id} className={cx("num p-3", top != null && scores[i] === top && scores.filter((x) => x === top).length < ds.length && "font-semibold text-sage-800")}>
                       {r.get(d)}
@@ -406,14 +406,14 @@ function Decide() {
                 <span className="display num w-8 text-center text-[24px]">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{flag(d.countryCode)} {dname(d, lang)}</p>
-                  <p className="mt-0.5 text-[12.5px] text-ink-3">
+                  <p className="mt-0.5 text-[14px] text-ink-3">
                     {s.travellers.map((t, k) => `${t.name}: #${b.positions[k]}`).join(" · ")}
                     {b.vetoedBy.length > 0 && <span className="ml-2 font-semibold text-brick">{tr("Veto from", "Veto de")} {b.vetoedBy.map((t) => t.name).join(", ")}</span>}
                   </p>
                 </div>
                 {b.spread === 0 && !b.vetoedBy.length && <span className="badge badge-sage">{tr("Same rank", "Même rang")}</span>}
                 <button className={cx("chip", pick && "!bg-clay-500 !text-white")} aria-pressed={pick} onClick={() => setRoute((r) => (pick ? r.filter((x) => x !== b.id) : r.length >= 3 ? r : [...r, b.id]))}>
-                  {pick ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />} {tr("Pick", "Choisir")}
+                  {pick ? <Icon name="check" size={16} /> : <Icon name="plus" size={16} />} {tr("Pick", "Choisir")}
                 </button>
               </li>
             );
@@ -424,7 +424,7 @@ function Decide() {
         <div className="card p-5">
           <p className="eyebrow mb-2">{tr("Your top match", "Votre meilleur accord")}</p>
           <p className="display text-[26px] leading-tight">{dname(BY_ID[top.id], lang)}</p>
-          <p className="mt-3 text-[13.5px] text-ink-3">
+          <p className="mt-3 text-[15px] text-ink-3">
             {tr("Pick one place, or two or three for a route (in order). Then lock it in to start planning.", "Choisissez une destination, ou deux ou trois pour un itinéraire (dans l'ordre). Puis validez pour commencer à organiser.")}
           </p>
           <button className="btn btn-accent btn-lg mt-4 w-full" onClick={() => { if (!route.length) setRoute([top.id]); setConfirm(true); }}>

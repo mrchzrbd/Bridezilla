@@ -88,9 +88,9 @@ function LinkCard({ url }: { url: string }) {
         <img src={data.image} alt="" className="aspect-[1.6] w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
       )}
       <div className="p-3">
-        <p className="text-[11.5px] font-semibold tracking-wide text-ink-3 uppercase">{host}</p>
-        <p className="mt-1 line-clamp-2 text-[14px] font-semibold">{data?.title ?? url}</p>
-        {data?.description && <p className="mt-1 line-clamp-2 text-[12.5px] text-ink-3">{data.description}</p>}
+        <p className="text-[13px] font-semibold tracking-wide text-ink-3 uppercase">{host}</p>
+        <p className="mt-1 line-clamp-2 text-[15.5px] font-semibold">{data?.title ?? url}</p>
+        {data?.description && <p className="mt-1 line-clamp-2 text-[14px] text-ink-3">{data.description}</p>}
       </div>
     </a>
   );
@@ -145,19 +145,19 @@ export function InspirationSection({ destId }: { destId?: string }) {
           <label className="sr-only" htmlFor="inspo-url">
             {tr("Link", "Lien")}
           </label>
-          <input id="inspo-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tr("https://www.tiktok.com/@…/video/…", "https://www.tiktok.com/@…/video/…")} className="h-11 min-w-0 flex-1 rounded-full border border-line px-4 text-[14px]" />
+          <input id="inspo-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tr("https://www.tiktok.com/@…/video/…", "https://www.tiktok.com/@…/video/…")} className="h-11 min-w-0 flex-1 rounded-full border border-line px-4 text-[15.5px]" />
           <button className="btn btn-primary h-11" type="submit">
             <Icon name="plus" size={16} /> {tr("Add to the wall", "Ajouter au mur")}
           </button>
         </form>
         {!destId && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-[12.5px] text-ink-3">{tr("For", "Pour")}</span>
-            <button className={cx("chip !h-8 !text-[12.5px]", place === null && "!bg-ink !text-ivory")} onClick={() => setPlace(null)}>
+            <span className="text-[14px] text-ink-3">{tr("For", "Pour")}</span>
+            <button className={cx("chip !h-8 !text-[14px]", place === null && "!bg-ink !text-ivory")} onClick={() => setPlace(null)}>
               {tr("No place yet", "Aucun lieu")}
             </button>
             {placeIds.map((id) => (
-              <button key={id} className={cx("chip !h-8 !text-[12.5px]", place === id && "!bg-ink !text-ivory")} onClick={() => setPlace(id)}>
+              <button key={id} className={cx("chip !h-8 !text-[14px]", place === id && "!bg-ink !text-ivory")} onClick={() => setPlace(id)}>
                 {dname(BY_ID[id], lang)}
               </button>
             ))}
@@ -165,12 +165,12 @@ export function InspirationSection({ destId }: { destId?: string }) {
         )}
         {d && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
-            <span className="text-[12.5px] text-ink-3">{tr(`Find links for ${dname(d, lang)} on`, `Trouver des liens pour ${dname(d, lang)} sur`)}</span>
+            <span className="text-[14px] text-ink-3">{tr(`Find links for ${dname(d, lang)} on`, `Trouver des liens pour ${dname(d, lang)} sur`)}</span>
             {voicesFor(d, lang)
               .filter((v) => ["tiktok", "instagram", "youtube", "pinterest", "google", "tripadvisor"].includes(v.id))
               .map((v) => (
-                <a key={v.id} href={v.url} target="_blank" rel="noopener noreferrer" className="chip !h-8 !text-[12.5px]">
-                  {v.name} <Icon name="external" size={12} />
+                <a key={v.id} href={v.url} target="_blank" rel="noopener noreferrer" className="chip !h-8 !text-[14px]">
+                  {v.name} <Icon name="external" size={14} />
                 </a>
               ))}
           </div>
@@ -197,17 +197,17 @@ export function InspirationSection({ destId }: { destId?: string }) {
             return (
               <article key={x.id} className="mb-4 break-inside-avoid overflow-hidden rounded-[16px] border border-line bg-white">
                 <EmbedView url={x.url} compact />
-                <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[12px] text-ink-3">
+                <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[13.5px] text-ink-3">
                   <span className="truncate">
                     {x.destId && BY_ID[x.destId] ? dname(BY_ID[x.destId], lang) : tr("General", "Général")}
                     {who ? ` · ${who}` : ""}
                   </span>
                   <span className="flex gap-1">
                     <a href={x.url} target="_blank" rel="noopener noreferrer" className="rounded-full p-1.5 hover:bg-linen" aria-label={tr("Open the original", "Ouvrir l'original")}>
-                      <Icon name="external" size={14} />
+                      <Icon name="external" size={16} />
                     </a>
                     <button onClick={() => remove(x.id)} className="rounded-full p-1.5 hover:bg-linen" aria-label={tr("Remove", "Retirer")}>
-                      <Icon name="trash" size={14} />
+                      <Icon name="trash" size={16} />
                     </button>
                   </span>
                 </div>
@@ -216,7 +216,7 @@ export function InspirationSection({ destId }: { destId?: string }) {
           })}
         </div>
       ) : (
-        <p className="mt-6 rounded-[16px] bg-linen p-6 text-[14px] text-ink-3">
+        <p className="mt-6 rounded-[16px] bg-linen p-6 text-[15.5px] text-ink-3">
           {tr(
             "Nothing on the wall yet. Open TikTok or Instagram from the buttons above, copy a video's link (Share, then Copy link) and paste it here.",
             "Rien sur le mur pour l'instant. Ouvrez TikTok ou Instagram avec les boutons ci-dessus, copiez le lien d'une vidéo (Partager, puis Copier le lien) et collez-le ici.",

@@ -28,7 +28,7 @@ export function SourceTag({ k, className, dark }: { k: Key | Key[]; className?: 
   const list = (Array.isArray(k) ? k : [k]).map(one);
   const at = list.map((x) => x.at).filter(Boolean).sort().pop();
   return (
-    <Link href="/sources" className={cx("inline-flex items-center gap-1.5 text-[11px] hover:underline", dark ? "text-white/60" : "text-ink-3", className)}>
+    <Link href="/sources" className={cx("inline-flex items-center gap-1.5 text-[13px] hover:underline", dark ? "text-white/60" : "text-ink-3", className)}>
       <span className="size-1.5 shrink-0 rounded-full bg-sage-500" />
       {list.map((x) => x.who).join(" · ")}
       {at ? ` · ${fmtDate(at, lang)}` : ""}
