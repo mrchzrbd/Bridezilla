@@ -11,7 +11,7 @@ import { Empty, Skeleton, cx } from "@/components/ui";
 import { SourceLine } from "@/components/Trust";
 import type { Video } from "@/app/api/videos/route";
 import { Voices } from "./sections";
-import { commonsThumb } from "./decide";
+import { SafeImg, commonsSrcs, viaCache } from "@/components/SafeImg";
 import { useThings } from "./todo";
 
 const taImg = (u: string | null) => (u ? `${u.split("?")[0]}?w=600&h=-1&s=1` : null);
@@ -76,10 +76,7 @@ export function Reviews({ d }: { d: Destination }) {
             : loved.map((h, i) => (
                 <a key={h.key} href={h.url} target="_blank" rel="noreferrer" className="group flex flex-col overflow-hidden rounded-[18px] border border-line bg-white">
                   <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
-                    {h.image && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={taImg(h.image)!} alt={h.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-                    )}
+                    <SafeImg srcs={[taImg(h.image), h.image ? viaCache(taImg(h.image)!) : null]} alt={h.name} className="h-full w-full" imgClassName="group-hover:scale-105" />
                     <span className="absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold">{i === 0 ? tr("Most loved", "Le plus aimé") : `#${i + 1}`}</span>
                   </span>
                   <span className="flex flex-1 flex-col p-3">
@@ -100,8 +97,7 @@ export function Reviews({ d }: { d: Destination }) {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {famous.map((t, i) => (
               <a key={t.key} href="#do" className="group relative aspect-[3/4] overflow-hidden rounded-[18px] bg-ink text-white">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={commonsThumb(t.image!, 500)} alt={t.name} className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                <SafeImg srcs={commonsSrcs(t.image, 500)} alt={t.name} className="h-full w-full !bg-ink opacity-85" imgClassName="group-hover:scale-105" fallback={<span />} />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                 <span className="absolute top-3 left-3 display text-[34px] leading-none opacity-90">{i + 1}</span>
                 <span className="absolute right-3 bottom-3 left-3">

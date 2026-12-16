@@ -13,6 +13,8 @@ import { MapView, type MapPoint } from "@/components/MapView";
 import { Photo, Range, cx } from "@/components/ui";
 import { commonsThumb, distKm, guideUrl } from "./decide";
 import { useAddToPlanner } from "./sections";
+import { useThings, type Thing } from "./todo";
+import { KIT } from "@/data/travelkit";
 
 type SlotKey = keyof DaySlot;
 const SLOTS: { k: SlotKey; icon: IconName; en: string; fr: string }[] = [
@@ -67,10 +69,28 @@ export function DayPlanner({ d }: { d: Destination }) {
   const isRest = (i: number) => i > 0 && i < nights && i % 3 === 0;
   const label = (i: number) => (i === 0 ? tr("Arrive", "Arrivée") : i === nights ? tr("Fly home", "Retour") : isRest(i) ? tr("Slow day", "Journée calme") : (days[i].am ?? tr("Explore", "Explorer")));
 
+  // any slot text -> a place with facts (guide listing first, then the things-to-do list)
+  const { things } = useThings(d);
+  const find = useMemo(() => {
+    const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "").trim();
+    const withPos = things.filter((t) => t.lat != null);
+    return (v?: string): Stop | null => {
+      if (!v) return null;
+      const l = byName.get(v);
+      if (l) return { name: l.name, lat: l.lat, lon: l.lon, hours: l.hours, price: l.price, desc: l.description, kind: l.kind };
+      const n = norm(v);
+      if (n.length < 4) return null;
+      const t = withPos.find((x) => norm(x.name) === n) ?? withPos.find((x) => { const m = norm(x.name); return m.length > 4 && (n.includes(m) || (n.includes(" ") && m.includes(n))); });
+      return t ? { name: t.name, lat: t.lat, lon: t.lon, hours: t.hours, price: t.price, desc: t.desc, kind: t.cat } : null;
+    };
+  }, [byName, things]);
+
   // the picked day on the map
-  const stops = SLOTS.map((x) => days[day]?.[x.k]).map((v) => (v ? byName.get(v) : undefined)).filter((l): l is Listing => !!l && l.lat != null);
-  const points: MapPoint[] = stops.map((l, i) => ({ id: l.name, lat: l.lat!, lon: l.lon!, label: l.name, number: i + 1, tone: "clay" }));
-  const km = stops.slice(1).reduce((a, l, i) => a + distKm(stops[i].lat!, stops[i].lon!, l.lat!, l.lon!), 0);
+  const dayStops = SLOTS.map((x) => ({ slot: x, v: days[day]?.[x.k], at: find(days[day]?.[x.k]) }));
+  const stops = dayStops.map((x) => x.at).filter((l): l is Stop & { lat: number; lon: number } => !!l && l.lat != null && l.lon != null);
+  const points: MapPoint[] = stops.map((l, i) => ({ id: l.name + i, lat: l.lat, lon: l.lon, label: l.name, number: i + 1, tone: "clay" }));
+  const km = stops.slice(1).reduce((a, l, i) => a + distKm(stops[i].lat, stops[i].lon, l.lat, l.lon), 0);
+  const hint = (i: number) => dayHint(d, i, nights, isRest(i), things, tr);
 
   // picker options for the open slot
   const options = useMemo(() => {
@@ -134,6 +154,15 @@ export function DayPlanner({ d }: { d: Destination }) {
                 );
               })}
             </ul>
+            {(() => {
+              const h = hint(i);
+              return (
+                <div className={cx("mt-2.5 space-y-1 border-t pt-2 text-[11.5px] leading-snug", i === 0 || i === nights ? "border-white/15 text-ivory/75" : "border-line text-ink-3")}>
+                  {h.food && <p className="flex gap-1.5"><Icon name="fork" size={12} className="mt-0.5 shrink-0 text-clay-500" /><span className="line-clamp-1">{h.food}</span></p>}
+                  <p className="flex gap-1.5"><Icon name="car" size={12} className="mt-0.5 shrink-0 text-sage-600" /><span className="line-clamp-1">{h.move}</span></p>
+                </div>
+              );
+            })()}
           </div>
         ))}
       </div>
@@ -168,21 +197,31 @@ export function DayPlanner({ d }: { d: Destination }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="overflow-hidden rounded-[18px] border border-line">
           {points.length ? (
-            <MapView points={points} route className="h-[300px] w-full" />
+            <MapView points={points} route maxZoom={13} className="h-[300px] w-full" />
           ) : (
             <div className="grid h-[300px] place-items-center bg-linen/60 p-6 text-center text-[13px] text-ink-3">{tr("Pick places from the guide and this day's route shows here.", "Choisissez des lieux du guide : l'itinéraire du jour s'affiche ici.")}</div>
           )}
         </div>
         <div className="flex flex-col gap-3 rounded-[18px] bg-linen/70 p-4">
           <p className="display text-[22px] leading-tight">{tr(`Day ${day + 1}`, `Jour ${day + 1}`)} · {label(day)}</p>
-          {stops.length > 1 ? (
-            <p className="text-[13.5px]">
-              <b className="num">{km.toFixed(km < 10 ? 1 : 0)} km</b> {tr("between stops, as the crow flies", "entre les étapes, à vol d'oiseau")}
-              <span className="block text-ink-3">{km > 60 ? tr("That's a long day: consider splitting it.", "Journée longue : pensez à la couper.") : tr("Easy to do by car or taxi.", "Facile en voiture ou en taxi.")}</span>
-            </p>
-          ) : (
-            <p className="text-[13px] text-ink-3">{tr("No travel needed between stops.", "Pas de trajet entre les étapes.")}</p>
-          )}
+          <ol className="space-y-2">
+            {dayStops.filter((x) => x.v).map((x) => (
+              <li key={x.slot.k} className="text-[12.5px]">
+                <span className="flex items-center gap-1.5 font-semibold"><Icon name={x.slot.icon} size={13} className="text-ink-3" />{x.v}</span>
+                {x.at && (x.at.hours || x.at.price) && <span className="block pl-5 text-ink-3">{[x.at.hours, x.at.price].filter(Boolean).join(" · ")}</span>}
+              </li>
+            ))}
+          </ol>
+          {(() => {
+            const h = hint(day);
+            return (
+              <div className="space-y-1.5 rounded-[12px] bg-white p-3 text-[12.5px]">
+                <p className="flex gap-2"><Icon name="car" size={14} className="mt-0.5 shrink-0 text-sage-600" /><span>{stops.length > 1 ? <><b className="num">{km.toFixed(km < 10 ? 1 : 0)} km</b> {tr("between stops. ", "entre les étapes. ")}{km > 40 ? tr("Long day: hire a driver for the day.", "Longue journée : prenez un chauffeur pour la journée.") : km > 2 ? h.move : tr("Close together: walk.", "Tout proche : à pied.")}</> : h.move}</span></p>
+                {h.food && <p className="flex gap-2"><Icon name="fork" size={14} className="mt-0.5 shrink-0 text-clay-500" /><span>{h.food}</span></p>}
+                {h.tip && <p className="flex gap-2"><Icon name="sparkle" size={14} className="mt-0.5 shrink-0 text-ochre-500" /><span>{h.tip}</span></p>}
+              </div>
+            );
+          })()}
           {plan.ready && (
             <button
               className="btn btn-secondary btn-sm mt-auto"
@@ -217,4 +256,38 @@ function suggest(d: Destination, listings: Listing[], nights: number, lang: "en"
     else out.push({ am: must.shift() ?? act.shift() ?? t("Wander", "Flâner"), pm: act.shift() ?? must.shift() ?? t("Free afternoon", "Après-midi libre"), eve: food.shift() ?? t("Sunset drinks", "Apéro au coucher du soleil") });
   }
   return out;
+}
+
+interface Stop { name: string; lat?: number | null; lon?: number | null; hours?: string; price?: string; desc?: string; kind?: string }
+
+/** One line each on food, getting around and a small tip for a day: a hint, not a lecture. */
+function dayHint(d: Destination, i: number, nights: number, rest: boolean, things: Thing[], tr: (en: string, fr: string) => string) {
+  const rides = KIT[d.countryCode]?.rides ?? [];
+  const app = rides.find((r) => !/taxi|ferr|rent|bus|train/i.test(r)) ?? rides[0];
+  const dishes = d.foods ?? [];
+  const eats = things.filter((t) => t.cat === "restaurants" && t.src === "guide");
+  const dish = dishes.length ? dishes[i % dishes.length] : null;
+  const eat = eats.length ? eats[(i * 3) % eats.length] : null;
+  const food = i === 0
+    ? tr("Something light near the hotel, then sleep", "Un repas léger près de l'hôtel, puis dodo")
+    : i === nights
+      ? tr("A last long breakfast before the airport", "Un dernier long petit-déjeuner avant l'aéroport")
+      : dish && (i % 2 || !eat)
+        ? tr(`Taste today: ${dish}`, `À goûter aujourd'hui : ${dish}`)
+        : eat ? tr(`Try ${eat.name}${eat.tier ? ` (${eat.tier === "budget" ? "€" : eat.tier === "mid" ? "€€" : "€€€"})` : ""}`, `Essayez ${eat.name}${eat.tier ? ` (${eat.tier === "budget" ? "€" : eat.tier === "mid" ? "€€" : "€€€"})` : ""}`) : null;
+  const move = i === 0
+    ? tr("Hotel pickup from the airport, booked ahead", "Transfert de l'hôtel depuis l'aéroport, réservé à l'avance")
+    : i === nights
+      ? tr("Leave for the airport 3 h before take-off", "Partir pour l'aéroport 3 h avant le décollage")
+      : rest
+        ? tr("Nothing to plan: stay put", "Rien à prévoir : on ne bouge pas")
+        : app ? tr(`${app} for short hops`, `${app} pour les petits trajets`) : tr("Taxi or a driver for the day", "Taxi ou chauffeur à la journée");
+  const tip = i === 0
+    ? tr("Stay up until 9 pm local time: jet lag fades faster", "Tenez jusqu'à 21 h heure locale : le décalage passe plus vite")
+    : i === nights
+      ? tr("Ask for a late checkout; pack the night before", "Demandez un départ tardif ; valises la veille")
+      : rest
+        ? tr("A massage or the pool: this day is for you two", "Massage ou piscine : cette journée est pour vous deux")
+        : tr("Big sights early (before 9 am): cooler and quieter", "Les grands sites tôt (avant 9 h) : plus frais et plus calme");
+  return { food, move, tip };
 }

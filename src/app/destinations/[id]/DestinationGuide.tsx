@@ -26,7 +26,8 @@ import { DayPlanner } from "./days";
 import { LiveStays } from "./stays";
 import { BeforeYouGo, Phrasebook, SmartPacking } from "./kit";
 import { Romance } from "./romance";
-import { DecisionBar, GettingThere, MapSection, Videos, WhereToStay } from "./decide";
+import { HowTo } from "./howto";
+import { DecisionBar, MapSection, Videos, WhereToStay } from "./decide";
 import { ThingsToDo } from "./todo";
 import { Flights } from "./flights";
 import { Reviews } from "./reviews";
@@ -130,6 +131,8 @@ export function DestinationGuide({ id }: { id: string }) {
         </button>
       </div>
 
+      <HowTo />
+
       <div className="mt-4"><DecisionBar d={d} /></div>
 
       <SectionNav items={sections} />
@@ -173,7 +176,6 @@ export function DestinationGuide({ id }: { id: string }) {
 
           <Block id="getting-there" title={tr("Flights and getting there", "Vols et trajet")} kicker={tr("Who flies there from Paris, how long, how much", "Qui y vole depuis Paris, combien de temps, combien")}>
             <Flights d={d} />
-            <div className="mt-8"><GettingThere d={d} /></div>
           </Block>
 
           <Block id="romance" title={tr("Make it a honeymoon", "En faire une lune de miel")} kicker={tr("Golden hour, couple experiences, hotel perks", "Heure dorée, expériences à deux, attentions")}>

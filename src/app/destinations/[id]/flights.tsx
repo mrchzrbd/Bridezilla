@@ -46,7 +46,12 @@ const hhmm = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60
 
 export function Flights({ d }: { d: Destination }) {
   const { tr, lang } = useT();
-  const { start, end, month } = useTripDates();
+  const trip = useTripDates();
+  // the couple can try other dates here without touching their trip
+  const [dates, setDates] = useState<{ start: string | null; end: string | null }>({ start: trip.start, end: trip.end });
+  const [cabin, setCabin] = useState<"e" | "p" | "b">("e");
+  const start = dates.start ?? trip.start, end = dates.end ?? trip.end;
+  const month = start ? Number(start.slice(5, 7)) : trip.month;
   const ym = start ? start.slice(0, 7) : null;
   const { data, loading, error } = useFetch<FlightData>(`/api/flights?dest=${d.id}${ym ? `&month=${ym}` : ""}`);
   const [sel, setSel] = useState(0);
@@ -57,6 +62,8 @@ export function Flights({ d }: { d: Destination }) {
 
   return (
     <div className="space-y-5">
+      <SearchBar d={d} iata={iata} place={place} start={start} end={end} cabin={cabin} onCabin={setCabin} onDates={(a, b) => setDates({ start: a, end: b })} tripStart={trip.start} tripEnd={trip.end} via={opt?.via?.iata} />
+
       {/* who flies, on a map */}
       <div className="overflow-hidden rounded-[22px] bg-ink text-ivory">
         <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -112,7 +119,7 @@ export function Flights({ d }: { d: Destination }) {
             </div>
           </div>
         </div>
-        {opt && <OptionDetail d={d} o={opt} iata={iata} start={start} end={end} />}
+        {opt && <OptionDetail d={d} o={opt} iata={iata} start={start} end={end} cabin={cabin} />}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -209,13 +216,12 @@ function RouteMap({ d, data, sel }: { d: Destination; data: FlightData | undefin
 
 /* ================================================================== chosen option */
 
-function OptionDetail({ d, o, iata, start, end }: { d: Destination; o: Option; iata: string; start: string | null; end: string | null }) {
+function OptionDetail({ d, o, iata, start, end, cabin }: { d: Destination; o: Option; iata: string; start: string | null; end: string | null; cabin: Cabin }) {
   const { tr, lang } = useT();
   const fmtD = (iso: string) => new Date(iso + "T12:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
   const main = o.oneAirline ?? o.airlines[0]?.name;
   const code = o.airlines.find((a) => a.name === main)?.code;
-  const dates = start && end ? ` on ${start} through ${end}` : "";
-  const gf = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from PAR to ${iata}${dates}${main ? ` on ${main}` : ""}${o.via ? ` via ${o.via.iata}` : " nonstop"}`)}&curr=EUR&hl=${lang}`;
+  const gf = googleFlights({ iata, start, end, cabin, lang, airline: main, via: o.via?.iata ?? null, nonstop: !o.via });
   const ymd = (x: string) => x.slice(2).replace(/-/g, "");
   const sky = `https://www.skyscanner.fr/transport/vols/par/${iata.toLowerCase()}/${start && end ? `${ymd(start)}/${ymd(end)}/` : ""}?adultsv2=2&cabinclass=economy${o.via ? "" : "&preferdirects=true"}`;
   const kayak = `https://www.kayak.fr/flights/PAR-${iata}${start && end ? `/${start}/${end}` : ""}/2adults?sort=bestflight_a${code ? `&fs=airlines=${code}` : ""}${o.via ? `;layoverair=${o.via.iata}` : ";stops=0"}`;
@@ -246,6 +252,80 @@ function OptionDetail({ d, o, iata, start, end }: { d: Destination; o: Option; i
         <a href={sky} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Skyscanner</a>
         <a href={kayak} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Kayak</a>
         <a href={kiwi} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Kiwi</a>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== search bar */
+
+type Cabin = "e" | "p" | "b";
+const CABIN_Q: Record<Cabin, string> = { e: "", p: " premium economy", b: " business class" };
+
+/** A Google Flights search for exactly these dates, two adults, in euros. */
+function googleFlights({ iata, start, end, cabin, lang, airline, via, nonstop }: { iata: string; start: string | null; end: string | null; cabin: Cabin; lang: string; airline?: string | null; via?: string | null; nonstop?: boolean }) {
+  const q = `Flights from Paris to ${iata}${start ? ` on ${start}` : ""}${end ? ` through ${end}` : ""}${CABIN_Q[cabin]}${airline ? ` on ${airline}` : ""}${via ? ` via ${via}` : nonstop ? " nonstop" : ""}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}&curr=EUR&hl=${lang}&gl=FR`;
+}
+
+function SearchBar({ d, iata, place, start, end, cabin, onCabin, onDates, tripStart, tripEnd, via }: {
+  d: Destination; iata: string; place: string; start: string | null; end: string | null; cabin: Cabin;
+  onCabin: (c: Cabin) => void; onDates: (a: string | null, b: string | null) => void; tripStart: string | null; tripEnd: string | null; via?: string;
+}) {
+  const { tr, lang } = useT();
+  const { update } = useStore();
+  const nights = start && end ? Math.round((new Date(end + "T12:00").getTime() - new Date(start + "T12:00").getTime()) / 86400000) : null;
+  const changed = start !== tripStart || end !== tripEnd;
+  const gf = googleFlights({ iata, start, end, cabin, lang });
+  const ymd = (x: string) => x.slice(2).replace(/-/g, "");
+  const sky = `https://www.skyscanner.fr/transport/vols/par/${iata.toLowerCase()}/${start && end ? `${ymd(start)}/${ymd(end)}/` : ""}?adultsv2=2&cabinclass=${cabin === "b" ? "business" : cabin === "p" ? "premiumeconomy" : "economy"}`;
+  const kayak = `https://www.kayak.fr/flights/PAR-${iata}${start && end ? `/${start}/${end}` : ""}/2adults${cabin === "b" ? "/business" : cabin === "p" ? "/premium" : ""}?sort=bestflight_a`;
+  const shift = (days: number) => {
+    if (!start || !end) return;
+    const f = (x: string) => new Date(new Date(x + "T12:00").getTime() + days * 86400000).toISOString().slice(0, 10);
+    onDates(f(start), f(end));
+  };
+  return (
+    <div className="rounded-[20px] border border-line bg-white p-3 shadow-[var(--shadow-1)] md:p-4">
+      <div className="grid gap-2 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto] md:items-end">
+        <div className="flex items-center gap-2 rounded-[14px] bg-linen px-3 py-2.5">
+          <span className="text-[15px] font-bold">PAR</span>
+          <Icon name="plane" size={15} className="text-clay-500" />
+          <span className="text-[15px] font-bold">{iata}</span>
+          <span className="truncate text-[12.5px] text-ink-3">{place}</span>
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-[11.5px] font-semibold text-ink-3">{tr("Leave", "Aller")}</span>
+          <input type="date" className="field !py-2" value={start ?? ""} onChange={(e) => onDates(e.target.value || null, end)} />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[11.5px] font-semibold text-ink-3">{tr("Come back", "Retour")}{nights != null && nights > 0 ? <span className="font-normal"> · {tr(`${nights} nights`, `${nights} nuits`)}</span> : null}</span>
+          <input type="date" className="field !py-2" min={start ?? undefined} value={end ?? ""} onChange={(e) => onDates(start, e.target.value || null)} />
+        </label>
+        <div className="flex gap-1 rounded-[12px] bg-linen p-1" role="group" aria-label={tr("Cabin", "Classe")}>
+          {([["e", tr("Economy", "Éco")], ["p", tr("Premium", "Premium")], ["b", tr("Business", "Affaires")]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => onCabin(k)} aria-pressed={cabin === k} className={cx("rounded-[9px] px-2.5 py-1.5 text-[12.5px] font-semibold", cabin === k ? "bg-white shadow-sm" : "text-ink-3")}>{l}</button>
+          ))}
+        </div>
+        <a href={gf} target="_blank" rel="noreferrer" className="btn bg-clay-500 text-white hover:bg-clay-600">
+          <Icon name="search" size={16} /> {tr("See prices on Google Flights", "Voir les prix sur Google Flights")}
+        </a>
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px]">
+        <span className="text-ink-3">{tr("Return · prices in € · set 2 adults on the next page", "Aller-retour · prix en € · indiquez 2 adultes sur la page suivante")}</span>
+        <span className="flex gap-1">
+          <button onClick={() => shift(-1)} className="rounded-full bg-linen px-2 py-0.5 font-semibold" title={tr("Leave a day earlier", "Partir un jour plus tôt")}>−1 {tr("day", "j")}</button>
+          <button onClick={() => shift(1)} className="rounded-full bg-linen px-2 py-0.5 font-semibold" title={tr("Leave a day later", "Partir un jour plus tard")}>+1 {tr("day", "j")}</button>
+        </span>
+        {changed && tripStart && <button onClick={() => onDates(tripStart, tripEnd)} className="font-semibold text-ink-2 underline">{tr("Back to our dates", "Revenir à nos dates")}</button>}
+        {changed && start && nights != null && nights > 0 && (
+          <button onClick={() => update((p) => ({ ...p, trip: { ...p.trip, start, nights } }))} className="font-semibold text-clay-600 underline">{tr("Make these our trip dates", "En faire nos dates de voyage")}</button>
+        )}
+        <span className="ml-auto flex gap-1.5">
+          <span className="text-ink-4">{tr("Compare on", "Comparer sur")}</span>
+          <a href={sky} target="_blank" rel="noreferrer" className="font-semibold underline">Skyscanner</a>
+          <a href={kayak} target="_blank" rel="noreferrer" className="font-semibold underline">Kayak</a>
+        </span>
       </div>
     </div>
   );
@@ -406,15 +486,18 @@ function FlyBetter({ d }: { d: Destination }) {
     { icon: "suitcase", t: tr("One checked bag each", "Un bagage en soute chacun"), b: tr("Compare fares with bags included; a cheap fare plus two bags often costs more.", "Comparez avec bagages inclus : un tarif bas plus deux bagages coûte souvent plus.") },
     { icon: "sparkle", t: long ? tr("A lounge on the way", "Un salon en escale") : tr("Fly early, arrive for lunch", "Partir tôt, arriver pour déjeuner"), b: long ? tr("A day pass (about 35–60 € each) means a shower and a real meal between flights.", "Un pass (environ 35 à 60 € chacun) : douche et vrai repas entre deux vols.") : tr("A morning flight gives you a full first afternoon there.", "Un vol du matin vous donne tout le premier après-midi sur place.") },
   ];
+  const [open, setOpen] = useState<number | null>(null);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {tips.map((x) => (
-        <div key={x.t} className="rounded-[16px] bg-linen/70 p-4">
-          <Icon name={x.icon} size={18} className="text-clay-600" />
-          <p className="mt-2 text-[13.5px] font-semibold">{x.t}</p>
-          <p className="mt-1 text-[12.5px] leading-snug text-ink-2">{x.b}</p>
-        </div>
-      ))}
+    <div className="rounded-[16px] bg-linen/70 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="px-1 text-[12.5px] font-semibold text-ink-3">{tr("Fly better", "Voler mieux")}</span>
+        {tips.map((x, i) => (
+          <button key={x.t} onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors", open === i ? "bg-ink text-white" : "bg-white hover:bg-white/70")}>
+            <Icon name={x.icon} size={14} className={open === i ? "text-clay-300" : "text-clay-600"} />{x.t}
+          </button>
+        ))}
+      </div>
+      {open != null && <p className="mt-2.5 px-1 text-[13.5px] text-ink-2">{tips[open].b}</p>}
     </div>
   );
 }

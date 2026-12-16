@@ -12,18 +12,28 @@ import { cx } from "./ui";
 export function SourceLine({ ids, note, className }: { ids: SourceId[]; note?: ReactNode; className?: string }) {
   const { tr } = useT();
   return (
-    <p className={cx("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-ink-3", className)}>
-      <span>{tr("Source", "Source")}</span>
-      {ids.map((id, i) => (
-        <span key={id}>
-          <a href={SOURCES[id].url} target={SOURCES[id].url.startsWith("/") ? undefined : "_blank"} rel="noreferrer" className="font-medium text-ink-2 underline decoration-line underline-offset-2 hover:text-sage-700">
-            {SOURCES[id].name}
+    <div className={cx("flex flex-wrap items-center gap-1.5 rounded-[12px] border border-dashed border-line px-3 py-2 text-[12px] text-ink-3", className)}>
+      <span className="font-semibold text-ink-2">{tr("Where this comes from", "D'où ça vient")}</span>
+      {ids.map((id) => {
+        const src = SOURCES[id];
+        const ext = !src.url.startsWith("/");
+        const host = ext ? new URL(src.url).hostname : null;
+        return (
+          <a key={id} href={src.url} target={ext ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 font-medium text-ink-2 shadow-[0_0_0_1px_var(--color-line)] hover:text-sage-700">
+            {host ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`https://www.google.com/s2/favicons?domain=${host}&sz=32`} alt="" className="size-3.5 rounded-sm" loading="lazy" />
+            ) : (
+              <span className="size-2 rounded-full bg-sage-500" />
+            )}
+            {src.name}
+            {ext && <span aria-hidden className="text-ink-4">↗</span>}
           </a>
-          {i < ids.length - 1 ? "," : ""}
-        </span>
-      ))}
-      {note && <span>· {note}</span>}
-    </p>
+        );
+      })}
+      {note && <span className="min-w-0">· {note}</span>}
+      <a href="/sources" className="ml-auto font-semibold text-sage-700 hover:underline">{tr("How we check →", "Notre méthode →")}</a>
+    </div>
   );
 }
 

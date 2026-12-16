@@ -14,7 +14,8 @@ import { Empty, Modal, Skeleton, cx } from "@/components/ui";
 import { MapView, type MapPoint } from "@/components/MapView";
 import { SourceLine } from "@/components/Trust";
 import type { Sight, Spot } from "@/app/api/todo/route";
-import { commonsThumb, useTripDates } from "./decide";
+import { useTripDates } from "./decide";
+import { SafeImg, commonsSrcs } from "@/components/SafeImg";
 
 type Cat = "sights" | "nature" | "activities" | "restaurants" | "cafes" | "bars" | "shopping" | "dishes";
 
@@ -208,10 +209,7 @@ export function ThingsToDo({ d }: { d: Destination }) {
                 on ? "ring-[3px] ring-clay-400 ring-offset-2 ring-offset-ivory" : "hover:-translate-y-0.5",
               )}
             >
-              {cover && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={commonsThumb(cover.image!, 500)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-              )}
+              {cover && <SafeImg srcs={commonsSrcs(cover.image, 500)} alt="" fallback={<span />} className="!absolute inset-0 !bg-transparent opacity-70" imgClassName="group-hover:scale-105" />}
               <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
               <span className="relative flex h-full flex-col justify-between">
                 <Icon name={c.icon} size={18} className="opacity-90" />
@@ -263,7 +261,7 @@ export function ThingsToDo({ d }: { d: Destination }) {
         </div>
         {points.length > 0 && (
           <div className="xl:sticky xl:top-32 xl:self-start">
-            <MapView points={points} selected={hover} onSelect={(id) => setOpen(list.find((x) => x.key === id) ?? null)} className="h-[300px] xl:h-[560px]" />
+            <MapView points={points} maxZoom={13} selected={hover} onSelect={(id) => setOpen(list.find((x) => x.key === id) ?? null)} className="h-[300px] xl:h-[560px]" />
             <p className="mt-2 text-[12px] text-ink-3">{tr(`${points.length} on the map · tap a pin for details`, `${points.length} sur la carte · touchez un point`)}</p>
           </div>
         )}
@@ -298,8 +296,7 @@ function ThingCard({ t, d, want, onOpen, onHover }: { t: Thing; d: Destination; 
       <button onClick={onOpen} className="text-left">
         {t.image ? (
           <span className="relative block aspect-[4/3] overflow-hidden bg-linen">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={commonsThumb(t.image, 500)} alt={t.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+            <SafeImg srcs={commonsSrcs(t.image, 500)} alt={t.name} className="h-full w-full" imgClassName="group-hover:scale-105" fallback={<span className={cx("absolute inset-0 grid place-items-center text-white", C.tone)}><Icon name={C.icon} size={42} className="opacity-40" /></span>} />
             {fame && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-ink">{fame}</span>}
           </span>
         ) : (
@@ -369,8 +366,7 @@ function ThingSheet({ t, d, want, onClose }: { t: Thing | null; d: Destination; 
       <div className="overflow-hidden rounded-[20px] bg-white">
         {t.image ? (
           <div className="relative aspect-[16/9] bg-linen">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={commonsThumb(t.image, 960)} alt={t.name} className="h-full w-full object-cover" />
+            <SafeImg srcs={commonsSrcs(t.image, 960)} alt={t.name} className="h-full w-full" />
             <button onClick={onClose} className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-white/90" aria-label={tr("Close", "Fermer")}><Icon name="close" size={18} /></button>
           </div>
         ) : (
@@ -478,8 +474,7 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
           {cur ? (
             <>
               {things[i + 1] && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={commonsThumb(things[i + 1].image!, 500)} alt="" className="absolute inset-0 h-full w-full scale-95 rounded-[18px] object-cover opacity-40" />
+                <SafeImg srcs={commonsSrcs(things[i + 1].image, 500)} alt="" className="!absolute inset-0 scale-95 rounded-[18px] opacity-40" />
               )}
               <div
                 className="absolute inset-0 touch-none overflow-hidden rounded-[18px] bg-black shadow-xl"
@@ -488,8 +483,7 @@ function SwipeDeck({ d, things, want, onClose }: { d: Destination; things: Thing
                 onPointerMove={(e) => { if (start.current != null) setDx(e.clientX - start.current); }}
                 onPointerUp={() => { const v = dx; start.current = null; if (v > 90) decide(1); else if (v < -90) decide(-1); else setDx(0); }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={commonsThumb(cur.image!, 960)} alt={cur.name} className="pointer-events-none h-full w-full object-cover" draggable={false} />
+                <SafeImg srcs={commonsSrcs(cur.image, 960)} alt={cur.name} className="pointer-events-none h-full w-full" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                 <span className="absolute top-4 left-4 rounded-lg border-2 border-sage-300 px-2 py-0.5 text-[18px] font-bold text-sage-200" style={{ opacity: Math.max(0, dx / 90) }}>{tr("YES", "OUI")}</span>
                 <span className="absolute top-4 right-4 rounded-lg border-2 border-clay-300 px-2 py-0.5 text-[18px] font-bold text-clay-200" style={{ opacity: Math.max(0, -dx / 90) }}>{tr("NOPE", "BOF")}</span>

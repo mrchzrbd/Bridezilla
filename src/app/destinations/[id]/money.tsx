@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Destination } from "@/data/types";
 import { BIGMAC, BIGMAC_DATE, EUR_PER_USD } from "@/data/bigmac";
+import { PlugSocket } from "@/components/Plug";
 import { FRENCH_OK, knowhow, type Knowhow } from "@/data/knowhow";
 import { fmtMoney, fmtNum, useT } from "@/lib/i18n";
 import { priceLevel } from "@/lib/live";
@@ -191,11 +192,33 @@ export function KnowBefore({ d, month }: { d: Destination; month: number }) {
     "15": { en: "15%", fr: "15 %" },
     "20": { en: "18–20%, expected", fr: "18–20 %, attendu" },
   };
-  const tiles: { icon: IconName; label: string; big: string; small?: string; tone?: "good" | "warn" }[] = [];
+  const tiles: { icon: IconName; label: string; big: string; small?: string; tone?: "good" | "warn"; visual?: React.ReactNode; wide?: boolean }[] = [];
   if (k) {
-    tiles.push({ icon: "info", label: tr("Plugs", "Prises"), big: `${tr("Type", "Type")} ${k.plugs}`, small: noAdapter ? tr(`Your plugs fit · ${k.volts} V`, `Vos prises marchent · ${k.volts} V`) : tr(`Bring an adapter · ${k.volts} V`, `Prévoir un adaptateur · ${k.volts} V`), tone: noAdapter ? "good" : "warn" });
+    tiles.push({ icon: "info", label: tr("Plugs", "Prises"), big: `${tr("Type", "Type")} ${k.plugs}`, small: noAdapter ? tr(`Your plugs fit · ${k.volts} V`, `Vos prises marchent · ${k.volts} V`) : tr(`Bring an adapter · ${k.volts} V`, `Prévoir un adaptateur · ${k.volts} V`), tone: noAdapter ? "good" : "warn", wide: true,
+      visual: (
+        <div className="mt-2 flex items-end gap-2">
+          {letters.map((x) => (
+            <span key={x} className="flex flex-col items-center gap-0.5">
+              <PlugSocket type={x} ok={FRENCH_OK.has(x)} />
+              <span className="text-[10.5px] font-semibold text-ink-3">{x}</span>
+            </span>
+          ))}
+          <span className="mx-1 self-center text-ink-4">vs</span>
+          <span className="flex flex-col items-center gap-0.5 opacity-70">
+            <PlugSocket type="E" size={34} ok />
+            <span className="text-[10.5px] text-ink-3">{tr("home", "chez vous")}</span>
+          </span>
+        </div>
+      ) });
     tiles.push({ icon: "drop", label: tr("Tap water", "Eau du robinet"), big: k.water === "yes" ? tr("Drinkable", "Potable") : k.water === "mostly" ? tr("Mostly fine", "Souvent potable") : tr("Bottled only", "En bouteille"), small: k.water === "no" ? tr("Ice and salads too", "Glaçons et crudités aussi") : k.water === "mostly" ? tr("Ask locally", "Demandez sur place") : undefined, tone: k.water === "yes" ? "good" : k.water === "no" ? "warn" : undefined });
-    tiles.push({ icon: "car", label: tr("Driving", "Conduite"), big: k.left ? tr("On the left", "À gauche") : tr("On the right", "À droite"), small: k.left ? tr("Take it slow the first day", "Doucement le premier jour") : tr("Like at home", "Comme chez vous"), tone: k.left ? "warn" : undefined });
+    tiles.push({ icon: "car", label: tr("Driving", "Conduite"), big: k.left ? tr("On the left", "À gauche") : tr("On the right", "À droite"), small: k.left ? tr("Take it slow the first day", "Doucement le premier jour") : tr("Like at home", "Comme chez vous"), tone: k.left ? "warn" : undefined,
+      visual: (
+        <svg viewBox="0 0 80 28" className="mt-2 h-7 w-20" aria-hidden>
+          <rect x={0} y={4} width={80} height={20} rx={3} className="fill-ink/80" />
+          <line x1={4} y1={14} x2={76} y2={14} stroke="white" strokeDasharray="6 5" strokeWidth={1.4} />
+          <rect x={k.left ? 14 : 14} y={k.left ? 6.5 : 15.5} width={16} height={6} rx={2} className="fill-clay-400" />
+        </svg>
+      ) });
     tiles.push({ icon: "wallet", label: tr("Tipping", "Pourboire"), big: TIP[k.tip][lang], small: k.tip === "20" ? tr("Added to most bills", "S'ajoute à l'addition") : undefined });
     if (k.sos) tiles.push({ icon: "shield", label: tr("Emergency", "Urgences"), big: k.sos, small: tr("Save it in your phones", "À enregistrer dans vos téléphones") });
   }
@@ -206,12 +229,13 @@ export function KnowBefore({ d, month }: { d: Destination; month: number }) {
     small: tr(`${Math.round(sun.hours)} h of daylight`, `${Math.round(sun.hours)} h de jour`),
   });
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-[14px] border border-line bg-white p-3.5">
+        <div key={t.label} className={cx("rounded-[14px] border border-line bg-white p-3.5", t.wide && "col-span-2 sm:col-span-1 xl:col-span-2")}>
           <p className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><Icon name={t.icon} size={13} />{t.label}</p>
           <p className={cx("mt-1 text-[16px] leading-tight font-semibold", t.tone === "good" && "text-sage-700", t.tone === "warn" && "text-clay-600")}>{t.big}</p>
           {t.small && <p className="mt-0.5 text-[11.5px] text-ink-3">{t.small}</p>}
+          {t.visual}
         </div>
       ))}
     </div>

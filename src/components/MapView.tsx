@@ -31,6 +31,7 @@ export function MapView({
   selected,
   zoom,
   center,
+  maxZoom = 9,
 }: {
   points: MapPoint[];
   route?: boolean;
@@ -39,7 +40,10 @@ export function MapView({
   selected?: string | null;
   zoom?: number;
   center?: [number, number];
+  /** how close fitting the points may zoom: 9 for a region, 14 for a town */
+  maxZoom?: number;
 }) {
+  const fitted = useRef("");
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -107,16 +111,20 @@ export function MapView({
         }
       } else if (src) src.setData({ ...line, geometry: { ...line.geometry, coordinates: [] } });
 
+      // refit only when the set of points changes, not on hover
+      const key = points.map((p) => p.id).join("|");
+      if (key === fitted.current) return;
+      fitted.current = key;
       if (points.length > 1 && !center) {
         const b = new ml.LngLatBounds();
         points.forEach((p) => b.extend([p.lon, p.lat]));
-        m.fitBounds(b, { padding: 60, maxZoom: 9, duration: 600 });
-      } else if (points.length === 1 && !center) m.flyTo({ center: [points[0].lon, points[0].lat], zoom: zoom ?? 8, duration: 600 });
+        m.fitBounds(b, { padding: 60, maxZoom, duration: 600 });
+      } else if (points.length === 1 && !center) m.flyTo({ center: [points[0].lon, points[0].lat], zoom: zoom ?? Math.min(maxZoom + 2, 15), duration: 600 });
     });
     return () => {
       cancelled = true;
     };
-  }, [points, ready, route, selected, onSelect, center, zoom]);
+  }, [points, ready, route, selected, onSelect, center, zoom, maxZoom]);
 
   return (
     <div className={cx("relative overflow-hidden rounded-[var(--radius-lg)] bg-linen", className)}>
