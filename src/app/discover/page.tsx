@@ -12,6 +12,8 @@ import { IDS, sectionHref, type SectionId } from "./nav";
 import { Overview } from "./Overview";
 import { BudgetSection, CompareSection, EntrySection, MapSection, WhenSection } from "./Sections";
 import { InspirationSection } from "./Inspiration";
+import { Builder } from "./Builder";
+import { IdeasSection, TripsSection } from "./Ideas";
 
 
 /**
@@ -33,15 +35,18 @@ function Hub() {
   const raw = sp.get("s") as SectionId | null;
   // old links with filters but no section land on the full list
   const legacy = !raw && ["q", "v", "vibe", "r", "region", "b", "h", "direct", "visa", "warm", "easy", "c", "view", "sort"].some((k) => sp.has(k));
-  const section: SectionId = raw && IDS.includes(raw) ? raw : legacy ? "places" : "overview";
+  const section: SectionId = raw && IDS.includes(raw) ? raw : legacy ? "places" : "build";
   const tripMonth = s.trip.start ? Number(s.trip.start.slice(5, 7)) : 7;
   const m = Number(sp.get("m")?.split(",")[0]);
   const month = m >= 1 && m <= 12 ? m : tripMonth;
   const monthParam = sp.get("m") ? month : null;
 
   const items: { id: SectionId; label: string; count?: number }[] = [
-    { id: "overview", label: tr("Discover", "Découvrir") },
-    { id: "places", label: tr("Catalogue", "Catalogue"), count: ALL.length },
+    { id: "build", label: tr("Build a trip", "Composer un voyage") },
+    { id: "trips", label: tr("Our trips", "Nos voyages"), count: Object.keys(s.trips ?? {}).length || undefined },
+    { id: "ideas", label: tr("Ideas", "Idées"), count: ALL.length },
+    { id: "overview", label: tr("Dashboard", "Tableau de bord") },
+    { id: "places", label: tr("Catalogue", "Catalogue") },
     { id: "map", label: tr("Map", "Carte") },
     { id: "when", label: tr("When to go", "Quand partir") },
     { id: "budget", label: tr("Budget", "Budget") },
@@ -80,6 +85,9 @@ function Hub() {
       </nav>
 
       <div className="min-w-0">
+        {section === "build" && <Builder />}
+        {section === "trips" && <TripsSection month={month} />}
+        {section === "ideas" && <IdeasSection month={month} />}
         {section === "overview" && <Overview month={month} />}
         {section === "collections" && <Overview month={month} />}
         {section === "places" && <Workspace />}

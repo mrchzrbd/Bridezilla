@@ -1,5 +1,6 @@
 "use client";
 
+import { destQuery } from "@/lib/useDest";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
@@ -64,7 +65,7 @@ interface TodoData { pages: { page: string; lat: number; lon: number }[]; listin
 /** One list of everything there is to do, from the guide, Wikidata, OpenStreetMap and the editorial picks. */
 export function useThings(d: Destination) {
   const { lang } = useT();
-  const q = useFetch<TodoData>(`/api/todo?dest=${d.id}`);
+  const q = useFetch<TodoData>(`/api/todo?${destQuery(d)}`);
   const things = useMemo(() => {
     const out: Thing[] = [];
     const seen = new Set<string>();

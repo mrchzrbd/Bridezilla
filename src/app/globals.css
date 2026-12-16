@@ -352,3 +352,10 @@
 .route-dash { animation: route-dash 1.6s linear infinite; }
 @keyframes route-dash { to { stroke-dashoffset: -3.8; } }
 @media (prefers-reduced-motion: reduce) { .route-dash { animation: none; } }
+
+.spinner {
+  display: inline-block; width: 14px; height: 14px; border-radius: 9999px;
+  border: 2px solid color-mix(in oklab, currentColor 25%, transparent); border-top-color: currentColor;
+  animation: hq-spin 0.7s linear infinite;
+}
+@keyframes hq-spin { to { transform: rotate(360deg); } }

@@ -48,7 +48,7 @@ export function bestLevelFor(d: Destination, nights: number, budget: number): Le
 import { NAME_FR } from "@/data/fr";
 
 export function dname(d: Destination, lang: Lang) {
-  return (lang === "fr" && NAME_FR[d.id]) || d.name;
+  return (lang === "fr" && (d.trip?.nameFr || NAME_FR[d.id])) || d.name;
 }
 
 export function tagline(d: Destination, lang: Lang) {

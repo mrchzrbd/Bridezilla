@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
 import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
@@ -27,12 +27,16 @@ export function commonsThumb(file: string, w: 330 | 500 | 960 = 500) {
 export const guideUrl = (d: Destination) => `/api/guide?pages=${encodeURIComponent(d.guidePages.join(","))}`;
 
 /** The couple's own trip dates: first day and the day they fly home. */
+/** The destination the page is showing; a built trip brings its own number of nights. */
+export const PageDest = createContext<Destination | null>(null);
 export function useTripDates() {
   const { s } = useStore();
+  const pd = useContext(PageDest);
+  const nightsN = pd?.trip?.nights || s.trip.nights;
   const start = s.trip.start || null;
-  const end = start ? new Date(new Date(start + "T12:00").getTime() + s.trip.nights * 86400000).toISOString().slice(0, 10) : null;
+  const end = start ? new Date(new Date(start + "T12:00").getTime() + nightsN * 86400000).toISOString().slice(0, 10) : null;
   const month = start ? Number(start.slice(5, 7)) : 7;
-  return { start, end, month, nights: s.trip.nights };
+  return { start, end, month, nights: nightsN };
 }
 
 const VISA_TONE: Record<VisaLevel, string> = { easy: "bg-sage-100 text-sage-800", online: "bg-ochre-50 text-[#5d4310]", arrival: "bg-ochre-50 text-[#5d4310]", hard: "bg-clay-100 text-clay-800", unknown: "bg-linen text-ink-2" };

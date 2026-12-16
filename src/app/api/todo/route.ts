@@ -1,5 +1,4 @@
-import { cached, fail, getJson, UA } from "@/lib/server";
-import { BY_ID } from "@/data/destinations";
+import { cached, fail, getJson, placeFromQuery, UA } from "@/lib/server";
 import { fillImages, listingsOf, loadPages } from "@/lib/guide";
 import type { Listing } from "@/lib/wikivoyage";
 
@@ -142,18 +141,18 @@ async function spots(centre: [number, number], page: string): Promise<Spot[]> {
 }
 
 export async function GET(req: Request) {
-  const d = BY_ID[new URL(req.url).searchParams.get("dest") ?? ""];
-  if (!d) return fail("unknown dest", 400);
+  const d = await placeFromQuery(new URL(req.url).searchParams);
+  if (!d) return fail("unknown place", 400);
   try {
-    const found = await loadPages(d.guidePages.slice(0, 3));
+    const found = await loadPages(d.pages.slice(0, 4));
     const listings = listingsOf(found).filter((l) => l.kind !== "sleep");
     await fillImages(listings);
     const centres = found
-      .map((p, i) => ({ page: p.title, c: centreOf(listings, p.title) ?? (i === 0 ? (d.photoAt ?? [d.lat, d.lon]) : null) }))
+      .map((p, i) => ({ page: p.title, c: centreOf(listings, p.title) ?? (d.pts?.[d.pages.indexOf(p.title)] ?? (i === 0 ? d.home : null)) }))
       .filter((x): x is { page: string; c: [number, number] } => !!x.c);
     const [sightLists, spotLists] = await Promise.all([
       Promise.all(centres.map((x) => famous(x.c, x.page, 18).catch(() => [] as Sight[]))),
-      Promise.all(centres.slice(0, 2).map((x) => spots(x.c, x.page))),
+      Promise.all(centres.slice(0, 3).map((x) => spots(x.c, x.page))),
     ]);
     const seen = new Set<string>();
     const sights = sightLists.flat().filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true))).sort((a, b) => b.fame - a.fame);

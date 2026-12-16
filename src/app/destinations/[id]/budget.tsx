@@ -25,8 +25,8 @@ const PARTS: { k: string; icon: IconName; en: string; fr: string; color: string 
 export function BudgetBuilder({ d }: { d: Destination }) {
   const { tr, lang } = useT();
   const { s } = useStore();
-  const { start, end, month } = useTripDates();
-  const [nights, setNights] = useState(s.trip.nights);
+  const { start, end, month, nights: tripNights } = useTripDates();
+  const [nights, setNights] = useState(tripNights);
   const [hotel, setHotel] = useState<Level>(s.trip.level);
   const [food, setFood] = useState<Food>(s.trip.level === "luxury" ? "fine" : s.trip.level === "budget" ? "local" : "mix");
   const [fun, setFun] = useState(4);

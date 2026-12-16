@@ -1,5 +1,6 @@
 "use client";
 
+import { destQuery } from "@/lib/useDest";
 import { useState } from "react";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
@@ -53,11 +54,11 @@ export function Flights({ d }: { d: Destination }) {
   const start = dates.start ?? trip.start, end = dates.end ?? trip.end;
   const month = start ? Number(start.slice(5, 7)) : trip.month;
   const ym = start ? start.slice(0, 7) : null;
-  const { data, loading, error } = useFetch<FlightData>(`/api/flights?dest=${d.id}${ym ? `&month=${ym}` : ""}`);
+  const { data, loading, error } = useFetch<FlightData>(`/api/flights?${destQuery(d)}${ym ? `&month=${ym}` : ""}`);
   const [sel, setSel] = useState(0);
   const options = data?.options ?? [];
   const opt = options[sel] ?? options[0];
-  const iata = DEST_AIRPORT[d.id] ?? "";
+  const iata = d.airport ?? DEST_AIRPORT[d.id] ?? "";
   const place = dname(d, lang).split(/ & | et | and /)[0];
 
   return (
@@ -505,6 +506,6 @@ function FlyBetter({ d }: { d: Destination }) {
 export function useFlightOptions(d: Destination) {
   const { start } = useTripDates();
   const ym = start ? start.slice(0, 7) : null;
-  return useFetch<FlightData>(`/api/flights?dest=${d.id}${ym ? `&month=${ym}` : ""}`);
+  return useFetch<FlightData>(`/api/flights?${destQuery(d)}${ym ? `&month=${ym}` : ""}`);
 }
 

@@ -60,6 +60,11 @@ export function photoUrl(p: Photo, want = 960) {
 }
 /** The hand-picked photo, or the curated search result; if the build could not reach Commons, the pick is built from its file name. */
 export const heroOf = (d: Destination): Photo | null => {
+  if (d.trip) {
+    if (!d.heroFile) return null;
+    const n = encodeURIComponent(d.heroFile.replace(/ /g, "_"));
+    return { t: `https://commons.wikimedia.org/wiki/Special:FilePath/${n}?width=1280`, w: 1280, h: 850, a: "Wikimedia Commons", l: "see source", p: `https://commons.wikimedia.org/wiki/File:${n}`, c: "" };
+  }
   const live = LIVE.hero[d.id];
   const file = HERO_FILES[d.id];
   if (!file || (live && decodeURIComponent(live.p).replace(/_/g, " ").endsWith(file))) return live ?? null;
@@ -85,6 +90,7 @@ export function useGallery(id: string) {
 
 /** NASA 25-year rain, humidity and cloud, with Open-Meteo highs and lows when available. */
 export function climateOf(d: Destination): (Climate & { tempSource: SourceId }) | null {
+  if (d.climateLive) return { ...d.climateLive, tempSource: "openmeteo" };
   const c = LIVE.climate[d.id];
   if (!c) return null;
   const t = LIVE.temps?.[d.id];

@@ -103,6 +103,8 @@ export interface SharedState {
   inspo?: InspoItem[];
   /** day-by-day plans the couple edited, per destination */
   itin?: Record<string, DayPlan>;
+  /** trips the couple built themselves from any places (id "t-…") */
+  trips?: Record<string, import("./trips").TripPlan>;
 }
 
 export interface DaySlot { am?: string; pm?: string; eve?: string }

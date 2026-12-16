@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { registerTrips } from "./tripRegistry";
 import {
   INITIAL_LOCAL,
   emptyPlanning,
@@ -94,6 +95,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(s);
   latest.current = s;
+  // trips the couple built become lookups like any catalogue place, before children render
+  registerTrips(s.trips);
 
   /* ---------- load ---------- */
   useEffect(() => {

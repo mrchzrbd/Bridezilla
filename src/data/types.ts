@@ -120,4 +120,12 @@ export interface Destination {
   fr?: { tagline?: string; description?: string };
   /** honest warnings */
   watchOut?: string[];
+  /** main arrival airport (IATA) when known */
+  airport?: string;
+  /** set when the couple built this trip themselves (stops + nights) */
+  trip?: { stops: import("@/lib/trips").TripStop[]; months: number[]; nights: number; nameFr?: string; airport: string | null; homeAirport: string | null };
+  /** Commons file for the hero photo of a built trip */
+  heroFile?: string | null;
+  /** live climate of a built trip's first stop (Open-Meteo) */
+  climateLive?: { hi: number[]; lo: number[]; rain: number[]; hum: number[]; cloud: number[] };
 }

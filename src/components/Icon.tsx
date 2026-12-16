@@ -68,6 +68,9 @@ const P: Record<string, string> = {
   temp: "M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z",
   languages: "M5 8h8M9 5v3M7 8c0 4 3 7 6 8M11 8c0 3-3 7-7 8M13 20l4-9 4 9M14.5 17h5",
   menu: "M4 6h16M4 12h16M4 18h16",
+  train: "M6 4h12a1 1 0 0 1 1 1v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a1 1 0 0 1 1-1zM5 11h14M8 21l1.5-3M16 21l-1.5-3M8.5 14.5h.01M15.5 14.5h.01",
+  boat: "M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l-1-4h16l-1 4M12 10V3l5 4h-5",
+  moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
 };
 
 export type IconName = keyof typeof P;

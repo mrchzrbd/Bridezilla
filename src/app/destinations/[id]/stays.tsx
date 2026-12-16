@@ -1,4 +1,5 @@
 "use client";
+import { destQuery } from "@/lib/useDest";
 import { viaCache } from "@/components/SafeImg";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -91,7 +92,7 @@ export function LiveStays({ d }: { d: Destination }) {
   const { start, end, nights, month } = useTripDates();
   const gallery = useGallery(d.id);
   const fallbackPics = gallery.photos.map((p) => photoUrl(p, 500));
-  const { data, loading, error } = useFetch<{ areas: Area[]; source: string }>(`/api/hotels?dest=${d.id}`);
+  const { data, loading, error } = useFetch<{ areas: Area[]; source: string }>(`/api/hotels?${destQuery(d)}`);
   const areas = data?.areas ?? [];
   const [areaIx, setAreaIx] = useState(0);
   const area = areas[Math.min(areaIx, Math.max(0, areas.length - 1))];
@@ -547,7 +548,7 @@ export function SplitStay({ d }: { d: Destination }) {
   const { tr, lang } = useT();
   const { s } = useStore();
   const { nights } = useTripDates();
-  const { data } = useFetch<{ areas: Area[] }>(`/api/hotels?dest=${d.id}`);
+  const { data } = useFetch<{ areas: Area[] }>(`/api/hotels?${destQuery(d)}`);
   const places = d.guidePages.slice(0, 3);
   const [split, setSplit] = useState<number[]>(() => {
     const n = places.length;

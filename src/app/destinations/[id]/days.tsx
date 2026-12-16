@@ -36,7 +36,7 @@ export function DayPlanner({ d }: { d: Destination }) {
   const listings = useMemo(() => guide.data?.listings ?? [], [guide.data]);
   const byName = useMemo(() => new Map(listings.map((l) => [l.name, l])), [listings]);
   const saved = s.itin?.[d.id];
-  const defNights = Math.max(5, Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 5)));
+  const defNights = d.trip ? Math.max(5, d.trip.nights) : Math.max(5, Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 5)));
   const [nightsLocal, setNightsLocal] = useState(saved?.nights ?? defNights);
   const nights = saved?.nights ?? nightsLocal;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { destQuery } from "@/lib/useDest";
 import { useMemo, useState } from "react";
 import type { Destination } from "@/data/types";
 import { useT, fmtNum } from "@/lib/i18n";
@@ -19,7 +20,7 @@ const taImg = (u: string | null) => (u ? `${u.split("?")[0]}?w=600&h=-1&s=1` : n
 /** What travellers say: hotel scores from Tripadvisor, the sights the world talks about, real trip reports on video. */
 export function Reviews({ d }: { d: Destination }) {
   const { tr, lang } = useT();
-  const hotels = useFetch<{ areas: Area[] }>(`/api/hotels?dest=${d.id}`);
+  const hotels = useFetch<{ areas: Area[] }>(`/api/hotels?${destQuery(d)}`);
   const { things } = useThings(d);
   const all = useMemo(() => (hotels.data?.areas ?? []).flatMap((a) => a.hotels).filter((h) => h.rating != null), [hotels.data]);
   const reviews = all.reduce((a, h) => a + h.reviews, 0);

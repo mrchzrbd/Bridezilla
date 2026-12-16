@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BY_ID } from "@/data/destinations";
+import { useDest } from "@/lib/useDest";
 import { REGION_FR, VIBE_FR, VIBE_LABELS, type Destination, type Level, type Vibe } from "@/data/types";
 import { useStore } from "@/lib/store";
 import { MONTHS, MONTHS_LONG, fmtMoney, fmtNum, useT } from "@/lib/i18n";
@@ -27,7 +27,7 @@ import { LiveStays } from "./stays";
 import { BeforeYouGo, Phrasebook, SmartPacking } from "./kit";
 import { Romance } from "./romance";
 import { HowTo } from "./howto";
-import { DecisionBar, MapSection, Videos, WhereToStay } from "./decide";
+import { DecisionBar, MapSection, PageDest, Videos, WhereToStay } from "./decide";
 import { ThingsToDo } from "./todo";
 import { Flights } from "./flights";
 import { Reviews } from "./reviews";
@@ -42,7 +42,34 @@ import { useForYou } from "@/lib/suggest";
 type Tab = "overview" | "weather" | "budget" | "entry" | "places" | "practical" | "similar";
 
 export function DestinationGuide({ id }: { id: string }) {
-  const d = BY_ID[id];
+  const d = useDest(id);
+  const { ready } = useStore();
+  if (!d) {
+    return (
+      <div className="mx-auto max-w-xl py-24 text-center">
+        {ready ? (
+          <>
+            <p className="display text-[30px]">Trip not found</p>
+            <a href="/discover" className="btn btn-primary mt-6">Build a trip</a>
+          </>
+        ) : (
+          <div className="skeleton mx-auto h-10 w-64" />
+        )}
+      </div>
+    );
+  }
+  return <Guide key={d.id} d={d} />;
+}
+
+function Guide({ d }: { d: Destination }) {
+  return (
+    <PageDest.Provider value={d}>
+      <GuideBody d={d} />
+    </PageDest.Provider>
+  );
+}
+
+function GuideBody({ d }: { d: Destination }) {
   const { s, me, partner, update, toast } = useStore();
   const { tr, lang } = useT();
   const [tab, setTab] = useState<Tab>("overview");
