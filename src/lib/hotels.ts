@@ -68,6 +68,9 @@ const asGeo = (v: string) => (/^\d+$/.test(v) ? `g${v}` : /^g\d+$/.test(v) ? v :
 
 interface Candidate { geo: string; exact: boolean }
 
+/** Tripadvisor country IDs Wikidata lacks (checked by hand on Tripadvisor). */
+const COUNTRY_GEO: Record<string, string> = { CN: "g294211" };
+
 /** Tripadvisor locations for one Wikivoyage page: its own ID first, then its parents', then well-known places nearby. */
 async function candidates(page: string, fallback: [number, number]): Promise<{ list: Candidate[]; at: [number, number] }> {
   const title = page.replace(/"/g, "");
@@ -77,6 +80,9 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
     sparql(`SELECT ?own ?c WHERE { ${page_} OPTIONAL { ?i wdt:P3134 ?own } OPTIONAL { ?i wdt:P625 ?c } } LIMIT 10`).catch(() => []),
     sparql(`SELECT ?up WHERE { ${page_} ?i wdt:P131+ ?p . ?p wdt:P3134 ?up } LIMIT 10`).catch(() => []),
   ]);
+  // last resort: the whole country, whose top hotels name their town's ID in their URLs
+  const countryRows = await sparql(`SELECT ?up ?iso WHERE { ${page_} ?i wdt:P17 ?co . ?co wdt:P297 ?iso . OPTIONAL { ?co wdt:P3134 ?up } } LIMIT 3`).catch(() => []);
+  const countryGeo = countryRows.map((r) => r.up?.value ?? COUNTRY_GEO[r.iso?.value ?? ""]).filter(Boolean);
   const rows = [...ownRows, ...upRows];
   const list: Candidate[] = [];
   let at = fallback;
@@ -93,10 +99,13 @@ async function candidates(page: string, fallback: [number, number]): Promise<{ l
   const near = await sparql(`SELECT ?ta ?sl WHERE {
     SERVICE wikibase:around { ?i wdt:P625 ?c . bd:serviceParam wikibase:center "Point(${at[1]} ${at[0]})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "25" . }
     ?i wdt:P3134 ?ta ; wikibase:sitelinks ?sl . FILTER(?sl > 4)
+    FILTER(REGEX(STR(?ta), "^g?[0-9]+$"))
   } ORDER BY DESC(?sl) LIMIT 4`).catch(() => []);
   near.forEach((r) => add(r.ta?.value, false));
   rows.forEach((r) => add(r.up?.value, false));
-  return { list: list.slice(0, 6), at };
+  const out = list.slice(0, 6);
+  for (const v of countryGeo) { const g = asGeo(v); if (g && !out.some((c) => c.geo === g)) out.push({ geo: g, exact: false }); }
+  return { list: out, at };
 }
 
 const big = (u?: string) => (u ? u.replace(/\?.*$/, "") : null);
