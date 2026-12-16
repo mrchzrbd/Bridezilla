@@ -71,12 +71,13 @@ interface Candidate { geo: string; exact: boolean }
 /** Tripadvisor locations for one Wikivoyage page: its own ID first, then its parents', then well-known places nearby. */
 async function candidates(page: string, fallback: [number, number]): Promise<{ list: Candidate[]; at: [number, number] }> {
   const title = page.replace(/"/g, "");
-  const rows = await sparql(`SELECT ?own ?up ?c WHERE {
-    ?a schema:about ?i ; schema:isPartOf <https://en.wikivoyage.org/> ; schema:name "${title}"@en .
-    OPTIONAL { ?i wdt:P3134 ?own }
-    OPTIONAL { ?i wdt:P625 ?c }
-    OPTIONAL { ?i wdt:P131+ ?p . ?p wdt:P3134 ?up }
-  } LIMIT 40`).catch(() => []);
+  // the page's own ID first, in a light query (walking up the parents can time out on big cities)
+  const page_ = `?a schema:about ?i ; schema:isPartOf <https://en.wikivoyage.org/> ; schema:name "${title}"@en .`;
+  const [ownRows, upRows] = await Promise.all([
+    sparql(`SELECT ?own ?c WHERE { ${page_} OPTIONAL { ?i wdt:P3134 ?own } OPTIONAL { ?i wdt:P625 ?c } } LIMIT 10`).catch(() => []),
+    sparql(`SELECT ?up WHERE { ${page_} ?i wdt:P131+ ?p . ?p wdt:P3134 ?up } LIMIT 10`).catch(() => []),
+  ]);
+  const rows = [...ownRows, ...upRows];
   const list: Candidate[] = [];
   let at = fallback;
   for (const r of rows) {

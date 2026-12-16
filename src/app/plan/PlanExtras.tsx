@@ -21,11 +21,29 @@ function tripDays(start: string | null, nights: number) {
   return Array.from({ length: nights + 1 }, (_, i) => new Date(d0.getTime() + i * 86400000).toISOString().slice(0, 10));
 }
 
+/** Nights of the trip: a single built trip they locked brings its own. */
+export function planNights(destIds: string[], fallback: number) {
+  const d = destIds.length === 1 ? BY_ID[destIds[0]] : undefined;
+  return d?.trip?.nights || fallback;
+}
+
+/** Each place they sleep in, in order: the stops of a built trip, or the catalogue places. */
+function legsOf(chosen: Destination[], lang: "en" | "fr") {
+  return chosen.flatMap((d) =>
+    d.trip
+      ? d.trip.stops.map((st, i) => ({ id: `${d.id}:${i}`, label: st.snap.name[lang], lat: st.snap.lat, lon: st.snap.lon, nights: st.nights }))
+      : [{ id: d.id, label: dname(d, lang), lat: d.lat, lon: d.lon, nights: 0 }],
+  );
+}
+
 /* ------------------------------------------------------------------ */
 export function Itinerary({ onOpen }: { onOpen: (i: PlanItem) => void }) {
   const { s, update } = useStore();
   const { tr, L, lang } = useT();
-  const days = tripDays(s.trip.start, s.trip.nights);
+  const days = tripDays(s.trip.start, planNights(s.choice.destIds, s.trip.nights));
+  // which stop each night is spent in, when the stops carry nights
+  const legs = legsOf(s.choice.destIds.map((id) => BY_ID[id]).filter(Boolean), lang);
+  const where: string[] = legs.every((l) => l.nights) ? legs.flatMap((l) => Array(l.nights).fill(l.label)) : [];
   const unscheduled = s.items.filter((i) => !i.date || (days.length && !days.includes(i.date) && i.kind !== "stay"));
   if (!days.length) return <Empty icon="calendar" title={tr("Set a start date first", "Indiquez d'abord une date de départ")} action={<Link className="btn btn-primary" href="/account#trip">{tr("Set dates", "Choisir les dates")}</Link>} />;
   const stayOn = (day: string) => s.items.find((i) => i.kind === "stay" && i.date && i.date <= day && (i.endDate ? day < i.endDate : day === i.date) && i.status !== "idea");
@@ -41,7 +59,10 @@ export function Itinerary({ onOpen }: { onOpen: (i: PlanItem) => void }) {
               <div className="card min-w-0 flex-1 p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-semibold capitalize">{fmtDate(day, lang, { weekday: "long", day: "numeric", month: "long" })}</p>
-                  {stay && <span className="badge badge-sage"><Icon name="bed" size={12} /> {stay.title}</span>}
+                  <span className="flex flex-wrap gap-1.5">
+                    {where[n] && <span className="badge"><Icon name="pin" size={12} /> {where[n]}{n > 0 && where[n - 1] && where[n - 1] !== where[n] ? ` · ${tr("travel day", "jour de trajet")}` : ""}</span>}
+                    {stay && <span className="badge badge-sage"><Icon name="bed" size={12} /> {stay.title}</span>}
+                  </span>
                 </div>
                 {list.length ? (
                   <ul className="mt-3 space-y-2">
@@ -97,21 +118,23 @@ export function Route({ onOpen }: { onOpen: (i: PlanItem) => void }) {
   const [sel, setSel] = useState<string | null>(null);
   const chosen = s.choice.destIds.map((id) => BY_ID[id]).filter(Boolean);
   const placed = s.items.filter((i) => i.lat != null && i.lon != null);
+  const legs = useMemo(() => legsOf(chosen, lang), [chosen, lang]);
   const points: MapPoint[] = useMemo(
     () => [
-      ...chosen.map((d, n) => ({ id: d.id, lat: d.lat, lon: d.lon, label: dname(d, lang), tone: "ink" as const, number: n + 1 })),
+      ...legs.map((l, n) => ({ id: l.id, lat: l.lat, lon: l.lon, label: l.label, tone: "ink" as const, number: n + 1 })),
       ...placed.map((i) => ({ id: i.id, lat: i.lat!, lon: i.lon!, label: i.title, tone: i.status === "booked" || i.status === "confirmed" ? ("sage" as const) : ("clay" as const) })),
     ],
-    [chosen, placed, lang],
+    [legs, placed],
   );
   if (!points.length) return <Empty icon="map" title={tr("Nothing on the map yet", "Rien sur la carte pour l'instant")} body={tr("Lock a destination and save places from its guide: they appear here.", "Validez une destination et enregistrez des adresses depuis son guide : elles apparaîtront ici.")} />;
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <MapView points={points} route={chosen.length > 1} className="h-[62svh] min-h-[420px]" selected={sel} onSelect={(id) => { setSel(id); const it = s.items.find((x) => x.id === id); if (it) onOpen(it); }} />
+      <MapView points={points} route={legs.length > 1} className="h-[62svh] min-h-[420px]" selected={sel} onSelect={(id) => { setSel(id); const it = s.items.find((x) => x.id === id); if (it) onOpen(it); }} />
       <div className="card max-h-[62svh] overflow-y-auto p-4">
         {chosen.map((d, n) => (
           <div key={d.id} className="mb-4">
             <p className="mb-2 flex items-center gap-2 font-semibold"><span className="num grid h-6 w-6 place-items-center rounded-full bg-ink text-[12px] text-ivory">{n + 1}</span>{dname(d, lang)}</p>
+            {d.trip && <p className="mb-2 pl-8 text-[13px] text-ink-3">{d.trip.stops.map((st) => `${st.snap.name[lang]} · ${st.nights} ${tr("n.", "n.")}`).join(" → ")}</p>}
             <ul className="space-y-1 pl-8 text-[13.5px]">
               {s.items.filter((i) => i.destId === d.id).map((i) => (
                 <li key={i.id}><button className="text-left hover:underline" onClick={() => onOpen(i)}>{i.title}</button></li>
@@ -133,7 +156,7 @@ export function Budget() {
   const paid = s.items.reduce((a, i) => a + (i.paid ?? 0), 0);
   const ideas = s.items.filter((i) => ["idea", "shortlisted"].includes(i.status)).reduce((a, i) => a + (i.cost ?? 0), 0);
   const estimate = s.choice.destIds.length
-    ? s.choice.destIds.reduce((a, id) => a + estimateTotal(BY_ID[id], Math.round(s.trip.nights / s.choice.destIds.length), s.trip.level), 0)
+    ? s.choice.destIds.filter((id) => BY_ID[id]).reduce((a, id) => a + estimateTotal(BY_ID[id], Math.round(s.trip.nights / s.choice.destIds.length), s.trip.level), 0)
     : null;
   const left = s.trip.budget - planned;
   const byKind = ITEM_KINDS.map((k) => ({ k, v: committed.filter((i) => i.kind === k).reduce((a, i) => a + (i.cost ?? 0), 0) })).filter((x) => x.v > 0);

@@ -35,7 +35,9 @@ export function flightPerPerson(d: Destination, level: Level) {
 }
 
 /** Estimated total for the couple: stay, food, activities, local transport and 2 return flights. */
+/** A trip the couple built carries its own nights; catalogue places use the nights asked for. */
 export function estimateTotal(d: Destination, nights: number, level: Level) {
+  if (d.trip?.nights) nights = d.trip.nights;
   return nights * d.dailyCost[level] + 2 * flightPerPerson(d, level);
 }
 

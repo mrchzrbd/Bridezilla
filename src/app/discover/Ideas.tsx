@@ -53,7 +53,7 @@ export function IdeasSection({ month }: { month: number }) {
             {tr("Hand-picked places and combinations. Tap one to make it your own trip, then add, swap or drop any stop.", "Des lieux et combinaisons choisis à la main. Touchez-en un pour en faire votre voyage, puis ajoutez, changez ou retirez des étapes.")}
           </p>
         </div>
-        <Link href="/discover" className="btn btn-primary"><Icon name="plus" size={16} /> {tr("Start from a blank trip", "Partir d'une page blanche")}</Link>
+        <Link href="/discover?s=build" className="btn btn-primary"><Icon name="plus" size={16} /> {tr("Start from a blank trip", "Partir d'une page blanche")}</Link>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +122,7 @@ export function TripsSection({ month }: { month: number }) {
       <div className="grid place-items-center rounded-[24px] border border-dashed border-line p-10 text-center">
         <p className="display text-[26px]">{tr("No trip yet", "Pas encore de voyage")}</p>
         <p className="mt-1 text-[14px] text-ink-2">{tr("Type a first place, it takes ten seconds.", "Tapez un premier lieu, ça prend dix secondes.")}</p>
-        <Link href="/discover" className="btn btn-primary mt-4">{tr("Build a trip", "Composer un voyage")}</Link>
+        <Link href="/discover?s=build" className="btn btn-primary mt-4">{tr("Build a trip", "Composer un voyage")}</Link>
       </div>
     );
   return (

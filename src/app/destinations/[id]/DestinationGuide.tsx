@@ -50,7 +50,7 @@ export function DestinationGuide({ id }: { id: string }) {
         {ready ? (
           <>
             <p className="display text-[30px]">Trip not found</p>
-            <a href="/discover" className="btn btn-primary mt-6">Build a trip</a>
+            <a href="/discover?s=build" className="btn btn-primary mt-6">Build a trip</a>
           </>
         ) : (
           <div className="skeleton mx-auto h-10 w-64" />

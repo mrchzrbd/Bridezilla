@@ -35,17 +35,17 @@ function Hub() {
   const raw = sp.get("s") as SectionId | null;
   // old links with filters but no section land on the full list
   const legacy = !raw && ["q", "v", "vibe", "r", "region", "b", "h", "direct", "visa", "warm", "easy", "c", "view", "sort"].some((k) => sp.has(k));
-  const section: SectionId = raw && IDS.includes(raw) ? raw : legacy ? "places" : "build";
+  const section: SectionId = raw && IDS.includes(raw) ? raw : sp.has("t") ? "build" : legacy ? "places" : "overview";
   const tripMonth = s.trip.start ? Number(s.trip.start.slice(5, 7)) : 7;
   const m = Number(sp.get("m")?.split(",")[0]);
   const month = m >= 1 && m <= 12 ? m : tripMonth;
   const monthParam = sp.get("m") ? month : null;
 
   const items: { id: SectionId; label: string; count?: number }[] = [
+    { id: "overview", label: tr("Discover", "Découvrir") },
     { id: "build", label: tr("Build a trip", "Composer un voyage") },
     { id: "trips", label: tr("Our trips", "Nos voyages"), count: Object.keys(s.trips ?? {}).length || undefined },
     { id: "ideas", label: tr("Ideas", "Idées"), count: ALL.length },
-    { id: "overview", label: tr("Dashboard", "Tableau de bord") },
     { id: "places", label: tr("Catalogue", "Catalogue") },
     { id: "map", label: tr("Map", "Carte") },
     { id: "when", label: tr("When to go", "Quand partir") },

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { registerTrips } from "./tripRegistry";
+import { BY_ID } from "@/data/destinations";
 import {
   INITIAL_LOCAL,
   emptyPlanning,
@@ -299,12 +300,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // ids of places that no longer exist (a deleted trip) never reach the pages
+  const view = useMemo(() => cleanIds(s), [s]);
   const value = useMemo<Store>(
     () => ({
-      ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast,
+      ready, s: view, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast,
       snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot,
     }),
-    [ready, s, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot],
+    [ready, view, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -353,4 +356,20 @@ export function useStore() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useStore outside StoreProvider");
   return v;
+}
+
+function cleanIds(s: SharedState): SharedState {
+  const ok = (id: string) => !!BY_ID[id];
+  const lists = (r: Record<string, string[]>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.filter(ok)]));
+  const bad = s.shortlist.some((id) => !ok(id)) || s.choice.destIds.some((id) => !ok(id)) || Object.keys(s.hearts).some((id) => !ok(id)) ||
+    Object.values(s.rankings).some((v) => v.some((id) => !ok(id))) || Object.values(s.vetoes).some((v) => v.some((id) => !ok(id)));
+  if (!bad) return s;
+  return {
+    ...s,
+    shortlist: s.shortlist.filter(ok),
+    choice: { ...s.choice, destIds: s.choice.destIds.filter(ok) },
+    hearts: Object.fromEntries(Object.entries(s.hearts).filter(([id]) => ok(id))),
+    rankings: lists(s.rankings),
+    vetoes: lists(s.vetoes),
+  };
 }

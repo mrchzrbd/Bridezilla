@@ -11,7 +11,7 @@ import { fmtDate, fmtMoney, useT } from "@/lib/i18n";
 import { ITEM_KINDS, ITEM_STATUSES, uid, type ItemKind, type ItemStatus, type PlanItem } from "@/lib/model";
 import { Icon, type IconName } from "@/components/Icon";
 import { AvatarGroup, Confirm, Empty, Field, Sheet, Tabs, Tip, cx } from "@/components/ui";
-import { Budget, Documents, Itinerary, Packing, Route } from "./PlanExtras";
+import { Budget, Documents, Itinerary, Packing, Route, planNights } from "./PlanExtras";
 import { GooeyAdd, ItemSheet, KIND_META, STATUS_META } from "@/components/PlanItem";
 
 type Tab = "board" | "itinerary" | "route" | "budget" | "ready" | "documents" | "packing";
@@ -50,7 +50,7 @@ function Plan() {
           </h1>
           <p className="mt-1.5 text-[15px] text-ink-3">
             {s.trip.start
-              ? `${fmtDate(s.trip.start, lang, { day: "numeric", month: "long", year: "numeric" })} · ${tr(`${s.trip.nights} nights`, `${s.trip.nights} nuits`)} · ${fmtMoney(s.trip.budget, lang)}`
+              ? `${fmtDate(s.trip.start, lang, { day: "numeric", month: "long", year: "numeric" })} · ${tr(`${planNights(s.choice.destIds, s.trip.nights)} nights`, `${planNights(s.choice.destIds, s.trip.nights)} nuits`)} · ${fmtMoney(s.trip.budget, lang)}`
               : tr("Set your dates in the account center", "Indiquez vos dates dans le centre du compte")}
           </p>
         </div>

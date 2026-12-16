@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { BY_ID } from "@/data/destinations";
@@ -56,6 +57,7 @@ export function Overview({ month }: { month: number }) {
   return (
     <div className="space-y-16">
       <SearchHero month={month} />
+      <BuildStrip />
       <SeasonGlobe month={month} />
       <Catalogue rows={rows} month={month} />
       <TripMixer month={month} />
@@ -319,5 +321,29 @@ function CompareWidget({ rows, best, month }: { rows: Row[]; best: Row[]; month:
         ))}
       </dl>
     </Widget>
+  );
+}
+
+
+/** The way into the trip builder from the dashboard: their own trips, or a fresh one. */
+function BuildStrip() {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const trips = Object.values(s.trips ?? {}).sort((a, b) => (b.at > a.at ? 1 : -1)).slice(0, 4);
+  return (
+    <section className="-mt-8 flex flex-wrap items-center gap-3 rounded-[22px] bg-ink p-4 text-ivory md:p-5">
+      <div className="min-w-[220px] flex-1">
+        <p className="display text-[22px] leading-tight">{tr("Your own combination", "Votre propre combinaison")}</p>
+        <p className="text-[13.5px] text-ivory/70">{tr("Any city, island or region, alone or together: Beijing, or Beijing + Shanghai + Kyoto.", "N'importe quelle ville, île ou région, seule ou combinée : Pékin, ou Pékin + Shanghai + Kyoto.")}</p>
+      </div>
+      {trips.map((t) => (
+        <Link key={t.id} href={`/discover?t=${t.id}`} className="rounded-full bg-white/10 px-3.5 py-2 text-[13.5px] font-semibold hover:bg-white/20">
+          {t.name || t.stops.map((x) => x.snap.name[lang]).join(" · ")}
+        </Link>
+      ))}
+      <Link href="/discover?s=build" className="btn bg-clay-500 text-white hover:bg-clay-600">
+        <Icon name="plus" size={16} /> {tr("Build a trip", "Composer un voyage")}
+      </Link>
+    </section>
   );
 }
