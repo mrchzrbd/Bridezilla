@@ -46,7 +46,7 @@ export function Builder() {
     if (!tripId && list[0]) setTripId(list[0].id);
   }, [tripId, list]);
   useEffect(() => {
-    if (tripId && tripId !== "new" && sp.get("t") !== tripId) router.replace(`/discover?t=${tripId}`, { scroll: false });
+    if (tripId && tripId !== "new" && sp.get("t") !== tripId) router.replace(`/discover?t=${tripId}${sp.get("preview") ? "&preview=1" : ""}`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
 
@@ -264,7 +264,7 @@ function StopCard({ stop, i, n, month, onNights, onMove, onDrop }: { stop: TripS
       </div>
       <div className="p-3">
         <p className="display truncate text-[19px] leading-tight">{s.name[lang]}</p>
-        <p className="truncate text-[12px] text-ink-3">{s.cc ? `${flag(s.cc)} ` : ""}{s.countryName[lang]}{s.kind ? ` · ${kindLabel(s.kind, lang)}` : ""}</p>
+        <p className="truncate text-[12px] text-ink-3">{s.cc ? `${flag(s.cc)} ` : ""}{s.cc ? countryName(s.cc, lang) : s.countryName[lang]}{s.kind ? ` · ${kindLabel(s.kind, lang)}` : ""}</p>
         {c && (
           <p className="mt-2 flex items-center gap-2 text-[12.5px]">
             <span className={cx("rounded-full px-2 py-0.5 font-semibold", score! >= 0.78 ? "bg-sage-100 text-sage-800" : score! >= 0.62 ? "bg-ochre-50 text-[#5d4310]" : "bg-clay-100 text-clay-800")}>{MONTHS[lang][m]}</span>

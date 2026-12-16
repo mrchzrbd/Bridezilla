@@ -8,7 +8,9 @@ export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 80);
   if (q.length < 2) return cached({ hits: [] }, 60);
   try {
-    return cached({ source: "Wikivoyage, Wikidata", hits: await searchStops(q) }, 86400 * 3);
+    const r = await searchStops(q);
+    // when Wikidata was slow, answer anyway but let the next search try again soon
+    return cached({ source: "Wikivoyage, Wikidata", hits: r.hits }, r.partial ? 60 : 86400 * 3);
   } catch (e) {
     return fail(String(e));
   }

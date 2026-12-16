@@ -1,6 +1,6 @@
 import type { Destination, Region, Vibe } from "@/data/types";
 import type { StopClimate, StopProfile } from "./stops";
-import { EU } from "./countries";
+import { EU, countryName } from "./countries";
 
 /**
  * Trips the couple build themselves: 1 to 5 stops (any place with a Wikivoyage guide), nights at each.
@@ -158,7 +158,7 @@ export function tripToDest(t: TripPlan, priceLevel: (cc: string) => { level: num
   return {
     id: t.id,
     name: t.name || join(names, "&"),
-    country: [...new Set(stops.map((s) => s.snap.countryName.en).filter(Boolean))].join(", "),
+    country: [...new Set(stops.map((s) => (s.snap.cc ? countryName(s.snap.cc, "en") : s.snap.countryName.en)).filter(Boolean))].join(", "),
     countryCode: first.cc ?? "FR",
     region: regionOf(first.cc, first.lat, first.lon),
     europe: ccs.every((c) => EU.has(c) || ["CH", "NO", "IS", "GB", "ME", "AL", "RS", "BA", "MK", "MC", "AD", "SM", "VA", "LI"].includes(c)),

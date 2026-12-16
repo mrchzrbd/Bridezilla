@@ -48,7 +48,11 @@ const file = (v?: string) => (v ? decodeURIComponent(v.split("/Special:FilePath/
 /* ------------------------------------------------------------------ search */
 
 /** Wikivoyage pages matching the text, that are places (they have coordinates), with their country. */
-export async function searchStops(q: string): Promise<StopHit[]> {
+/** Countries France advises against travelling to (France Diplomatie red zones, whole or most of the country). */
+const AVOID = new Set(["KP", "SY", "AF", "YE", "LY", "SO", "SS", "SD", "IQ", "IR", "RU", "UA", "BY", "ML", "NE", "BF", "CF", "HT", "VE", "MM", "PS"]);
+const NOT_A_STOP = /airport|railway station|metro station|bus station|hotel|airline|company|museum|stadium|ship/;
+
+export async function searchStops(q: string): Promise<{ hits: StopHit[]; partial: boolean }> {
   const api =
     "https://en.wikivoyage.org/w/api.php?action=query&format=json&formatversion=2&origin=*" +
     `&generator=search&gsrnamespace=0&gsrlimit=12&gsrsearch=${encodeURIComponent(q)}` +
@@ -57,17 +61,27 @@ export async function searchStops(q: string): Promise<StopHit[]> {
   const pages = (j.query?.pages ?? [])
     .filter((p) => p.coordinates?.length && p.pageprops?.wikibase_item && !/\b(phrasebook|itinerary|travel topic)\b/i.test(p.title) && !p.title.includes("/"))
     .sort((a, b) => a.index - b.index);
-  if (!pages.length) return [];
+  if (!pages.length) return { hits: [], partial: false };
   const ids = pages.map((p) => p.pageprops!.wikibase_item!);
-  const meta = await wdMeta(ids).catch(() => new Map<string, { country: string | null; cc: string | null; image: string | null; kind: string | null; links: number }>());
-  return pages.map((p) => {
-    const m = meta.get(p.pageprops!.wikibase_item!);
-    return { qid: p.pageprops!.wikibase_item!, title: p.title, lat: p.coordinates![0].lat, lon: p.coordinates![0].lon, country: m?.country ?? null, cc: m?.cc ?? null, image: m?.image ?? null, kind: m?.kind ?? null };
-  });
+  let partial = false;
+  const meta = await wdMeta(ids)
+    .catch(() => wdMeta(ids))
+    .catch(() => {
+      partial = true;
+      return new Map<string, { country: string | null; cc: string | null; image: string | null; kind: string | null; links: number }>();
+    });
+  const hits = pages
+    .map((p) => {
+      const m = meta.get(p.pageprops!.wikibase_item!);
+      return { qid: p.pageprops!.wikibase_item!, title: p.title, lat: p.coordinates![0].lat, lon: p.coordinates![0].lon, country: m?.country ?? null, cc: m?.cc ?? null, image: m?.image ?? null, kind: m?.kind ?? null, raw: m?.kind ?? "" };
+    })
+    .filter((h) => !NOT_A_STOP.test(h.raw.toLowerCase()) && !/\b(airport|station)\b/i.test(h.title))
+    .map(({ raw, ...h }) => ({ ...h, kind: raw ? pickKind(raw.split("|")) : null }));
+  return { hits, partial };
 }
 
 async function wdMeta(ids: string[]) {
-  const q = `SELECT ?i (SAMPLE(?cl) AS ?country) (SAMPLE(?iso) AS ?cc) (SAMPLE(?img) AS ?pic) (SAMPLE(?kl) AS ?kind) (MAX(?n) AS ?links) WHERE {
+  const q = `SELECT ?i (SAMPLE(?cl) AS ?country) (SAMPLE(?iso) AS ?cc) (SAMPLE(?img) AS ?pic) (GROUP_CONCAT(DISTINCT ?kl; separator="|") AS ?kind) (MAX(?n) AS ?links) WHERE {
     VALUES ?i { ${ids.map((x) => `wd:${x}`).join(" ")} }
     OPTIONAL { ?i wdt:P17 ?c . ?c wdt:P297 ?iso . ?c rdfs:label ?cl FILTER(LANG(?cl) = "en") }
     OPTIONAL { ?i wdt:P18 ?img }
@@ -218,7 +232,7 @@ export function km(a: number, b: number, c: number, d: number) {
 
 /** Big Wikivoyage places near a stop: "goes well with" ideas for the next stop. */
 export async function nearbyStops(lat: number, lon: number, radiusKm: number): Promise<StopHit[]> {
-  const q = `SELECT ?i ?page ?coord (SAMPLE(?img) AS ?pic) (SAMPLE(?iso) AS ?cc) (SAMPLE(?cl) AS ?country) (MAX(?n) AS ?links) WHERE {
+  const q = `SELECT ?i ?page ?coord (SAMPLE(?img) AS ?pic) (SAMPLE(?iso) AS ?cc) (SAMPLE(?cl) AS ?country) (MAX(?n) AS ?links) (GROUP_CONCAT(DISTINCT ?kl; separator="|") AS ?kinds) WHERE {
     SERVICE wikibase:around { ?i wdt:P625 ?coord . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral ; wikibase:radius "${radiusKm}" . }
     ?page schema:about ?i ; schema:isPartOf <https://en.wikivoyage.org/> .
     ?i wikibase:sitelinks ?n . FILTER(?n >= 25)
@@ -226,14 +240,21 @@ export async function nearbyStops(lat: number, lon: number, radiusKm: number): P
     FILTER NOT EXISTS { ?i wdt:P31 wd:Q5107 }
     OPTIONAL { ?i wdt:P18 ?img }
     OPTIONAL { ?i wdt:P17 ?c . ?c wdt:P297 ?iso . ?c rdfs:label ?cl FILTER(LANG(?cl) = "en") }
-  } GROUP BY ?i ?page ?coord ORDER BY DESC(?links) LIMIT 40`;
+    OPTIONAL { ?i wdt:P31 ?k . ?k rdfs:label ?kl FILTER(LANG(?kl) = "en") }
+  } GROUP BY ?i ?page ?coord ORDER BY DESC(?links) LIMIT 60`;
   const j = await getJson<{ results: { bindings: Row[] } }>(SPARQL + encodeURIComponent(q), DAY * 14, sparqlHeaders);
   const out: StopHit[] = [];
   for (const b of j.results.bindings) {
     const c = point(b.coord?.value);
     const title = decodeURIComponent(b.page?.value.split("/wiki/")[1] ?? "").replace(/_/g, " ");
-    if (!c || !title || title.includes("/") || /^(.+ )?(phrasebook|itinerary)$/i.test(title)) continue;
-    out.push({ qid: b.i!.value.split("/").pop()!, title, lat: c.lat, lon: c.lon, country: b.country?.value ?? null, cc: b.cc?.value ?? null, image: file(b.pic?.value), kind: null });
+    if (!c || !title || title.includes("/") || /^(.+ )?(phrasebook|itinerary)$/i.test(title) || /^along /i.test(title)) continue;
+    const cc = b.cc?.value ?? null;
+    if (cc && AVOID.has(cc)) continue;
+    const kinds = (b.kinds?.value ?? "").toLowerCase();
+    // provinces and big regions are not a place you sleep in; islands and parks are
+    if (/province|autonomous region|state of|federal state|administrative region|region of/.test(kinds) && !/island|park/.test(kinds)) continue;
+    if (NOT_A_STOP.test(kinds)) continue;
+    out.push({ qid: b.i!.value.split("/").pop()!, title, lat: c.lat, lon: c.lon, country: b.country?.value ?? null, cc, image: file(b.pic?.value), kind: kinds ? pickKind(kinds.split("|")) : null });
   }
   return out;
 }
