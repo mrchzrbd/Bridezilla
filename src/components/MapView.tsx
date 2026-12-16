@@ -196,7 +196,7 @@ function TileMap({ points, selected, onSelect, center, zoom }: { points: MapPoin
     <div ref={ref} className="absolute inset-0 overflow-hidden bg-[#f2efe9]">
       {tiles.map((t) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={`${z}/${t.x}/${t.y}/${t.left}`} src={`https://basemaps.cartocdn.com/rastertiles/voyager/${z}/${t.x}/${t.y}.png`} alt="" className="absolute select-none" style={{ left: t.left, top: t.top, width: TILE, height: TILE }} draggable={false} />
+        <img key={`${z}/${t.x}/${t.y}/${t.left}`} src={`https://tile.openstreetmap.org/${z}/${t.x}/${t.y}.png`} alt="" className="absolute select-none" style={{ left: t.left, top: t.top, width: TILE, height: TILE }} draggable={false} referrerPolicy="strict-origin-when-cross-origin" />
       ))}
       {w > 0 && points.map((p) => {
         const x = lon2x(p.lon, z) - cx0, y = lat2y(p.lat, z) - cy0;
@@ -213,7 +213,7 @@ function TileMap({ points, selected, onSelect, center, zoom }: { points: MapPoin
           </button>
         );
       })}
-      <span className="absolute right-1 bottom-1 rounded bg-white/80 px-1 text-[9.5px] text-ink-3">© OpenStreetMap © CARTO</span>
+      <span className="absolute right-1 bottom-1 rounded bg-white/80 px-1 text-[9.5px] text-ink-3">© OpenStreetMap contributors</span>
     </div>
   );
 }
