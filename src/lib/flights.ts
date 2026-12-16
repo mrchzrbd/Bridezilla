@@ -200,7 +200,9 @@ export function optionsFrom(airport: AirportInfo, routes: AirlineRoutes[], fallb
       seasonalOnly: live.every((x) => x.kind !== "regular"),
     });
   }
-  options.sort((a, b) => a.hours - b.hours);
+  // year-round, one-ticket options first; then by time
+  const rank = (o: Option) => o.hours + (o.seasonalOnly ? 3 : 0) + (o.oneAirline || !o.via ? 0 : 1);
+  options.sort((a, b) => rank(a) - rank(b));
   // if nothing connects in one change, keep the hint from the catalogue
   if (!options.length && fallbackHours) return [];
   return options.slice(0, 10);
