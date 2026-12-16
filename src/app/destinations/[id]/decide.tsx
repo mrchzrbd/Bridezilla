@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Destination } from "@/data/types";
 import { useStore } from "@/lib/store";
 import { MONTHS, MONTHS_LONG, fmtMoney, useT } from "@/lib/i18n";
-import { dname, estimateTotal, hoursLabel, monthRating } from "@/lib/logic";
+import { dname, estimateTotal, hoursLabel, monthRating, tagline } from "@/lib/logic";
 import { monthClimate, bookingLinks } from "@/lib/live";
 import { useFetch } from "@/lib/useFetch";
 import { uid, type ItemKind } from "@/lib/model";
@@ -39,7 +39,7 @@ const VISA_TONE: Record<VisaLevel, string> = { easy: "bg-sage-100 text-sage-800"
 
 /* ================================================================== decision bar */
 
-/** Everything that decides "is this for us?" in one row, each tile jumping to its section. */
+/** Everything that decides "is this for us?", as eight big tiles in two rows, each jumping to its section. */
 export function DecisionBar({ d }: { d: Destination }) {
   const { tr, lang } = useT();
   const { s } = useStore();
@@ -47,58 +47,73 @@ export function DecisionBar({ d }: { d: Destination }) {
   const mc = monthClimate(d, month);
   const r = monthRating(d, month);
   const total = Math.round(estimateTotal(d, nights, s.trip.level) / 50) * 50;
+  const ok = total <= s.trip.budget;
   const visa = useCoupleVisa([d]).get(d);
   const pick = useForYou().picks.find((p) => p.d.id === d.id);
-  const best = Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => monthRating(d, m) === "great").slice(0, 4);
-  const tiles: { href: string; icon: IconName; label: string; big: string; small: string; tone?: string }[] = [
-    {
-      href: "#weather",
-      icon: "sun",
-      label: MONTHS_LONG[lang][month - 1],
-      big: r === "great" ? tr("Ideal", "Idéal") : r === "fine" ? tr("Fine", "Correct") : tr("Off season", "Hors saison"),
-      small: mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm` : "",
-      tone: r === "great" ? "text-sage-700" : r === "fine" ? "text-ochre" : "text-clay-600",
-    },
-    { href: "#getting-there", icon: "plane", label: tr("From Paris", "Depuis Paris"), big: hoursLabel(d.flightHours), small: d.direct ? tr("Direct flights", "Vols directs") : tr("Usually 1 stop", "Souvent 1 escale") },
-    {
-      href: "#budget",
-      icon: "wallet",
-      label: tr(`${nights} nights for two`, `${nights} nuits à deux`),
-      big: `≈ ${fmtMoney(total, lang)}`,
-      small: total <= s.trip.budget ? tr("Within budget", "Dans le budget") : tr(`${fmtMoney(total - s.trip.budget, lang)} over`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus`),
-      tone: total <= s.trip.budget ? undefined : "text-clay-600",
-    },
-    { href: "#weather", icon: "calendar", label: tr("Best months", "Meilleurs mois"), big: best.map((m) => MONTHS[lang][m - 1]).join(", ") || "—", small: best.includes(month) ? tr("Your month is one", "Votre mois en fait partie") : tr("Not your month", "Pas votre mois") },
-    { href: "#weather", icon: "clock", label: tr("Time difference", "Décalage"), big: d.timeDiff === 0 ? "0 h" : `${d.timeDiff > 0 ? "+" : "−"}${Math.abs(d.timeDiff)} h`, small: Math.abs(d.timeDiff) >= 5 ? tr("Plan a jet-lag day", "Prévoir un jour de décalage") : tr("No real jet lag", "Pas de vrai décalage") },
-  ];
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  const paris = new Date(now).toLocaleTimeString("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+  const [ph, pm] = paris.split(":").map(Number);
+  const lh = (((ph + d.timeDiff) % 24) + 24) % 24;
+  const there = `${String(Math.floor(lh)).padStart(2, "0")}:${String((pm + Math.round((d.timeDiff % 1) * 60) + 60) % 60).padStart(2, "0")}`;
+  const tile = "group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-[20px] p-5 transition-transform duration-300 hover:-translate-y-0.5";
+  const kick = "text-[11.5px] font-semibold tracking-[0.08em] uppercase opacity-70";
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[18px] border border-line bg-line sm:grid-cols-4 lg:grid-cols-8">
-      {pick && (
-        <a href="#story" className="flex flex-col justify-between bg-ink p-4 text-ivory">
-          <span className="text-[12px] text-ivory/60">{tr("Fit for you two", "Pour vous deux")}</span>
-          <span className="display num text-[34px] leading-none">{pick.score}%</span>
-          <span className="text-[12px] text-ivory/60">{tr("Season, budget, flight, papers", "Saison, budget, vol, papiers")}</span>
-        </a>
-      )}
-      {tiles.map((t) => (
-        <a key={t.label} href={t.href} className="group flex flex-col gap-1 bg-white p-4 transition-colors hover:bg-linen/60">
-          <span className="flex items-center gap-1.5 text-[12px] text-ink-3"><Icon name={t.icon} size={14} />{t.label}</span>
-          <span className={cx("num text-[19px] leading-tight font-semibold", t.tone)}>{t.big}</span>
-          <span className="text-[12px] text-ink-3">{t.small}</span>
-        </a>
-      ))}
-      <a href="#entry" className="col-span-2 flex flex-col gap-1.5 bg-white p-4 transition-colors hover:bg-linen/60">
-        <span className="flex items-center gap-1.5 text-[12px] text-ink-3"><Icon name="passport" size={14} />{tr("Papers", "Papiers")}</span>
-        {visa ? (
-          visa.people.map((p) => (
-            <span key={p.traveller.id} className="flex items-center justify-between gap-2 text-[12.5px]">
-              <span className="truncate font-medium">{p.traveller.name}</span>
-              <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", VISA_TONE[p.result.level])}>{VISA_SHORT[p.result.level][lang]}</span>
+    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <a href="#story" className={cx(tile, "bg-ink text-ivory")}>
+        <span className={kick}>{tr("Fit for you two", "Pour vous deux")}</span>
+        <span className="display num text-[52px] leading-none md:text-[60px]">{pick ? `${pick.score}%` : "—"}</span>
+        <span className="text-[12.5px] text-ivory/70">{tr("season, budget, flight and papers", "saison, budget, vol et papiers")}</span>
+      </a>
+      <a href="#weather" className={cx(tile, r === "great" ? "bg-grain-sage text-white" : r === "fine" ? "bg-ochre-50 text-[#5d4310]" : "bg-clay-100 text-clay-800")}>
+        <span className={kick}>{MONTHS_LONG[lang][month - 1]}</span>
+        <span className="display text-[34px] leading-none md:text-[40px]">{r === "great" ? tr("Ideal", "Idéal") : r === "fine" ? tr("Good", "Bien") : tr("Off season", "Hors saison")}</span>
+        <span className="num text-[13px] opacity-85">{mc ? `${Math.round(mc.hi)}° · ${Math.round(mc.rain)} mm ${tr("of rain", "de pluie")}` : ""}</span>
+      </a>
+      <a href="#getting-there" className={cx(tile, "border border-line bg-white")}>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="plane" size={13} />{tr("From Paris", "Depuis Paris")}</span>
+        <span className="display num text-[40px] leading-none md:text-[46px]">{hoursLabel(d.flightHours)}</span>
+        <span className="text-[13px] text-ink-3">{d.direct ? tr("direct flights exist", "vols directs possibles") : tr("usually one change", "souvent une escale")}</span>
+      </a>
+      <a href="#budget" className={cx(tile, ok ? "bg-linen" : "bg-clay-100")}>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="wallet" size={13} />{tr(`${nights} nights for two`, `${nights} nuits à deux`)}</span>
+        <span className="display num text-[38px] leading-none md:text-[44px]">≈ {fmtMoney(total, lang)}</span>
+        <span className={cx("text-[13px] font-medium", ok ? "text-sage-700" : "text-clay-700")}>{ok ? tr(`${fmtMoney(s.trip.budget - total, lang)} under budget`, `${fmtMoney(s.trip.budget - total, lang)} sous le budget`) : tr(`${fmtMoney(total - s.trip.budget, lang)} over budget`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus`)}</span>
+      </a>
+      <a href="#weather" className={cx(tile, "border border-line bg-white")}>
+        <span className={cx(kick, "text-ink-3")}>{tr("Best months", "Meilleurs mois")}</span>
+        <span className="flex h-12 items-end gap-[3px]">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+            const x = monthRating(d, m);
+            return <span key={m} title={MONTHS_LONG[lang][m - 1]} className={cx("flex-1 rounded-[3px]", x === "great" ? "h-full bg-sage-600" : x === "fine" ? "h-2/3 bg-sage-200" : "h-1/4 bg-sand", m === month && "ring-2 ring-clay-500 ring-offset-1")} />;
+          })}
+        </span>
+        <span className="flex justify-between text-[10.5px] text-ink-3 capitalize">{[1, 4, 7, 10, 12].map((m) => <span key={m}>{MONTHS[lang][m - 1]}</span>)}</span>
+      </a>
+      <a href="#getting-there" className={cx(tile, "border border-line bg-white")}>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="clock" size={13} />{tr("Right now", "En ce moment")}</span>
+        <span className="flex items-end gap-3">
+          <span><span className="display num block text-[34px] leading-none md:text-[40px]">{there}</span><span className="text-[12px] text-ink-3">{tr("there", "là-bas")}</span></span>
+          <span className="pb-1"><span className="num block text-[16px] font-semibold text-ink-3">{paris}</span><span className="text-[12px] text-ink-3">Paris</span></span>
+        </span>
+        <span className="text-[13px] text-ink-3">{d.timeDiff === 0 ? tr("same time as Paris", "même heure qu'à Paris") : `${d.timeDiff > 0 ? "+" : "−"}${Math.abs(d.timeDiff)} h · ${Math.abs(d.timeDiff) >= 5 ? tr("plan a jet-lag day", "prévoir un jour calme") : tr("no real jet lag", "pas de vrai décalage")}`}</span>
+      </a>
+      <a href="#entry" className={cx(tile, "border border-line bg-white")}>
+        <span className={cx(kick, "flex items-center gap-1.5 text-ink-3")}><Icon name="passport" size={13} />{tr("Papers", "Papiers")}</span>
+        <span className="space-y-2">
+          {visa ? visa.people.map((p) => (
+            <span key={p.traveller.id} className="flex items-center justify-between gap-2">
+              <span className="display truncate text-[20px] leading-none">{p.traveller.name}</span>
+              <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold", VISA_TONE[p.result.level])}>{VISA_SHORT[p.result.level][lang]}</span>
             </span>
-          ))
-        ) : (
-          <span className="text-[12.5px] text-ink-3">{tr("Add nationalities", "Ajoutez les nationalités")}</span>
-        )}
+          )) : <span className="text-[13px] text-ink-3">{tr("Add nationalities", "Ajoutez les nationalités")}</span>}
+        </span>
+        <span className="text-[12.5px] text-ink-3">{tr("steps and dates below", "étapes et dates plus bas")}</span>
+      </a>
+      <a href="#romance" className={cx(tile, "bg-grain-clay text-white")}>
+        <span className={kick}>{tr("The honeymoon moment", "Le moment lune de miel")}</span>
+        <span className="display text-[19px] leading-snug md:text-[21px]">“{d.romance ?? tagline(d, lang)}”</span>
+        <span className="text-[12.5px] opacity-80">{tr("ideas for two →", "idées à deux →")}</span>
       </a>
     </div>
   );
@@ -271,35 +286,7 @@ export function GettingThere({ d }: { d: Destination }) {
   const around = snip(local.data?.sections["Get around"]);
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="rounded-[18px] bg-ink p-5 text-ivory md:p-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <p className="display text-[28px] leading-none">{from}</p>
-            <p className="text-[12px] text-ivory/60">Paris</p>
-          </div>
-          <div className="relative mx-2 h-px flex-1 border-t border-dashed border-ivory/40">
-            <Icon name="plane" size={18} className="absolute -top-[10px] left-1/2 -translate-x-1/2 bg-ink px-0.5 text-clay-300" />
-          </div>
-          <div className="text-right">
-            <p className="display text-[28px] leading-none">{dname(d, lang).split(/ & | et | and /)[0]}</p>
-            <p className="text-[12px] text-ivory/60">{d.country}</p>
-          </div>
-        </div>
-        <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-ivory/15 pt-4">
-          <div><dt className="text-[11.5px] text-ivory/60">{tr("Door to door", "Trajet")}</dt><dd className="num text-[18px] font-semibold">{hoursLabel(d.flightHours)}</dd></div>
-          <div><dt className="text-[11.5px] text-ivory/60">{tr("Stops", "Escales")}</dt><dd className="text-[18px] font-semibold">{d.direct ? tr("Direct", "Direct") : tr("1 usually", "1 en général")}</dd></div>
-          <div><dt className="text-[11.5px] text-ivory/60">{tr("Return, each", "A/R, chacun")}</dt><dd className="num text-[18px] font-semibold">{fmtMoney(d.flightCost[0], lang)}–{fmtMoney(d.flightCost[1], lang).replace(/\s?€/, "")}</dd></div>
-        </dl>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-sm bg-clay-500 text-white hover:bg-clay-600">
-            <Icon name="plane" size={15} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}
-          </a>
-          <a href={links.skyscanner} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Skyscanner</a>
-          <a href={kayak} target="_blank" rel="noreferrer" className="btn btn-sm bg-white/10 text-ivory hover:bg-white/20">Kayak</a>
-        </div>
-        <p className="mt-3 text-[11.5px] text-ivory/50">{tr("Fares are typical ranges; the buttons open live prices for your dates.", "Fourchettes habituelles ; les boutons ouvrent les prix du jour à vos dates.")}</p>
-      </div>
-      <div className="grid gap-3">
+      <div className="contents">
         {[
           { icon: "plane" as const, t: tr("Arriving", "Arriver"), text: getIn },
           { icon: "car" as const, t: tr("Getting around", "Se déplacer"), text: around },

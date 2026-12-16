@@ -34,7 +34,7 @@ export function DayPlanner({ d }: { d: Destination }) {
   const listings = useMemo(() => guide.data?.listings ?? [], [guide.data]);
   const byName = useMemo(() => new Map(listings.map((l) => [l.name, l])), [listings]);
   const saved = s.itin?.[d.id];
-  const defNights = Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 4));
+  const defNights = Math.max(5, Math.min(Math.max(s.trip.nights, d.idealNights[0]), Math.max(d.idealNights[1], 5)));
   const [nightsLocal, setNightsLocal] = useState(saved?.nights ?? defNights);
   const nights = saved?.nights ?? nightsLocal;
 
@@ -89,7 +89,7 @@ export function DayPlanner({ d }: { d: Destination }) {
   return (
     <div>
       <div className="mb-5 grid gap-4 md:grid-cols-[320px_1fr] md:items-end">
-        <Range value={nights} onChange={setNights} min={Math.max(2, d.idealNights[0] - 2)} max={Math.max(14, d.idealNights[1])} label={tr("Nights there", "Nuits sur place")} format={(n) => tr(`${n} nights`, `${n} nuits`)} />
+        <Range value={nights} onChange={setNights} min={5} max={Math.max(14, d.idealNights[1])} label={tr("Nights there", "Nuits sur place")} format={(n) => tr(`${n} nights`, `${n} nuits`)} />
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-ink-3">
           <span>{tr(`Guides suggest ${d.idealNights[0]}–${d.idealNights[1]} nights. Tap any slot to change it.`, `Les guides conseillent ${d.idealNights[0]} à ${d.idealNights[1]} nuits. Touchez un créneau pour le changer.`)}</span>
           {saved && <button onClick={reset} className="font-semibold text-clay-600 hover:underline">{tr("Back to the suggestion", "Revenir à la suggestion")}</button>}

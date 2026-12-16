@@ -122,7 +122,7 @@ export function MapView({
     <div className={cx("relative overflow-hidden rounded-[var(--radius-lg)] bg-linen", className)}>
       <div ref={box} style={{ position: "absolute", inset: 0 }} />
       {!ready && !failed && <div className="skeleton absolute inset-0 rounded-none" />}
-      {failed && <div className="absolute inset-0 grid place-items-center text-[13px] text-ink-3">Map unavailable offline</div>}
+      {failed && <TileMap points={points} selected={selected} onSelect={onSelect} center={center} zoom={zoom} />}
       <style>{`
         .map-pin{display:flex;align-items:center;gap:6px;cursor:pointer;background:none;border:0;padding:0}
         .map-dot{display:grid;place-items:center;min-width:18px;height:18px;border-radius:99px;border:2.5px solid white;box-shadow:0 1px 4px rgb(0 0 0/.3);font:700 10px var(--font-sans);color:white;transition:transform .15s}
@@ -137,6 +137,75 @@ export function MapView({
         .map-pin-pill.is-selected .map-pill,.map-pin-pill:hover .map-pill{background:var(--color-ink);color:white;transform:scale(1.12)}
         .map-pin{z-index:1}.map-pin:hover,.map-pin.is-selected{z-index:5}
       `}</style>
+    </div>
+  );
+}
+
+/* Without WebGL (old devices, some browsers in power-saving mode) the same pins sit on plain raster tiles. */
+const TILE = 256;
+const lon2x = (lon: number, z: number) => ((lon + 180) / 360) * TILE * 2 ** z;
+const lat2y = (lat: number, z: number) => {
+  const r = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
+  return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILE * 2 ** z;
+};
+
+function TileMap({ points, selected, onSelect, center, zoom }: { points: MapPoint[]; selected?: string | null; onSelect?: (id: string) => void; center?: [number, number]; zoom?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { w, h } = size;
+  const pts = points.length ? points : center ? [{ id: "c", lat: center[0], lon: center[1], label: "" }] : [];
+  let z = zoom ? Math.round(zoom) : 12;
+  let cx0 = 0, cy0 = 0;
+  if (w && h && pts.length) {
+    const la = pts.map((p) => p.lat), lo = pts.map((p) => p.lon);
+    const c = center ?? [(Math.min(...la) + Math.max(...la)) / 2, (Math.min(...lo) + Math.max(...lo)) / 2];
+    if (!zoom || pts.length > 1) {
+      for (z = 14; z > 1; z--) {
+        const dx = lon2x(Math.max(...lo), z) - lon2x(Math.min(...lo), z);
+        const dy = lat2y(Math.min(...la), z) - lat2y(Math.max(...la), z);
+        if (dx < w - 100 && dy < h - 90) break;
+      }
+      if (pts.length === 1) z = Math.min(z, 11);
+    }
+    cx0 = lon2x(c[1], z) - w / 2;
+    cy0 = lat2y(c[0], z) - h / 2;
+  }
+  const tiles: { x: number; y: number; left: number; top: number }[] = [];
+  if (w && h) {
+    const n = 2 ** z;
+    for (let ty = Math.floor(cy0 / TILE); ty <= Math.floor((cy0 + h) / TILE); ty++)
+      for (let tx = Math.floor(cx0 / TILE); tx <= Math.floor((cx0 + w) / TILE); tx++)
+        if (ty >= 0 && ty < n) tiles.push({ x: ((tx % n) + n) % n, y: ty, left: tx * TILE - cx0, top: ty * TILE - cy0 });
+  }
+  return (
+    <div ref={ref} className="absolute inset-0 overflow-hidden bg-[#f2efe9]">
+      {tiles.map((t) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={`${z}/${t.x}/${t.y}/${t.left}`} src={`https://basemaps.cartocdn.com/rastertiles/voyager/${z}/${t.x}/${t.y}.png`} alt="" className="absolute select-none" style={{ left: t.left, top: t.top, width: TILE, height: TILE }} draggable={false} />
+      ))}
+      {w > 0 && points.map((p) => {
+        const x = lon2x(p.lon, z) - cx0, y = lat2y(p.lat, z) - cy0;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            aria-label={p.label}
+            onClick={() => onSelect?.(p.id)}
+            className={cx("map-pin absolute", `map-pin-${p.tone ?? "sage"}`, selected === p.id && "is-selected", p.pill && "map-pin-pill")}
+            style={p.pill ? { left: x, top: y, transform: "translate(-50%,-100%)" } : { left: x - 9, top: y - 9 }}
+          >
+            {p.pill ? <span className="map-pill">{p.label}</span> : <><span className="map-dot">{p.number ?? ""}</span><span className="map-label">{p.label}</span></>}
+          </button>
+        );
+      })}
+      <span className="absolute right-1 bottom-1 rounded bg-white/80 px-1 text-[9.5px] text-ink-3">© OpenStreetMap © CARTO</span>
     </div>
   );
 }

@@ -158,6 +158,21 @@ export function LiveStays({ d }: { d: Destination }) {
     document.querySelector(`[data-hotel="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }, []);
 
+  const topPick = sort === "fit" && !types.length && cap == null && !breakfast ? list[0] : undefined;
+  const pickWhy = (h: Hotel) => {
+    const p = best(h.key)?.rate;
+    const w: string[] = [];
+    if (h.rating != null && h.rating >= 4.5) w.push(tr(`Rated ${h.rating.toFixed(1)} by ${fmtNum(h.reviews, lang, 0)} travellers`, `Noté ${h.rating.toFixed(1)} par ${fmtNum(h.reviews, lang, 0)} voyageurs`));
+    if (p != null) w.push(p <= target ? tr(`Within your budget (about ${fmtMoney(target, lang)} a night)`, `Dans votre budget (environ ${fmtMoney(target, lang)} la nuit)`) : tr(`${fmtMoney(p - target, lang)} a night above your target, worth it for the reviews`, `${fmtMoney(p - target, lang)} la nuit au-dessus de la cible, justifié par les avis`));
+    if (h.labels.some((l) => /breakfast/i.test(l))) w.push(tr("Breakfast included", "Petit-déjeuner inclus"));
+    if (/resort|villa/i.test(h.type)) w.push(tr("A resort: pool, spa and room service on site", "Un resort : piscine, spa et room service sur place"));
+    return w.slice(0, 4);
+  };
+  const pMin = prices.length ? Math.min(...prices) : 0;
+  const bin = Math.max(5, Math.ceil((maxPrice - pMin) / 24));
+  const hist = Array.from({ length: Math.max(1, Math.ceil((maxPrice - pMin + 1) / bin)) }, (_, i) => prices.filter((p) => p >= pMin + i * bin && p < pMin + (i + 1) * bin).length);
+  const histMax = Math.max(1, ...hist);
+
   const toggleCompare = (k: string) => setCompare((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k].slice(-3)));
 
   const save = (h: Hotel) => {
@@ -224,13 +239,6 @@ export function LiveStays({ d }: { d: Destination }) {
           </button>
         ))}
         <button className="chip !h-8 !text-[12.5px]" aria-pressed={breakfast} onClick={() => setBreakfast((b) => !b)}>☕ {tr("Breakfast included", "Petit-déj inclus")}</button>
-        {maxPrice > 0 && (
-          <label className="ml-1 flex shrink-0 items-center gap-2 rounded-full bg-linen px-3 py-1 text-[12.5px] font-semibold">
-            {tr("Up to", "Jusqu'à")}
-            <input type="range" min={Math.min(...prices)} max={maxPrice} step={5} value={cap ?? maxPrice} onChange={(e) => setCap(Number(e.target.value))} className="w-28 accent-[var(--color-clay-500)]" aria-label={tr("Maximum price per night", "Prix maximum par nuit")} />
-            <span className="num w-16">{fmtMoney(cap ?? maxPrice, lang)}</span>
-          </label>
-        )}
       </div>
 
       {start && end && (
@@ -241,9 +249,51 @@ export function LiveStays({ d }: { d: Destination }) {
         </p>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      {topPick && (
+        <button onClick={() => setOpen(topPick)} className="group mb-5 grid w-full overflow-hidden rounded-[22px] bg-ink text-left text-ivory md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <span className="relative block h-56 md:h-full md:min-h-[260px]">
+            <Img srcs={[taImg(topPick.image), fallbackPics[0]]} alt={topPick.name} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]" />
+            <span className="absolute top-3 left-3 rounded-full bg-clay-500 px-2.5 py-1 text-[12px] font-bold text-white">{tr("Our pick for you two", "Notre choix pour vous deux")}</span>
+          </span>
+          <span className="flex flex-col p-6">
+            <span className="display text-[28px] leading-tight md:text-[32px]">{topPick.name}</span>
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ivory/80">
+              {topPick.rating != null && <span className="num rounded-md bg-[#00aa6c] px-1.5 py-0.5 font-semibold text-white">{topPick.rating.toFixed(1)}</span>}
+              {topPick.rating != null && RATING_WORD(topPick.rating, tr)} · {fmtNum(topPick.reviews, lang, 0)} {tr("reviews", "avis")} · {lang === "fr" ? TYPE_FR[topPick.type] ?? topPick.type : topPick.type}
+            </span>
+            <span className="mt-4 space-y-1.5 text-[13.5px]">
+              {pickWhy(topPick).map((w) => <span key={w} className="flex gap-2"><Icon name="check" size={15} className="mt-0.5 shrink-0 text-clay-300" />{w}</span>)}
+            </span>
+            {best(topPick.key) && (
+              <span className="mt-auto flex items-end justify-between gap-3 pt-5">
+                <span>
+                  <span className="display num block text-[40px] leading-none">{fmtMoney(best(topPick.key)!.rate, lang)}<span className="text-[14px] text-ivory/60"> /{tr("night", "nuit")}</span></span>
+                  <span className="text-[12px] text-ivory/60">{best(topPick.key)!.name} · {fmtMoney(best(topPick.key)!.rate * nights, lang)} {tr(`for ${nights} nights`, `pour ${nights} nuits`)}</span>
+                </span>
+                <span className="btn btn-sm bg-ivory text-ink">{tr("See all prices", "Tous les prix")}</span>
+              </span>
+            )}
+          </span>
+        </button>
+      )}
+
+      {prices.length > 4 && (
+        <div className="mb-4 rounded-[16px] bg-linen/60 px-4 pt-3 pb-2">
+          <div className="flex h-12 items-end gap-[2px]">
+            {hist.map((n, i) => {
+              const lo = pMin + i * bin;
+              const inRange = cap == null || lo <= cap;
+              return <span key={i} className={cx("flex-1 rounded-t-[3px] transition-colors", inRange ? "bg-clay-400" : "bg-sand")} style={{ height: `${8 + (n / histMax) * 92}%` }} title={`${fmtMoney(lo, lang)}–${fmtMoney(lo + bin, lang)}: ${n}`} />;
+            })}
+          </div>
+          <input type="range" min={pMin} max={maxPrice} step={5} value={cap ?? maxPrice} onChange={(e) => setCap(Number(e.target.value))} className="-mt-1 w-full accent-[var(--color-clay-500)]" aria-label={tr("Maximum price per night", "Prix maximum par nuit")} />
+          <p className="flex justify-between text-[11.5px] text-ink-3"><span className="num">{fmtMoney(pMin, lang)}</span><span>{tr(`Up to ${fmtMoney(cap ?? maxPrice, lang)} a night · ${list.length} places`, `Jusqu'à ${fmtMoney(cap ?? maxPrice, lang)} la nuit · ${list.length} adresses`)}</span><span className="num">{fmtMoney(maxPrice, lang)}</span></p>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         {/* list */}
-        <div className="scroll-x flex gap-3 xl:max-h-[640px] xl:flex-col xl:overflow-y-auto xl:pr-1" style={{ scrollSnapType: "x mandatory" }}>
+        <div className="scroll-x flex gap-3 lg:grid lg:max-h-[760px] lg:grid-cols-2 lg:overflow-y-auto lg:pr-1" style={{ scrollSnapType: "x mandatory" }}>
           {list.length === 0 && <p className="p-6 text-[14px] text-ink-3">{tr("Nothing matches: loosen a filter.", "Rien ne correspond : relâchez un filtre.")}</p>}
           {list.map((h, i) => {
             const p = best(h.key);
@@ -254,12 +304,12 @@ export function LiveStays({ d }: { d: Destination }) {
                 key={h.key}
                 data-hotel={h.key}
                 onMouseEnter={() => setSel(h.key)}
-                className={cx("flex w-[300px] shrink-0 cursor-pointer flex-col overflow-hidden rounded-[16px] border bg-white transition-shadow sm:w-[340px] xl:w-auto xl:flex-row", sel === h.key ? "border-clay-400 shadow-[var(--shadow-2)]" : "border-line")}
+                className={cx("flex w-[290px] shrink-0 cursor-pointer flex-col overflow-hidden rounded-[16px] border bg-white transition-shadow sm:w-[320px] lg:w-auto", sel === h.key ? "border-clay-400 shadow-[var(--shadow-2)]" : "border-line")}
                 style={{ scrollSnapAlign: "start" }}
                 onClick={() => setOpen(h)}
               >
-                <div className="relative xl:w-[200px] xl:shrink-0">
-                  <Img srcs={[taImg(h.image), fallbackPics[i % Math.max(1, fallbackPics.length)]]} alt={h.name} className="h-44 w-full xl:h-full xl:min-h-[150px]" />
+                <div className="relative">
+                  <Img srcs={[taImg(h.image), fallbackPics[i % Math.max(1, fallbackPics.length)]]} alt={h.name} className="h-44 w-full" />
                   {top && <span className="absolute top-2 left-2 rounded-full bg-clay-500 px-2 py-0.5 text-[11px] font-bold text-white">{tr(`Pick #${i + 1}`, `Choix n°${i + 1}`)}</span>}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-3.5">
@@ -302,8 +352,8 @@ export function LiveStays({ d }: { d: Destination }) {
         </div>
 
         {/* map with price pins */}
-        <div className="xl:sticky xl:top-32 xl:self-start">
-          <MapView points={points} onSelect={onPin} selected={sel} className="h-[340px] xl:h-[640px]" />
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <MapView points={points} onSelect={onPin} selected={sel} className="h-[340px] lg:h-[760px]" />
           <p className="mt-1.5 text-[11.5px] text-ink-3">
             {tr("Tap a price to see the hotel.", "Touchez un prix pour voir l'hôtel.")} {tr("Hotels, scores and photos: Tripadvisor. Prices: Booking.com, Trip.com, Agoda, Vio via Xotelo.", "Hôtels, notes et photos : Tripadvisor. Prix : Booking.com, Trip.com, Agoda, Vio via Xotelo.")}
           </p>
@@ -482,6 +532,72 @@ function PriceCalendar({ hotelKey, out, month, start }: { hotelKey: string; out:
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-sand" /> {tr("usual", "normal")}</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-clay-400" /> {tr("pricier", "plus cher")}</span>
         {start && <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] ring-2 ring-ink" /> {tr("your arrival", "votre arrivée")}</span>}
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ split stay */
+
+const SPLIT_TONES = ["#c2643c", "#6f8f78", "#d9a441", "#2f3a33"];
+
+/** Two bases are often better than one: share the nights between the guide's areas and see the hotel bill. */
+export function SplitStay({ d }: { d: Destination }) {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { nights } = useTripDates();
+  const { data } = useFetch<{ areas: Area[] }>(`/api/hotels?dest=${d.id}`);
+  const places = d.guidePages.slice(0, 3);
+  const [split, setSplit] = useState<number[]>(() => {
+    const n = places.length;
+    const base = Math.floor(nights / n);
+    return places.map((_, i) => base + (i < nights - base * n ? 1 : 0));
+  });
+  if (places.length < 2) return null;
+  const level = s.trip.level;
+  const night = (page: string) => {
+    const a = data?.areas.find((x) => x.page === page);
+    const n = a?.hotels.length ?? 0;
+    return { est: Math.round(d.dailyCost[level] * 0.55), hotels: n };
+  };
+  const total = split.reduce((a, b) => a + b, 0);
+  const move = (i: number, delta: number) => {
+    const j = i === split.length - 1 ? i - 1 : i + 1;
+    if (split[i] + delta < 1 || split[j] - delta < 1) return;
+    setSplit(split.map((v, k) => (k === i ? v + delta : k === j ? v - delta : v)));
+  };
+  const bill = split.reduce((a, n, i) => a + n * night(places[i]).est, 0);
+  return (
+    <div className="rounded-[22px] border border-line bg-white p-5 md:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="display text-[24px] leading-none">{tr("Split your stay", "Partagez votre séjour")}</p>
+        <p className="text-[13px] text-ink-3">{tr(`${total} nights, ${places.length} bases, one transfer between each`, `${total} nuits, ${places.length} étapes, un transfert entre chaque`)}</p>
+      </div>
+      <div className="mt-5 flex h-14 overflow-hidden rounded-[14px]">
+        {split.map((n, i) => (
+          <div key={places[i]} className="relative flex items-center justify-center text-white transition-[flex-grow] duration-500" style={{ flexGrow: n, background: SPLIT_TONES[i] }}>
+            <span className="truncate px-2 text-[13px] font-semibold">{places[i]} · {n}</span>
+            {i < split.length - 1 && <span className="absolute top-1/2 right-0 z-10 grid size-7 translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow"><Icon name="car" size={13} /></span>}
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {places.map((p, i) => (
+          <div key={p} className="flex items-center gap-3 rounded-[14px] bg-linen/60 p-3">
+            <span className="size-3 shrink-0 rounded-full" style={{ background: SPLIT_TONES[i] }} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-semibold">{p}</span>
+              <span className="num text-[12px] text-ink-3">≈ {fmtMoney(night(p).est, lang)}/{tr("night", "nuit")}{night(p).hotels ? ` · ${night(p).hotels} ${tr("hotels live", "hôtels en direct")}` : ""}</span>
+            </span>
+            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, -1)} aria-label={tr("One night less", "Une nuit de moins")}><Icon name="minus" size={14} /></button>
+            <span className="num w-5 text-center font-semibold">{split[i]}</span>
+            <button className="grid size-8 place-items-center rounded-full bg-white" onClick={() => move(i, 1)} aria-label={tr("One night more", "Une nuit de plus")}><Icon name="plus" size={14} /></button>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[13.5px]">
+        <span className="font-semibold">{tr("Hotels, about ", "Hôtels, environ ")}{fmtMoney(bill, lang)}</span>
+        <span className="text-ink-3">{tr(" for the whole stay at your style. Tip: end in the calmest place, to fly home rested.", " pour tout le séjour, à votre style. Astuce : finissez au plus calme, pour rentrer reposés.")}</span>
       </p>
     </div>
   );

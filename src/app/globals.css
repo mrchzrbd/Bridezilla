@@ -347,3 +347,8 @@
     transition-duration: 1ms !important; scroll-behavior: auto !important;
   }
 }
+
+/* flight route on the Getting there map */
+.route-dash { animation: route-dash 1.6s linear infinite; }
+@keyframes route-dash { to { stroke-dashoffset: -3.8; } }
+@media (prefers-reduced-motion: reduce) { .route-dash { animation: none; } }

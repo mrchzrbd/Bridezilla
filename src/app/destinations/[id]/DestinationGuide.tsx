@@ -27,7 +27,13 @@ import { LiveStays } from "./stays";
 import { BeforeYouGo, Phrasebook, SmartPacking } from "./kit";
 import { Romance } from "./romance";
 import { DecisionBar, GettingThere, MapSection, Videos, WhereToStay } from "./decide";
-import { Block, Experiences, HeroMosaic, MoodRadar, SectionNav, Voices } from "./sections";
+import { ThingsToDo } from "./todo";
+import { Flights } from "./flights";
+import { Reviews } from "./reviews";
+import { BudgetBuilder } from "./budget";
+import { GoodToKnow } from "./goodtoknow";
+import { SplitStay } from "./stays";
+import { Block, HeroMosaic, MoodRadar, SectionNav } from "./sections";
 import { LIVE, advisoryFor, climateOf, bookingLinks, creditOf, fmtDate, heroOf, kmFromParis, monthClimate, photoUrl, priceLevel, useGallery } from "@/lib/live";
 import { ScoreWhy, SourceLine } from "@/components/Trust";
 import { useForYou } from "@/lib/suggest";
@@ -68,19 +74,20 @@ export function DestinationGuide({ id }: { id: string }) {
     { id: "glance", label: tr("Overview", "En bref") },
     { id: "do", label: tr("Things to do", "À faire") },
     { id: "stay", label: tr("Hotels & prices", "Hôtels et prix") },
+    { id: "getting-there", label: tr("Flights", "Vols") },
     { id: "romance", label: tr("Honeymoon", "Lune de miel") },
-    { id: "getting-there", label: tr("Getting there", "Y aller") },
-    { id: "watch", label: tr("Videos & reviews", "Vidéos et avis") },
+    { id: "reviews", label: tr("Reviews", "Avis") },
+    { id: "watch", label: tr("Videos", "Vidéos") },
     { id: "days", label: tr("Your days", "Vos journées") },
-    { id: "map", label: tr("Map", "Carte") },
-    { id: "entry", label: tr("Papers", "Papiers") },
-    { id: "weather", label: tr("Weather", "Météo") },
     { id: "budget", label: tr("Budget", "Budget") },
     { id: "money", label: tr("Prices there", "Prix sur place") },
+    { id: "entry", label: tr("Papers", "Papiers") },
+    { id: "weather", label: tr("Weather", "Météo") },
     { id: "before", label: tr("Before you go", "Avant de partir") },
     { id: "speak", label: tr("Phrasebook", "Phrases utiles") },
     { id: "pack", label: tr("Packing", "Valise") },
-    { id: "practical", label: tr("Practical", "Pratique") },
+    { id: "practical", label: tr("Good to know", "Bon à savoir") },
+    { id: "map", label: tr("Map", "Carte") },
     { id: "similar", label: tr("Similar", "Similaires") },
   ];
 
@@ -110,65 +117,35 @@ export function DestinationGuide({ id }: { id: string }) {
         </div>
       </HeroMosaic>
 
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <HeartButton on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={tr("Heart", "Aimer")} />
+        <span className="mr-auto text-[13px] text-ink-3">
+          {heart.mine && heart.theirs ? tr("You both love it", "Vous l'aimez tous les deux") : heart.theirs && partner ? tr(`${partner.name} hearted it`, `${partner.name} l'a aimé`) : heart.mine ? tr("You hearted it", "Vous l'avez aimé") : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
+        </span>
+        <NotesButton d={d} />
+        <ToPlanner d={d} />
+        <button className={cx("btn", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
+          {justAdded ? <SuccessCheck size={18} /> : <IconSwap on={inShort} a="plus" b="check" />}
+          <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
+        </button>
+      </div>
+
       <div className="mt-4"><DecisionBar d={d} /></div>
 
       <SectionNav items={sections} />
 
-      <div className="grid gap-x-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <aside className="order-first mt-6 lg:order-last">
-          <div className="card p-4 lg:sticky lg:top-32">
-            <div className="flex items-center gap-3">
-              <HeartButton on={heart.mine} partnerOn={heart.theirs} onToggle={() => heart.toggle(dname(d, lang))} label={tr("Heart", "Aimer")} />
-              <div className="text-[13px] leading-snug text-ink-3">
-                {heart.mine && heart.theirs
-                  ? tr("You both love it", "Vous l'aimez tous les deux")
-                  : heart.theirs && partner
-                    ? tr(`${partner.name} hearted it`, `${partner.name} l'a aimé`)
-                    : heart.mine
-                      ? tr("You hearted it", "Vous l'avez aimé")
-                      : tr("Heart it to keep it in mind", "Un cœur pour s'en souvenir")}
-              </div>
-            </div>
-            <FitLine d={d} />
-            <button className={cx("btn btn-lg mt-3 w-full", inShort ? "btn-secondary" : "btn-primary")} onClick={toggleShortlist}>
-              {justAdded ? <SuccessCheck size={20} /> : <IconSwap on={inShort} a="plus" b="check" />}
-              <SwapText>{inShort ? tr("On our shortlist", "Dans notre sélection") : tr("Add to shortlist", "Ajouter à la sélection")}</SwapText>
-            </button>
-            <ToPlanner d={d} />
-            {v && (
-              <a href="#entry" className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[13px]">
-                <span className="text-ink-3">{tr("Entry for you two", "Entrée pour vous deux")}</span>
-                <VisaBadge level={v.level} lang={lang} />
-              </a>
-            )}
-            {me && !v && visa.missingNationality.length > 0 && (
-              <Link href="/account#travellers" className="mt-3 block border-t border-line pt-3 text-[13px] font-medium text-sage-700">
-                {tr("Add nationalities to check visas →", "Ajoutez les nationalités pour les visas →")}
-              </Link>
-            )}
-            <label className="mt-3 block border-t border-line pt-3">
-              <span className="label">{tr("Our notes", "Nos notes")}</span>
-              <textarea
-                className="field min-h-[64px] text-[14px]"
-                placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")}
-                value={s.notes[d.id] ?? ""}
-                onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))}
-              />
-            </label>
-          </div>
-        </aside>
-
-        <div className="min-w-0">
+      <div className="min-w-0">
           <Block id="glance" title={tr("At a glance", "En bref")}>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              <LiveNow d={d} className="md:col-span-2" />
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr]">
+              <LiveNow d={d} />
               <div className="card p-4">
                 <p className="text-[13px] font-semibold text-ink-3">{tr("What it's made of", "De quoi c'est fait")}</p>
                 <MoodRadar d={d} />
               </div>
-              <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-3">
+              <div className="grid gap-2 md:col-span-2 xl:col-span-1">
                 <Fact icon="map" label={tr("From Paris", "Depuis Paris")} value={`${fmtNum(kmFromParis(d), lang, 0)} km`} />
                 <Rate currency={d.currency} />
+                <div className="card p-3.5"><FitLine d={d} /></div>
               </div>
             </div>
             <div className="mt-4">
@@ -179,40 +156,48 @@ export function DestinationGuide({ id }: { id: string }) {
             </div>
           </Block>
 
-          <Block id="do" title={tr("Things to do together", "À faire à deux")} kicker={tr("Book, read reviews, watch videos", "Réserver, lire les avis, voir les vidéos")}>
-            <Experiences d={d} gallery={gallery} />
+          <Block id="do" title={tr("Things to do", "À faire")} kicker={tr("Sights, nature, activities, restaurants, cafés, bars, markets", "Sites, nature, activités, restaurants, cafés, bars, marchés")}>
+            <ThingsToDo d={d} />
           </Block>
 
           <Block id="stay" title={tr("Where to stay", "Où dormir")} kicker={tr("Live prices for your dates", "Prix en direct à vos dates")}>
             <LiveStays d={d} />
+            <div className="mt-10">
+              <SplitStay d={d} />
+            </div>
             <div className="mt-10">
               <p className="mb-3 text-[15px] font-semibold">{tr("The guide's own picks, by price", "Les adresses du guide, par prix")}</p>
               <WhereToStay d={d} />
             </div>
           </Block>
 
+          <Block id="getting-there" title={tr("Flights and getting there", "Vols et trajet")} kicker={tr("Who flies there from Paris, how long, how much", "Qui y vole depuis Paris, combien de temps, combien")}>
+            <Flights d={d} />
+            <div className="mt-8"><GettingThere d={d} /></div>
+          </Block>
+
           <Block id="romance" title={tr("Make it a honeymoon", "En faire une lune de miel")} kicker={tr("Golden hour, couple experiences, hotel perks", "Heure dorée, expériences à deux, attentions")}>
             <Romance d={d} />
           </Block>
 
-          <Block id="getting-there" title={tr("Getting there", "Y aller")}>
-            <GettingThere d={d} />
+          <Block id="reviews" title={tr("Reviews and trip reports", "Avis et récits de voyage")} kicker={tr("What travellers really say", "Ce que disent vraiment les voyageurs")}>
+            <Reviews d={d} />
           </Block>
 
           <Block id="watch" title={tr("Watch before you go", "À regarder avant de partir")}>
             <Videos d={d} />
-            <div className="mt-10">
-              <p className="mb-3 text-[15px] font-semibold">{tr("Reviews and trip reports", "Avis et récits de voyage")}</p>
-              <Voices d={d} />
-            </div>
           </Block>
 
           <Block id="days" title={tr("Sketch your days", "Esquissez vos journées")} kicker={tr("Drag the slider", "Faites glisser")}>
             <DayPlanner d={d} />
           </Block>
 
-          <Block id="map" title={tr("Map & addresses", "Carte et adresses")} kicker="Wikivoyage · OpenStreetMap">
-            <MapSection d={d} />
+          <Block id="budget" title={tr("What it costs", "Combien ça coûte")} kicker={tr("Move the sliders: it adds up live", "Bougez les curseurs : tout se recalcule")}>
+            <BudgetBuilder d={d} />
+          </Block>
+
+          <Block id="money" title={tr("Your money there", "Votre argent là-bas")} kicker={tr("Compared with Paris", "Comparé à Paris")}>
+            <MoneyThere d={d} />
           </Block>
 
           <Block id="entry" title={tr("Visas & documents", "Visas et documents")} kicker={tr("For each of you, with dates", "Pour chacun, avec les dates")}>
@@ -223,19 +208,11 @@ export function DestinationGuide({ id }: { id: string }) {
             <Weather d={d} />
           </Block>
 
-          <Block id="budget" title={tr("What it costs", "Combien ça coûte")}>
-            <Budget d={d} />
-          </Block>
-
-          <Block id="money" title={tr("Your money there", "Votre argent là-bas")} kicker={tr("Compared with Paris", "Comparé à Paris")}>
-            <MoneyThere d={d} />
-          </Block>
-
           <Block id="before" title={tr("Before you go", "Avant de partir")} kicker={tr("Health, money, phone, transport, dress", "Santé, argent, téléphone, transport, tenue")}>
             <BeforeYouGo d={d} />
           </Block>
 
-          <Block id="speak" title={tr("Say it like a local", "Parler comme sur place")} kicker={tr("Tap to hear", "Touchez pour écouter")}>
+          <Block id="speak" title={tr("Say it like a local", "Parler comme sur place")} kicker={tr("Tap to hear, then play", "Touchez pour écouter, puis jouez")}>
             <Phrasebook d={d} />
           </Block>
 
@@ -243,14 +220,17 @@ export function DestinationGuide({ id }: { id: string }) {
             <SmartPacking d={d} />
           </Block>
 
-          <Block id="practical" title={tr("Practical", "Pratique")} kicker="Wikivoyage">
-            <Practical d={d} />
+          <Block id="practical" title={tr("Good to know", "Bon à savoir")} kicker={tr("The guide, in short", "Le guide, en bref")}>
+            <GoodToKnow d={d} />
+          </Block>
+
+          <Block id="map" title={tr("Everything on one map", "Tout sur une carte")} kicker="Wikivoyage · OpenStreetMap">
+            <MapSection d={d} />
           </Block>
 
           <Block id="similar" title={tr("If you like this", "Si ça vous plaît")} className="pb-8">
             <Similar d={d} />
           </Block>
-        </div>
       </div>
     </article>
   );
@@ -384,7 +364,7 @@ function FitLine({ d }: { d: Destination }) {
   const pick = useForYou().picks.find((p) => p.d.id === d.id);
   if (!pick) return null;
   return (
-    <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-[13px]">
+    <div className="flex items-center justify-between gap-2 text-[13px]">
       <span className="text-ink-3">{tr("Fit for you two", "Pour vous deux")}</span>
       <ScoreWhy score={pick.score} parts={pick.parts} align="end" />
     </div>
@@ -518,99 +498,6 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-function Budget({ d }: { d: Destination }) {
-  const { s } = useStore();
-  const { tr, lang } = useT();
-  const [nights, setNights] = useState(s.trip.nights);
-  const [level, setLevel] = useState<Level>(s.trip.level);
-  const flights = 2 * flightPerPerson(d, level);
-  const stay = nights * d.dailyCost[level];
-  const total = flights + stay;
-  const pct = Math.min(1.4, total / s.trip.budget);
-  const ok = total <= s.trip.budget;
-  const start = s.trip.start;
-  const end = start ? new Date(new Date(start + "T12:00").getTime() + nights * 86400000).toISOString().slice(0, 10) : null;
-  const links = bookingLinks(d, { from: s.travellers[0]?.airport || "PAR", start, end });
-  const pl = priceLevel(d.countryCode);
-  const fmtD = (iso: string) => new Date(iso + "T12:00").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" });
-  return (
-    <div className="space-y-5">
-    <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
-      <div className="card space-y-6 p-5">
-        <Range label={tr("Nights", "Nuits")} min={3} max={28} value={nights} onChange={setNights} format={(v) => String(v)} />
-        <div>
-          <p className="label">{tr("Style", "Style")}</p>
-          <Segmented full label="Level" value={level} onChange={setLevel} options={(["budget", "mid", "luxury"] as const).map((l) => ({ value: l, label: LEVEL_LABEL[l][lang] }))} />
-        </div>
-        <p className="text-[13px] text-ink-3">
-          {tr(`Ideal stay here: ${d.idealNights[0]} to ${d.idealNights[1]} nights.`, `Durée idéale ici : ${d.idealNights[0]} à ${d.idealNights[1]} nuits.`)}
-        </p>
-      </div>
-      <div className="card p-5">
-        <p className="text-[13px] text-ink-3">{tr("Estimated total for two", "Total estimé à deux")}</p>
-        <p className="display num mt-1 text-[40px] leading-none">{fmtMoney(Math.round(total / 50) * 50, lang)}</p>
-        <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-sand">
-          <div className={cx("h-full rounded-full transition-[width] duration-500", ok ? "bg-sage-600" : "bg-clay-500")} style={{ width: `${Math.min(100, pct * 100)}%` }} />
-        </div>
-        <p className={cx("mt-2 text-[13px] font-medium", ok ? "text-sage-700" : "text-clay-600")}>
-          {ok
-            ? tr(`${fmtMoney(s.trip.budget - total, lang)} left in your budget`, `Il reste ${fmtMoney(s.trip.budget - total, lang)} dans votre budget`)
-            : tr(`${fmtMoney(total - s.trip.budget, lang)} over your budget`, `${fmtMoney(total - s.trip.budget, lang)} au-dessus de votre budget`)}
-        </p>
-        <dl className="mt-5 space-y-2 border-t border-line pt-4 text-[14px]">
-          <Row label={tr("Return flights × 2", "Vols aller-retour × 2")} value={fmtMoney(flights, lang)} />
-          <Row label={tr(`Stay, food and fun × ${nights} nights`, `Séjour, repas et sorties × ${nights} nuits`)} value={fmtMoney(stay, lang)} />
-          <Row label={tr("Per day for two", "Par jour à deux")} value={fmtMoney(d.dailyCost[level], lang)} muted />
-        </dl>
-      </div>
-    </div>
-
-    <div className="card divide-y divide-line">
-      <div className="p-5">
-        <p className="font-semibold">{tr("Where these numbers come from", "D'où viennent ces chiffres")}</p>
-        <p className="mt-1 text-[13px] text-ink-3">{tr("They are estimates for planning, not quotes. Check real prices for your dates with the links below.", "Ce sont des estimations pour s'organiser, pas des devis. Vérifiez les vrais prix à vos dates avec les liens ci-dessous.")}</p>
-      </div>
-      <div className="grid gap-5 p-5 md:grid-cols-2">
-        <div>
-          <p className="label">{tr("Flights", "Vols")}</p>
-          <p className="num text-[15px] font-semibold">{fmtMoney(d.flightCost[0], lang)} – {fmtMoney(d.flightCost[1], lang)} <span className="font-normal text-ink-3">{tr("per person, return", "par personne, aller-retour")}</span></p>
-          <p className="mt-1 text-[13px] text-ink-3">
-            {tr(
-              `Typical economy fares from Paris for ${fmtNum(kmFromParis(d), "en", 0)} km and about ${hoursLabel(d.flightHours)} of travel${d.direct ? ", direct flights exist" : ", usually one stop"}. Summer fares sit at the top of the range.`,
-              `Tarifs éco habituels depuis Paris pour ${fmtNum(kmFromParis(d), "fr", 0)} km et environ ${hoursLabel(d.flightHours)} de trajet${d.direct ? ", vols directs possibles" : ", souvent une escale"}. En été, plutôt le haut de la fourchette.`,
-            )}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href={links.flights} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="plane" size={15} /> Google Flights{start && end ? ` · ${fmtD(start)} → ${fmtD(end)}` : ""}</a>
-            <a href={links.skyscanner} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Skyscanner</a>
-          </div>
-        </div>
-        <div>
-          <p className="label">{tr("Stay, food and fun", "Séjour, repas et sorties")}</p>
-          <p className="num text-[15px] font-semibold">
-            {fmtMoney(d.dailyCost.budget, lang)} · {fmtMoney(d.dailyCost.mid, lang)} · {fmtMoney(d.dailyCost.luxury, lang)} <span className="font-normal text-ink-3">{tr("per day for two", "par jour à deux")}</span>
-          </p>
-          <p className="mt-1 text-[13px] text-ink-3">
-            {pl
-              ? tr(
-                  `Everyday prices there are about ${Math.round(pl.level * 100)}% of France's (World Bank ${pl.year}). Honeymoon hotels follow their own prices, so we set each level from typical rates for a double room.`,
-                  `Les prix du quotidien y sont à environ ${Math.round(pl.level * 100)} % de ceux de la France (Banque mondiale ${pl.year}). Les hôtels de lune de miel ont leurs propres tarifs : chaque niveau part des prix habituels d'une chambre double.`,
-                )
-              : tr("Each level starts from typical rates for a double room, plus meals and outings.", "Chaque niveau part des prix habituels d'une chambre double, plus repas et sorties.")}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href={links.hotels} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm"><Icon name="bed" size={15} /> Google Hotels</a>
-            <a href={links.booking} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">Booking.com</a>
-          </div>
-        </div>
-      </div>
-      <div className="px-5 py-3">
-        <SourceLine ids={pl ? ["editorial", "worldbank"] : ["editorial"]} note={tr("links open live prices for two adults", "les liens ouvrent les prix en direct pour deux adultes")} />
-      </div>
-    </div>
-    </div>
-  );
-}
 function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
     <div className={cx("flex justify-between gap-4", muted && "text-ink-3")}>
@@ -621,26 +508,6 @@ function Row({ label, value, muted }: { label: string; value: string; muted?: bo
 }
 
 /* ------------------------------------------------------------------ */
-function Practical({ d }: { d: Destination }) {
-  const { tr } = useT();
-  const page = d.country.includes("(") ? d.guidePages[0] : d.country === "Türkiye" ? "Turkey" : d.country;
-  const { data, loading, error } = useFetch<{ intro: string; sections: Record<string, string>; url: string }>(`/api/guide?pages=${encodeURIComponent(page)}&practical=1`);
-  if (loading) return <Skeleton className="h-60" />;
-  if (error || !data) return <Empty icon="info" title={tr("Practical info unavailable", "Infos pratiques indisponibles")} />;
-  const NAMES: Record<string, string> = { Understand: tr("Understand", "Comprendre"), "Get in": tr("Getting there", "Y aller"), "Get around": tr("Getting around", "Se déplacer"), Talk: tr("Language", "Langue"), "Stay safe": tr("Safety", "Sécurité"), "Stay healthy": tr("Health", "Santé"), Respect: tr("Customs", "Usages"), Connect: tr("Phone and internet", "Téléphone et internet"), Climate: tr("Climate", "Climat") };
-  return (
-    <div className="card px-5">
-      {Object.entries(data.sections).filter(([, text]) => text).map(([name, text], i) => ({ name, text, i })).map((s) => (
-        <Accordion key={s.name} title={NAMES[s.name] ?? s.name} defaultOpen={s.i === 0}>
-          <p className="text-[14px] leading-relaxed whitespace-pre-line text-ink-2">{s.text.slice(0, 2400)}{s.text.length > 2400 ? "…" : ""}</p>
-        </Accordion>
-      ))}
-      <p className="py-4 text-[12.5px] text-ink-3">
-        <a href={data.url} target="_blank" rel="noreferrer" className="underline">Wikivoyage · {page}</a> (CC BY-SA)
-      </p>
-    </div>
-  );
-}
 
 function Similar({ d }: { d: Destination }) {
   const { tr } = useT();
@@ -707,6 +574,27 @@ function LiveNow({ d, className }: { d: Destination; className?: string }) {
   );
 }
 
+/** Our notes on this place, in a popover so they don't take a column. */
+function NotesButton({ d }: { d: Destination }) {
+  const { s, update } = useStore();
+  const { tr } = useT();
+  const [open, setOpen] = useState(false);
+  const note = s.notes[d.id] ?? "";
+  return (
+    <div className="relative">
+      <button className="btn btn-ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Icon name="edit" size={16} /> {tr("Our notes", "Nos notes")}{note ? " ·" : ""}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-30 mt-2 w-[min(340px,86vw)] rounded-[16px] border border-line bg-white p-3 shadow-[var(--shadow-3)]">
+          <textarea autoFocus className="field min-h-[110px] text-[14px]" placeholder={tr("Why we like it, questions, ideas…", "Pourquoi on aime, questions, idées…")} value={note} onChange={(e) => update((p) => ({ ...p, notes: { ...p.notes, [d.id]: e.target.value } }))} />
+          <button className="btn btn-secondary btn-sm mt-2 w-full" onClick={() => setOpen(false)}>{tr("Done", "OK")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Drop this place onto the Planner's honeymoon board as an idea card. */
 function ToPlanner({ d }: { d: Destination }) {
   const { s, toast } = useStore();
@@ -718,7 +606,7 @@ function ToPlanner({ d }: { d: Destination }) {
   const first = liveLists(b)[0];
   return (
     <button
-      className="btn btn-ghost mt-1 w-full"
+      className="btn btn-ghost"
       disabled={on}
       onClick={() => {
         addCard(b.id, first.id, dname(d, lang), { destId: d.id, link: `/destinations/${d.id}` });

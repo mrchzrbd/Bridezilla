@@ -12,6 +12,8 @@ import { ALTITUDE, KIT, LANGS, MALARIA_HERE, PHRASE_LABEL, type Malaria, type Ph
 import { Icon, type IconName } from "@/components/Icon";
 import { cx } from "@/components/ui";
 import { useTripDates } from "./decide";
+import { usePlanner } from "@/app/board/usePlanner";
+import { HONEYMOON_BOARD_ID, liveLists } from "@/lib/boards";
 
 /* ================================================================== phrasebook */
 
@@ -28,28 +30,42 @@ function useVoices() {
 }
 
 /** Tap a phrase to hear it in the phone's own voice for that language; flip cards to practise. */
+const SCENES: { k: string; icon: IconName; en: string; fr: string; lines: PhraseKey[] }[] = [
+  { k: "table", icon: "fork", en: "At the restaurant", fr: "Au restaurant", lines: ["hello", "please", "delicious", "bill", "thanks"] },
+  { k: "market", icon: "gift", en: "At the market", fr: "Au marché", lines: ["hello", "howMuch", "no", "yes", "thanks"] },
+  { k: "romance", icon: "ring", en: "Sunset drinks", fr: "Verre au coucher du soleil", lines: ["hello", "honeymoon", "beautiful", "cheers", "thanks"] },
+  { k: "street", icon: "pin", en: "In the street", fr: "Dans la rue", lines: ["sorry", "please", "yes", "thanks"] },
+];
+
 export function Phrasebook({ d }: { d: Destination }) {
   const { tr, lang } = useT();
+  const { s, me, partner } = useStore();
   const kit = KIT[d.countryCode];
   const L = kit ? LANGS[kit.lang] : null;
   const voices = useVoices();
   const [playing, setPlaying] = useState<string | null>(null);
-  const [quiz, setQuiz] = useState(false);
-  const [flipped, setFlipped] = useState<Set<string>>(new Set());
+  const [mode, setMode] = useState<"cards" | "scenes" | "quiz">("cards");
+  const [slow, setSlow] = useState(false);
+  const [show, setShow] = useState<PhraseKey | null>(null);
   if (!kit || !L) return null;
   const entries = Object.entries(L.phrases) as [PhraseKey, [string, string?]][];
   const base = L.tag.split("-")[0];
   const voice = voices.find((v) => v.lang.replace("_", "-") === L.tag) ?? voices.find((v) => v.lang.toLowerCase().startsWith(base));
-  const say = (k: string, text: string) => {
-    if (!("speechSynthesis" in window)) return;
+  const say = (k: string, text: string, then?: () => void) => {
+    if (!("speechSynthesis" in window)) return then?.();
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.split(" / ")[0].replace(/\(.*?\)/g, ""));
     u.lang = L.tag;
     if (voice) u.voice = voice;
-    u.rate = 0.85;
-    u.onend = () => setPlaying(null);
+    u.rate = slow ? 0.6 : 0.85;
+    u.onend = () => { setPlaying(null); then?.(); };
     setPlaying(k);
     window.speechSynthesis.speak(u);
+  };
+  const playScene = (keys: PhraseKey[], i = 0) => {
+    const k = keys[i];
+    if (!k || !L.phrases[k]) return;
+    say(`scene-${k}-${i}`, L.phrases[k]![0], () => setTimeout(() => playScene(keys, i + 1), 450));
   };
 
   if (!entries.length) {
@@ -65,41 +81,113 @@ export function Phrasebook({ d }: { d: Destination }) {
         <span className="rounded-full bg-ink px-3 py-1.5 text-[13px] font-semibold text-ivory">{L.name[lang]}</span>
         {kit.also && <span className="rounded-full bg-linen px-3 py-1.5 text-[13px] font-medium">{tr("Also spoken:", "Aussi parlé :")} {LANGS[kit.also]?.name[lang] ?? kit.also}</span>}
         <span className="flex-1" />
-        <button className="chip" aria-pressed={quiz} onClick={() => { setQuiz((q) => !q); setFlipped(new Set()); }}>
-          <Icon name="sparkle" size={14} /> {quiz ? tr("Show all", "Tout afficher") : tr("Practise together", "S'entraîner à deux")}
-        </button>
+        <div className="flex rounded-full bg-linen p-1">
+          {([["cards", tr("Cards", "Cartes")], ["scenes", tr("Scenes", "Scènes")], ["quiz", tr("Quiz for two", "Quiz à deux")]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setMode(k)} className={cx("rounded-full px-3 py-1 text-[13px] font-semibold", mode === k ? "bg-white shadow-[var(--shadow-1)]" : "text-ink-3")}>{l}</button>
+          ))}
+        </div>
+        <button className="chip" aria-pressed={slow} onClick={() => setSlow(!slow)}>🐢 {tr("Slow", "Lent")}</button>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
-        {entries.map(([k, [text, pron]]) => {
-          const hidden = quiz && !flipped.has(k);
-          return (
-            <button
-              key={k}
-              onClick={() => (hidden ? setFlipped((f) => new Set(f).add(k)) : say(k, text))}
-              className={cx("group relative flex min-h-[104px] flex-col justify-between rounded-[16px] border p-3.5 text-left transition-[transform,background] duration-300 active:scale-[0.98]", hidden ? "border-transparent bg-ink text-ivory" : "border-line bg-white hover:bg-linen/50", k === "honeymoon" && !hidden && "bg-clay-50")}
-              style={{ perspective: 600 }}
-            >
-              <span className={cx("pr-8 text-[12px] font-medium", hidden ? "text-ivory/60" : "text-ink-3")}>{PHRASE_LABEL[k][lang]}</span>
-              {hidden ? (
-                <span className="text-[13px] font-semibold">{tr("Say it, then tap", "Dites-le, puis touchez")}</span>
-              ) : (
-                <span>
-                  <span className="block text-[17px] leading-snug font-semibold" lang={L.tag}>{text}</span>
-                  {pron && <span className="mt-0.5 block text-[12.5px] text-ink-3 italic">{pron}</span>}
-                </span>
-              )}
-              {!hidden && (
-                <span className={cx("absolute top-3 right-3 grid size-7 place-items-center rounded-full", playing === k ? "bg-clay-500 text-white" : "bg-linen text-ink-2 group-hover:bg-sand")}>
-                  <Icon name="play" size={12} />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+
+      {mode === "cards" && (
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
+          {entries.map(([k, [text, pron]]) => (
+            <div key={k} className={cx("group relative flex min-h-[112px] flex-col justify-between rounded-[16px] border p-3.5 text-left transition-colors", k === "honeymoon" ? "border-clay-200 bg-clay-50" : "border-line bg-white hover:bg-linen/50")}>
+              <button onClick={() => say(k, text)} className="absolute inset-0 rounded-[16px]" aria-label={tr(`Hear ${PHRASE_LABEL[k].en}`, `Écouter ${PHRASE_LABEL[k].fr}`)} />
+              <span className="pointer-events-none pr-16 text-[12px] font-medium text-ink-3">{PHRASE_LABEL[k][lang]}</span>
+              <span className="pointer-events-none">
+                <span className="block text-[17px] leading-snug font-semibold" lang={L.tag}>{text}</span>
+                {pron && <span className="mt-0.5 block text-[12.5px] text-ink-3 italic">{pron}</span>}
+              </span>
+              <span className="absolute top-3 right-3 flex gap-1">
+                <button onClick={() => setShow(k)} className="relative grid size-7 place-items-center rounded-full bg-linen text-ink-2 hover:bg-sand" aria-label={tr("Show on screen", "Montrer à l'écran")}><Icon name="layers" size={12} /></button>
+                <span className={cx("pointer-events-none grid size-7 place-items-center rounded-full", playing === k ? "bg-clay-500 text-white" : "bg-linen text-ink-2 group-hover:bg-sand")}><Icon name="play" size={12} /></span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {mode === "scenes" && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {SCENES.map((sc) => (
+            <div key={sc.k} className="rounded-[20px] border border-line bg-white p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2 font-semibold"><Icon name={sc.icon} size={16} className="text-clay-600" />{lang === "fr" ? sc.fr : sc.en}</p>
+                <button className="btn btn-secondary btn-sm" onClick={() => playScene(sc.lines.filter((k) => L.phrases[k]))}><Icon name="play" size={13} /> {tr("Play the scene", "Jouer la scène")}</button>
+              </div>
+              <ol className="mt-3 space-y-1.5">
+                {sc.lines.filter((k) => L.phrases[k]).map((k, i) => (
+                  <li key={k + i} className={cx("flex max-w-[88%] flex-col rounded-[14px] px-3 py-2 text-[13.5px]", i % 2 ? "ml-auto items-end bg-linen" : "bg-sage-50", playing?.startsWith(`scene-${k}-${i}`) && "ring-2 ring-clay-400")}>
+                    <span className="font-semibold" lang={L.tag}>{L.phrases[k]![0]}</span>
+                    <span className="text-[11.5px] text-ink-3">{PHRASE_LABEL[k][lang]}{L.phrases[k]![1] ? ` · ${L.phrases[k]![1]}` : ""}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {mode === "quiz" && <PhraseQuiz entries={entries} L={L} say={say} names={[me?.name ?? "1", partner?.name ?? "2"]} key={s.travellers.length} />}
+
       <p className="mt-2 text-[11.5px] text-ink-3">
-        {voice ? tr("Tap a card to hear it, spoken by your phone.", "Touchez une carte pour l'entendre, lue par votre téléphone.") : tr("Your device has no voice for this language: the pronunciation is written under each phrase.", "Votre appareil n'a pas de voix pour cette langue : la prononciation est écrite sous chaque phrase.")}
+        {voice ? tr("Tap a card to hear it, spoken by your phone. The square icon shows it big, to show a driver or a waiter.", "Touchez une carte pour l'entendre, lue par votre téléphone. L'icône carrée l'affiche en grand, pour un chauffeur ou un serveur.") : tr("Your device has no voice for this language: the pronunciation is written under each phrase.", "Votre appareil n'a pas de voix pour cette langue : la prononciation est écrite sous chaque phrase.")}
       </p>
+
+      {show && L.phrases[show] && (
+        <button onClick={() => setShow(null)} className="fixed inset-0 z-50 grid place-items-center bg-ivory p-8 text-center" style={{ animation: "fade 180ms both" }}>
+          <span>
+            <span className="display block text-[44px] leading-tight md:text-[72px]" lang={L.tag}>{L.phrases[show]![0]}</span>
+            {L.phrases[show]![1] && <span className="mt-3 block text-[18px] text-ink-3 italic">{L.phrases[show]![1]}</span>}
+            <span className="mt-6 block text-[14px] text-ink-3">{PHRASE_LABEL[show][lang]} · {tr("tap to close", "touchez pour fermer")}</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Each of you, in turn: which one means "thank you"? Scores side by side. */
+function PhraseQuiz({ entries, L, say, names }: { entries: [PhraseKey, [string, string?]][]; L: (typeof LANGS)[string]; say: (k: string, t: string) => void; names: string[] }) {
+  const { tr, lang } = useT();
+  const [turn, setTurn] = useState(0);
+  const [score, setScore] = useState([0, 0]);
+  const [n, setN] = useState(0);
+  const [picked, setPicked] = useState<PhraseKey | null>(null);
+  const seed = n * 7 + 3;
+  const q = entries[(seed * 5) % entries.length];
+  const opts = [q, entries[(seed * 5 + 3) % entries.length], entries[(seed * 5 + 7) % entries.length]]
+    .filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i)
+    .sort((a, b) => ((a[0].length * seed) % 7) - ((b[0].length * seed) % 7));
+  const answer = (k: PhraseKey) => {
+    if (picked) return;
+    setPicked(k);
+    say(q[0], q[1][0]);
+    if (k === q[0]) setScore((sc) => sc.map((v, i) => (i === turn ? v + 1 : v)));
+    setTimeout(() => { setPicked(null); setN((x) => x + 1); setTurn((t) => 1 - t); }, 1400);
+  };
+  return (
+    <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+      <div className="rounded-[20px] bg-ink p-6 text-ivory">
+        <p className="text-[12.5px] text-ivory/60">{tr(`${names[turn]}'s turn · which one means`, `Au tour de ${names[turn]} · lequel veut dire`)}</p>
+        <p className="display mt-1 text-[34px] leading-tight">“{PHRASE_LABEL[q[0]][lang]}”</p>
+        <div className="mt-5 grid gap-2">
+          {opts.map(([k, [text]]) => (
+            <button key={k} onClick={() => answer(k)} className={cx("rounded-[14px] px-4 py-3 text-left text-[16px] font-semibold transition-colors", picked ? (k === q[0] ? "bg-sage-500 text-white" : k === picked ? "bg-clay-500 text-white" : "bg-white/5 text-ivory/50") : "bg-white/10 hover:bg-white/20")} lang={L.tag}>
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
+        {names.map((nm, i) => (
+          <div key={nm + i} className={cx("rounded-[18px] p-4", i === turn ? "bg-clay-500 text-white" : "bg-linen")}>
+            <p className="text-[13px] font-semibold">{nm}</p>
+            <p className="display num text-[44px] leading-none">{score[i]}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -281,6 +369,22 @@ export function SmartPacking({ d }: { d: Destination }) {
     update((p) => ({ ...p, packing: have(r) ? p.packing.filter((x) => x.label !== label) : [...p.packing, { id: uid(), label, group: r.g, who: "both", done: false }] }));
   };
   const groups = [...new Set(rows.map((r) => r.g))];
+  // the Planner (Trello-style board): one card per group, each a checklist they tick together
+  const { addCard } = usePlanner();
+  const board = s.boards.find((x) => x.id === HONEYMOON_BOARD_ID && !x.deleted);
+  const cardTitle = (g: string) => `${tr("Packing", "Valise")} · ${g} · ${d.name.split(" & ")[0]}`;
+  const onBoard = !!board && groups.every((g) => board.cards.some((c) => c.title === cardTitle(g) && !c.deleted));
+  const toBoard = () => {
+    if (!board) return;
+    const lists = liveLists(board);
+    const list = lists.find((l) => /pack|valise|before|avant|prep/i.test(l.name)) ?? lists[Math.min(2, lists.length - 1)];
+    const due = s.trip.start ? new Date(new Date(s.trip.start + "T12:00").getTime() - 2 * 86400000).toISOString().slice(0, 10) : undefined;
+    for (const g of groups) {
+      if (board.cards.some((c) => c.title === cardTitle(g) && !c.deleted)) continue;
+      addCard(board.id, list.id, cardTitle(g), { destId: d.id, due, labels: [], checklist: rows.filter((r) => r.g === g).map((r) => ({ id: uid(), text: lang === "fr" ? r.fr : r.en, done: false })) });
+    }
+    toast({ text: tr("Packing cards are on the Planner, with checklists", "Les cartes valise sont dans le planner, avec leurs listes"), tone: "success", action: { label: tr("Open", "Ouvrir"), run: () => (location.href = "/board") } });
+  };
   const GL: Record<Row["g"], { en: string; fr: string; icon: IconName }> = {
     Documents: { en: "Papers", fr: "Papiers", icon: "passport" },
     Tech: { en: "Tech", fr: "Tech", icon: "layers" },
@@ -296,6 +400,7 @@ export function SmartPacking({ d }: { d: Destination }) {
         <span className="flex-1" />
         <span className="num text-[13px] font-semibold text-ink-3">{count}/{rows.length} {tr("in your list", "dans votre valise")}</span>
         <button className="btn btn-primary btn-sm" onClick={addAll} disabled={count === rows.length}><Icon name="suitcase" size={15} /> {tr("Add all to our packing list", "Tout ajouter à la valise")}</button>
+        <button className="btn btn-secondary btn-sm" onClick={toBoard} disabled={!board || onBoard}><Icon name={onBoard ? "check" : "board"} size={15} /> {onBoard ? tr("On the Planner", "Dans le planner") : tr("Send to the Planner", "Envoyer au planner")}</button>
       </div>
       <div className="columns-1 gap-3 md:columns-2 xl:columns-3">
         {groups.map((g) => (
