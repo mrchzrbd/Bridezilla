@@ -64,13 +64,31 @@ export interface BoardCard {
   cover?: LabelColor | null;
   destId?: string;
   votes: string[];
+  /** 0 none · 1 low · 2 medium · 3 high · 4 urgent */
+  priority?: 0 | 1 | 2 | 3 | 4;
+  /** false = the date never pushes the priority up. Default on. */
+  autoPrio?: boolean;
+  /** Cards (same board) this one is waiting on. */
+  blockedBy?: string[];
   archived?: boolean;
   deleted?: boolean;
   createdBy: string;
   updatedAt: string;
 }
 
-export interface BoardList { id: string; name: string; order: number; done?: boolean; deleted?: boolean; updatedAt: string }
+export interface BoardList {
+  id: string;
+  name: string;
+  order: number;
+  done?: boolean;
+  /** How the list orders itself. Default: by priority (manual for the "done" list). */
+  sort?: "priority" | "due" | "manual";
+  /** Most cards you want in here at once. */
+  limit?: number;
+  collapsed?: boolean;
+  deleted?: boolean;
+  updatedAt: string;
+}
 
 export interface Board {
   id: string;
@@ -112,7 +130,7 @@ interface Tpl {
   blurb: T;
   lists: { name: T; done?: boolean }[];
   labels: { name: T; color: LabelColor }[];
-  cards: { list: number; title: T; labels?: number[]; dueOffset?: number; check?: T[]; desc?: T }[];
+  cards: { list: number; title: T; labels?: number[]; dueOffset?: number; check?: T[]; desc?: T; prio?: 0 | 1 | 2 | 3 | 4; after?: number[] }[];
 }
 
 const DEFAULT_LABELS: Tpl["labels"] = [
@@ -121,7 +139,7 @@ const DEFAULT_LABELS: Tpl["labels"] = [
   { name: ["Experiences", "Expériences"], color: "ochre" },
   { name: ["Admin", "Paperasse"], color: "plum" },
   { name: ["Money", "Argent"], color: "clay" },
-  { name: ["Urgent", "Urgent"], color: "brick" },
+  { name: ["Just us", "Rien qu'à nous"], color: "brick" },
 ];
 
 export const TPL: Record<TemplateId, Tpl> = {
@@ -140,11 +158,11 @@ export const TPL: Record<TemplateId, Tpl> = {
     cards: [
       { list: 0, title: ["Swipe through places together", "Swiper les destinations ensemble"], labels: [2], check: [["Sarah swipes", "Sarah swipe"], ["Cédric swipes", "Cédric swipe"], ["Look at our matches", "Regarder nos matchs"]] },
       { list: 0, title: ["Surprise dinner on night one", "Dîner surprise le premier soir"], labels: [2] },
-      { list: 1, title: ["Agree on the budget", "Se mettre d'accord sur le budget"], labels: [4], dueOffset: -200 },
-      { list: 1, title: ["Lock in the destination", "Valider la destination"], labels: [5], dueOffset: -180, check: [["Shortlist 3 places", "Garder 3 destinations"], ["Each rank them", "Chacun les classe"], ["Decide", "Décider"]] },
-      { list: 1, title: ["Book the flights", "Réserver les vols"], labels: [0, 5], dueOffset: -150, check: [["Names exactly as on passports", "Noms exacts comme sur les passeports"], ["Seats together", "Sièges côte à côte"], ["Bags included?", "Bagages inclus ?"]] },
-      { list: 1, title: ["Book every night's stay", "Réserver toutes les nuits"], labels: [1], dueOffset: -140 },
-      { list: 1, title: ["Travel insurance", "Assurance voyage"], labels: [3], dueOffset: -120 },
+      { list: 1, title: ["Agree on the budget", "Se mettre d'accord sur le budget"], labels: [4], prio: 3, dueOffset: -200 },
+      { list: 1, title: ["Lock in the destination", "Valider la destination"], prio: 4, dueOffset: -180, check: [["Shortlist 3 places", "Garder 3 destinations"], ["Each rank them", "Chacun les classe"], ["Decide", "Décider"]] },
+      { list: 1, title: ["Book the flights", "Réserver les vols"], labels: [0], prio: 3, after: [3], dueOffset: -150, check: [["Names exactly as on passports", "Noms exacts comme sur les passeports"], ["Seats together", "Sièges côte à côte"], ["Bags included?", "Bagages inclus ?"]] },
+      { list: 1, title: ["Book every night's stay", "Réserver toutes les nuits"], labels: [1], prio: 3, after: [3], dueOffset: -140 },
+      { list: 1, title: ["Travel insurance", "Assurance voyage"], labels: [3], prio: 1, after: [4], dueOffset: -120 },
       { list: 1, title: ["Check passports and titre de séjour", "Vérifier passeports et titre de séjour"], labels: [3], dueOffset: -150, check: [["Sarah", "Sarah"], ["Cédric", "Cédric"]] },
       { list: 1, title: ["Tell every hotel it's our honeymoon", "Dire à chaque hôtel que c'est notre lune de miel"], labels: [1], dueOffset: -30 },
     ],
@@ -259,6 +277,8 @@ export function boardFromTemplate(tpl: TemplateId, lang: Lang, me: string, tripS
     checklist: (c.check ?? []).map((x, j) => ({ id: `k${j}`, text: L(x), done: false })),
     comments: [],
     votes: [],
+    priority: c.prio,
+    blockedBy: c.after?.map((n) => `${id ?? tpl}-c${n}`),
     createdBy: me,
     updatedAt: now,
   }));
