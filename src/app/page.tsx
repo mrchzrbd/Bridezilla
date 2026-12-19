@@ -20,6 +20,10 @@ import { DestinationCard, usePhoto } from "@/components/DestinationCard";
 import { LiveDot, LiveTile, useRates } from "@/components/Live";
 import { useTripTasks } from "@/lib/tasks";
 import type { Destination } from "@/data/types";
+import { useDests } from "@/lib/useDest";
+import { estimateTotal } from "@/lib/logic";
+import { warmTrip } from "@/lib/warm";
+import { SafeImg, commonsSrcs } from "@/components/SafeImg";
 
 const NEXT: Record<Stage, { href: string; icon: IconName; en: string; fr: string }> = {
   dream: { href: "/shortlist?tab=swipe", icon: "sparkle", en: "Start swiping", fr: "Swiper" },
@@ -97,6 +101,8 @@ export default function Home() {
         </p>
         <BoardingPass stage={stage} stageIdx={stageIdx} chosen={chosen} trip={trip} wedding={wedding} />
       </section>
+
+      <HomeTrips />
 
       {/* Today: tasks + what the partner did */}
       <section className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
@@ -464,5 +470,56 @@ function StackCard({ d, i }: { d: Destination; i: number }) {
         <img src={data.src} alt="" className="h-full w-full object-cover" />
       )}
     </div>
+  );
+}
+
+/** The couple's own trips (any city, any combination), first thing after the pass. */
+function HomeTrips() {
+  const { tr, lang } = useT();
+  const { s } = useStore();
+  const { get } = useDests();
+  const trips = Object.values(s.trips ?? {}).filter((t) => t.stops.length).sort((a, b) => (b.at > a.at ? 1 : -1)).slice(0, 3);
+  return (
+    <section>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="display text-[30px] leading-tight md:text-[36px]">{trips.length ? tr("Your trips", "Vos voyages") : tr("Build your own trip", "Composez votre voyage")}</h2>
+          <p className="mt-1 text-[16px] text-ink-3">{tr("Any city, island or region, alone or combined: Lisbon, or Lisbon + Madrid.", "N'importe quelle ville, île ou région, seule ou combinée : Lisbonne, ou Lisbonne + Madrid.")}</p>
+        </div>
+        {trips.length > 0 && <Link href="/discover?s=trips" className="link-more text-[15.5px]"><span>{tr("All our trips", "Tous nos voyages")}</span><Icon name="arrowRight" size={17} /></Link>}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {trips.map((t) => {
+          const d = get(t.id);
+          const nights = t.stops.reduce((a, x) => a + x.nights, 0);
+          const total = d ? Math.round(estimateTotal(d, nights, s.trip.level) / 50) * 50 : null;
+          return (
+            <Link key={t.id} href={`/destinations/${t.id}`} onPointerEnter={() => warmTrip(d)} onFocus={() => warmTrip(d)} onTouchStart={() => warmTrip(d)} className="card card-hover group overflow-hidden press">
+              <div className="relative flex h-40 gap-0.5 bg-linen">
+                {t.stops.slice(0, 3).map((x) => (
+                  <SafeImg key={x.title} srcs={commonsSrcs(x.snap.image, 500)} alt="" className="h-full min-w-0 flex-1" fallback={<span className="bg-grain-sage absolute inset-0" />} />
+                ))}
+              </div>
+              <div className="p-5">
+                <p className="display text-[23px] leading-tight">{t.name || t.stops.map((x) => x.snap.name[lang]).join(" · ")}</p>
+                <p className="mt-1.5 text-[15px] text-ink-3">
+                  {[...new Set(t.stops.map((x) => x.snap.cc).filter(Boolean))].map((cc) => flag(cc!)).join(" ")} <span className="num">{nights}</span> {tr("nights", "nuits")}
+                  {t.stops.length > 1 ? ` · ${t.stops.length} ${tr("stops", "étapes")}` : ""}
+                  {total ? ` · ≈ ${fmtMoney(total, lang)}` : ""}
+                </p>
+                <span className="link-more mt-3 text-[15.5px]"><span>{tr("Open the trip", "Ouvrir le voyage")}</span><Icon name="arrowRight" size={16} /></span>
+              </div>
+            </Link>
+          );
+        })}
+        <Link href="/discover?s=build" className={cx("group flex flex-col justify-between rounded-[var(--radius-lg)] bg-ink p-6 text-ivory press", !trips.length && "sm:col-span-2")}>
+          <span className="grid size-12 place-items-center rounded-full bg-clay-500 text-white"><Icon name="plus" size={22} /></span>
+          <span className="mt-8 block">
+            <span className="display block text-[26px] leading-tight">{trips.length ? tr("Build another trip", "Composer un autre voyage") : tr("Build a trip", "Composer un voyage")}</span>
+            <span className="mt-1 block text-[15px] text-ivory/70">{tr("Add places in order; months, flights, budget and papers adapt.", "Ajoutez des lieux dans l'ordre ; mois, vols, budget et papiers s'adaptent.")}</span>
+          </span>
+        </Link>
+      </div>
+    </section>
   );
 }
