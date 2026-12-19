@@ -9,6 +9,9 @@ import { monthClimate } from "./live";
 import { fmtMoney } from "./i18n";
 import type { IconName } from "@/components/Icon";
 import type { Lang, SharedState } from "./model";
+import { DILEMMAS } from "@/data/dilemmas";
+
+const DILEMMA_VIBES: Record<string, Record<"a" | "b", Vibe[]>> = Object.fromEntries(DILEMMAS.map((q) => [q.id, { a: q.a.vibes ?? [], b: q.b.vibes ?? [] }]));
 
 /**
  * "For you": a ranking that learns from what the two of them actually do.
@@ -58,6 +61,12 @@ function tasteVector(s: SharedState) {
     signals += Math.abs(n) > 0 ? 1 : 0;
     const d = BY_ID[id];
     VIBES.forEach((v, i) => (vec[i] += n * ((d.vibes[v] ?? 0) - 2)));
+  }
+  // "This or that" answers from the Together games lean the taste too
+  for (const g of Object.values(s.games ?? {})) {
+    const answers = Object.entries(g.tot ?? {});
+    if (answers.length >= 5) signals += 1;
+    for (const [qid, ab] of answers) for (const v of DILEMMA_VIBES[qid]?.[ab] ?? []) vec[VIBES.indexOf(v)] += 1.5;
   }
   return { vec, signals, weights: w };
 }
