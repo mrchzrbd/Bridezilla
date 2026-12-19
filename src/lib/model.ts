@@ -105,6 +105,25 @@ export interface SharedState {
   itin?: Record<string, DayPlan>;
   /** trips the couple built themselves from any places (id "t-…") */
   trips?: Record<string, import("./trips").TripPlan>;
+  /** Together games, one entry per traveller (each only writes their own) */
+  games?: Record<string, GamesMine>;
+}
+
+/** One partner's game answers and scores. */
+export interface GamesMine {
+  updatedAt: string;
+  /** This or That: question id -> "a" | "b" */
+  tot?: Record<string, "a" | "b">;
+  /** This or That, round 2: my guesses of my partner's answers */
+  guess?: Record<string, "a" | "b">;
+  /** Dream bracket: last champion and finalists */
+  bracket?: { champion: string; final: string[]; size: number; at: string };
+  /** Guess the place: best score out of 10, and plays */
+  quiz?: { best: number; plays: number; last: number };
+  /** Spin the wheel: last landing */
+  spin?: { destId: string; at: string };
+  /** Higher or lower: best streak */
+  hilo?: { best: number; plays: number };
 }
 
 export interface DaySlot { am?: string; pm?: string; eve?: string }
@@ -177,6 +196,7 @@ export function emptyPlanning(): Omit<SharedState, "v" | "giftOpenedAt" | "revie
     activity: [],
     boards: [],
     memos: [],
+    games: {},
   };
 }
 

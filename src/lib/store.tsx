@@ -77,6 +77,7 @@ function normalise(s: Partial<SharedState>): SharedState {
     boards: s.boards ?? [],
     memos: s.memos ?? [],
     inspo: s.inspo ?? [],
+    games: s.games ?? {},
     passes: s.passes ?? {},
     travellers: (s.travellers ?? base.travellers).map((t, i) => ({ ...base.travellers[i % base.travellers.length], ...t })),
   } as SharedState;
@@ -340,6 +341,12 @@ function mergeShared(remote: SharedState, mine: SharedState): SharedState {
     memos: mergeMemos(remote.memos, mine.memos),
     packing: byId(remote.packing, mine.packing),
     inspo: byId(remote.inspo ?? [], mine.inspo ?? []),
+    games: Object.fromEntries(
+      [...new Set([...Object.keys(remote.games ?? {}), ...Object.keys(mine.games ?? {})])].map((k) => {
+        const a = remote.games?.[k], b = mine.games?.[k];
+        return [k, !a ? b! : !b ? a : (b.updatedAt >= a.updatedAt ? b : a)];
+      }),
+    ),
     itin: Object.fromEntries(
       [...new Set([...Object.keys(remote.itin ?? {}), ...Object.keys(mine.itin ?? {})])].map((k) => {
         const a = remote.itin?.[k], b = mine.itin?.[k];

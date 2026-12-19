@@ -240,6 +240,7 @@ function MobileMenu({ open, onClose, path }: { open: boolean; onClose: () => voi
   const links: { href: string; icon: IconName; label: string }[] = [
     ...NAV.map((n) => ({ href: n.href, icon: n.icon, label: tr(n.en, n.fr) })),
     { href: "/shortlist?tab=swipe", icon: "sparkle", label: tr("Swipe together", "Swiper à deux") },
+    { href: "/shortlist?tab=games", icon: "play", label: tr("Couple games", "Jeux à deux") },
     { href: "/board?view=notes", icon: "edit", label: tr("Notes", "Notes") },
     { href: "/board?view=calendar", icon: "calendar", label: tr("Calendar", "Calendrier") },
     { href: "/guides", icon: "book", label: tr("Guides", "Guides") },

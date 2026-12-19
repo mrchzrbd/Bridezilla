@@ -17,8 +17,9 @@ import { AvatarGroup, Confetti, Confirm, Empty, Photo, SectionHead, Tabs, Tip, c
 import { DestinationCard, usePhoto } from "@/components/DestinationCard";
 import { VisaBadge, useCoupleVisa } from "@/components/Visa";
 import { Swipe } from "./Swipe";
+import { Games } from "./games/Games";
 
-type Tab = "swipe" | "hearts" | "rank" | "compare" | "decide";
+type Tab = "swipe" | "games" | "hearts" | "rank" | "compare" | "decide";
 
 export default function Page() {
   return (
@@ -40,20 +41,22 @@ function Shortlist() {
   const setTab = (t: Tab) => {
     setTabState(t);
     router.replace(`/shortlist?tab=${t}`, { scroll: false });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const hearted = Object.keys(s.hearts).filter((id) => BY_ID[id]);
 
   return (
     <div>
-      <header className="mb-5 flex items-baseline gap-3">
+      <header className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="display text-[34px] leading-tight md:text-[44px]">{tr("Together", "À deux")}</h1>
-        <span className="text-[16px] text-ink-3">{tr("swipe · match · rank · decide", "swiper · matcher · classer · décider")}</span>
+        <span className="text-[16px] text-ink-3">{tr("swipe · play · match · rank · decide", "swiper · jouer · matcher · classer · décider")}</span>
       </header>
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
           { value: "swipe", label: tr("Swipe", "Swiper") },
+          { value: "games", label: tr("Games", "Jeux") },
           { value: "hearts", label: tr("Matches", "Matchs"), count: hearted.length },
           { value: "rank", label: tr("Rank", "Classer"), count: s.shortlist.length },
           { value: "decide", label: tr("Compare & decide", "Comparer et décider") },
@@ -61,6 +64,7 @@ function Shortlist() {
       />
       <div key={tab} className="pt-6" style={{ animation: "fade-up 260ms both" }}>
         {tab === "swipe" && <Swipe onSeeMatches={() => setTab("hearts")} />}
+        {tab === "games" && <Games onSwipe={() => setTab("swipe")} />}
         {tab === "hearts" && <Hearts ids={hearted} />}
         {tab === "rank" && <Rank onCompare={() => setTab("decide")} />}
         {(tab === "decide" || tab === "compare") && (
