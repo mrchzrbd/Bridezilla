@@ -62,7 +62,7 @@ export function usePlanner() {
 
   /** Move a card to a list, before another card (or at the end). Returns true when it lands in a "done" list. */
   const moveCard = useCallback(
-    (boardId: string, cardId: string, listId: string, beforeId?: string | null) => {
+    (boardId: string, cardId: string, listId: string, beforeId?: string | null, extra: Partial<BoardCard> = {}) => {
       const cur = s.boards.find((b) => b.id === boardId);
       const from = cur?.cards.find((c) => c.id === cardId)?.listId;
       const landedDone = !!cur?.lists.find((l) => l.id === listId)?.done && from !== listId;
@@ -80,7 +80,7 @@ export function usePlanner() {
           ...b,
           cards: b.cards.map((c) =>
             c.id === cardId
-              ? { ...c, listId, order: orders.get(c.id)!, complete: list?.done ? true : c.complete, updatedAt: t }
+              ? { ...c, ...extra, listId, order: orders.get(c.id)!, complete: list?.done ? true : c.complete, updatedAt: t }
               : orders.has(c.id) && orders.get(c.id) !== c.order
                 ? { ...c, order: orders.get(c.id)!, updatedAt: t }
                 : c,
@@ -103,6 +103,20 @@ export function usePlanner() {
     [patchBoard],
   );
 
+  const duplicateCard = useCallback(
+    (boardId: string, cardId: string) => {
+      const id = uid();
+      patchBoard(boardId, (b) => {
+        const c = b.cards.find((x) => x.id === cardId);
+        if (!c) return b;
+        const copy: BoardCard = { ...c, id, title: c.title + (lang === "fr" ? " (copie)" : " (copy)"), order: c.order + 0.5, comments: [], votes: [], complete: false, checklist: c.checklist.map((x) => ({ ...x, id: uid(), done: false })), createdBy: meId, updatedAt: now() };
+        return { ...b, cards: [...b.cards, copy] };
+      });
+      return id;
+    },
+    [patchBoard, meId, lang],
+  );
+
   /* ---------- notes wall ---------- */
   const memos = s.memos.filter((m) => !m.deleted).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   const addMemo = useCallback(
@@ -121,5 +135,5 @@ export function usePlanner() {
     [update],
   );
 
-  return { boards, patchBoard, createBoard, patchCard, addCard, moveCard, addList, patchList, memos, addMemo, patchMemo, meId };
+  return { boards, patchBoard, createBoard, patchCard, addCard, moveCard, duplicateCard, addList, patchList, memos, addMemo, patchMemo, meId };
 }

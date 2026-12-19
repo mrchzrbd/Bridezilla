@@ -5,13 +5,17 @@ import { useStore } from "@/lib/store";
 import { fmtDate, relTime, useT } from "@/lib/i18n";
 import { uid } from "@/lib/model";
 import { Icon } from "@/components/Icon";
-import { Accordion, Avatar, Checkbox, Confirm, HeartButton, Popover, Sheet, SuccessCheck, cx } from "@/components/ui";
+import { Accordion, Avatar, Checkbox, Confirm, HeartButton, Popover, SearchInput, Sheet, SuccessCheck, Toggle, cx } from "@/components/ui";
+import { PRIO, PRIOS, boardPriorities, dueBoost, eff, openBlockers } from "@/lib/priority";
+import { FlagGlyph, useSetPrio, whyText } from "./Kanban";
 import { LABEL_COLORS, LABEL_HEX, dueState, liveLists, type Board, type BoardCard } from "@/lib/boards";
 import { usePlanner } from "./usePlanner";
 
 export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: string | null; onClose: () => void }) {
   const { s, toast } = useStore();
-  const { patchCard, moveCard, patchBoard, meId } = usePlanner();
+  const { patchCard, moveCard, patchBoard, duplicateCard, meId } = usePlanner();
+  const setPrio = useSetPrio();
+  const [pick, setPick] = useState("");
   const { tr, lang } = useT();
   const card = board.cards.find((c) => c.id === cardId) ?? null;
   const [kept, setKept] = useState<BoardCard | null>(card);
@@ -76,6 +80,15 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
           >
             <Icon name="layers" size={16} /> {tr("Archive", "Archiver")}
           </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              duplicateCard(board.id, c.id);
+              toast({ text: tr("Card duplicated", "Carte dupliquée"), tone: "success" });
+            }}
+          >
+            <Icon name="layers" size={16} /> {tr("Duplicate", "Dupliquer")}
+          </button>
           <button className="btn btn-ghost btn-sm text-brick" onClick={() => setConfirm(true)}>
             <Icon name="trash" size={16} /> {tr("Delete", "Supprimer")}
           </button>
@@ -136,6 +149,126 @@ export function CardSheet({ board, cardId, onClose }: { board: Board; cardId: st
           </div>
         </div>
       </div>
+
+      {/* priority */}
+      {(() => {
+        const e = eff(boardPriorities(board), c.id);
+        const why = whyText(e, tr);
+        const boost = dueBoost(c);
+        return (
+          <div className="mb-5 rounded-[var(--radius-md)] bg-white p-3 shadow-[var(--shadow-1)]">
+            <div className="mb-2 flex items-center gap-2">
+              <p className="eyebrow flex-1">{tr("Priority", "Priorité")}</p>
+              {e.p !== e.set && (
+                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-semibold" style={{ background: PRIO[e.p].bg, color: PRIO[e.p].fg }}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+                  {tr(`Showing as ${PRIO[e.p].en}`, `Affichée en ${PRIO[e.p].fr.toLowerCase()}`)}{why ? ` · ${why}` : ""}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={tr("Priority", "Priorité")}>
+              {PRIOS.map((p) => {
+                const on = e.set === p;
+                return (
+                  <button
+                    key={p}
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setPrio(board, c, p)}
+                    className={cx("flex flex-col items-center gap-1 rounded-[var(--radius-sm)] px-1 py-2 text-[13.5px] font-semibold transition-[transform,box-shadow] active:scale-95", on ? "shadow-[0_0_0_2px_currentColor]" : "opacity-70 hover:opacity-100")}
+                    style={{ background: PRIO[p].bg, color: PRIO[p].fg }}
+                  >
+                    <FlagGlyph p={p} size={16} />
+                    <span className="truncate">{lang === "fr" ? PRIO[p].fr : PRIO[p].en}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3">
+              <Toggle
+                checked={c.autoPrio !== false}
+                onChange={(v) => set({ autoPrio: v })}
+                label={tr("Climb on its own as the date gets close", "Monter toute seule quand la date approche")}
+                hint={
+                  !c.due
+                    ? tr("Add a due date and this card will move up by itself.", "Ajoutez une échéance et la carte montera toute seule.")
+                    : boost > 0 && c.autoPrio === false
+                      ? tr(`Off: it would be ${PRIO[boost].en} right now.`, `Désactivé : elle serait en ${PRIO[boost].fr.toLowerCase()} maintenant.`)
+                      : tr("3 weeks before → medium · 1 week → high · 2 days → urgent", "3 semaines avant → moyenne · 1 semaine → haute · 2 jours → urgente")
+                }
+              />
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* waiting on */}
+      {(() => {
+        const blockers = (c.blockedBy ?? []).map((id) => board.cards.find((x) => x.id === id && !x.deleted)).filter((x): x is BoardCard => !!x);
+        const open = openBlockers(board, c);
+        const waitingOnMe = board.cards.filter((x) => !x.deleted && !x.archived && x.blockedBy?.includes(c.id));
+        const candidates = board.cards.filter((x) => !x.deleted && !x.archived && x.id !== c.id && !c.blockedBy?.includes(x.id) && (!pick || x.title.toLowerCase().includes(pick.toLowerCase())));
+        return (
+          <div className="mb-6">
+            <div className="mb-2 flex items-center gap-2">
+              <p className="eyebrow flex-1">{tr("Waiting on", "En attente de")}</p>
+              {blockers.length > 0 && !open.length && <span className="text-[13.5px] font-semibold text-sage-700">{tr("All clear, go!", "Tout est prêt, foncez !")}</span>}
+            </div>
+            <ul className="mb-2 flex flex-col gap-1.5">
+              {blockers.map((x) => {
+                const ok = !open.includes(x);
+                return (
+                  <li key={x.id} className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-linen px-2.5 py-1.5 text-[15px]">
+                    <Icon name={ok ? "check" : "lock"} size={15} className={ok ? "text-sage-600" : "text-ink-3"} />
+                    <span className={cx("min-w-0 flex-1 truncate", ok && "text-ink-3 line-through")}>{x.title}</span>
+                    <button className="icon-btn h-7 w-7" aria-label={tr("Remove", "Retirer")} onClick={() => set({ blockedBy: (c.blockedBy ?? []).filter((y) => y !== x.id) })}>
+                      <Icon name="close" size={15} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <Popover
+              width={300}
+              label={tr("Waits on which card?", "Attend quelle carte ?")}
+              trigger={({ toggle, open: o }) => (
+                <button className="btn btn-secondary btn-sm" onClick={toggle} aria-expanded={o}>
+                  <Icon name="plus" size={15} /> {tr("Add a card it waits on", "Ajouter une carte à attendre")}
+                </button>
+              )}
+            >
+              {(close) => (
+                <div className="p-1.5">
+                  <SearchInput value={pick} onChange={setPick} placeholder={tr("Find a card", "Chercher une carte")} autoFocus />
+                  <ul className="mt-2 max-h-[240px] overflow-y-auto">
+                    {candidates.slice(0, 30).map((x) => (
+                      <li key={x.id}>
+                        <button
+                          className="w-full truncate rounded-[8px] px-2 py-1.5 text-left text-[15px] hover:bg-linen"
+                          onClick={() => {
+                            set({ blockedBy: [...(c.blockedBy ?? []), x.id] });
+                            setPick("");
+                            close();
+                          }}
+                        >
+                          {x.title}
+                        </button>
+                      </li>
+                    ))}
+                    {!candidates.length && <li className="px-2 py-2 text-[14px] text-ink-3">{tr("No other cards", "Aucune autre carte")}</li>}
+                  </ul>
+                </div>
+              )}
+            </Popover>
+            {waitingOnMe.length > 0 && (
+              <p className="mt-2 text-[14px] text-ink-3">
+                {tr("Waiting on this one: ", "Attendent celle-ci : ")}
+                <span className="font-semibold text-ink-2">{waitingOnMe.map((x) => x.title).join(", ")}</span>
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {c.due && (
         <div className={cx("mb-5 flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2", due === "late" ? "bg-brick-50" : due === "soon" ? "bg-ochre-50" : "bg-linen")}>

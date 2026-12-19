@@ -21,12 +21,14 @@ import {
   type BoardCard,
   type TemplateId,
 } from "@/lib/boards";
-import { Kanban, NO_FILTER, type CardFilter } from "./Kanban";
+import { FlagGlyph, Kanban, NO_FILTER, SHORTCUTS, type CardFilter } from "./Kanban";
+import { FocusView, TopThree } from "./Focus";
+import { PRIO, PRIOS, boardPriorities, openBlockers } from "@/lib/priority";
 import { CardSheet } from "./CardSheet";
 import { CalendarView, NotesWall, TableView } from "./Views";
 import { usePlanner } from "./usePlanner";
 
-type View = "board" | "calendar" | "table" | "notes";
+type View = "board" | "focus" | "calendar" | "table" | "notes";
 
 export default function Page() {
   return (
@@ -47,6 +49,7 @@ function Planner() {
   const [open, setOpen] = useState<{ board: string; card: string } | null>(null);
   const [filter, setFilter] = useState<CardFilter>(NO_FILTER);
   const [newBoard, setNewBoard] = useState(false);
+  const [help, setHelp] = useState(false);
 
   const board = boards.find((b) => b.id === boardId) ?? boards.find((b) => b.starred) ?? boards[0];
   const go = (patch: { view?: View; b?: string }) => {
@@ -62,7 +65,7 @@ function Planner() {
 
   if (!board) return <div className="min-h-[60svh]" />;
   const dark = DARK_BGS.has(board.bg) && view !== "notes";
-  const active = filter.q || filter.labels.length || filter.members.length || filter.due !== "any";
+  const active = filter.q || filter.labels.length || filter.members.length || filter.due !== "any" || filter.prio.length || filter.waiting;
 
   return (
     <div className={cx("relative min-h-[calc(100svh-64px)]", view === "notes" ? "bbg-paper" : bgClass(board.bg), dark ? "text-white" : "text-ink")}>
@@ -98,6 +101,7 @@ function Planner() {
           onChange={(v) => go({ view: v })}
           options={[
             { value: "board", label: tr("Board", "Tableau"), icon: "board" },
+            { value: "focus", label: tr("Priorities", "Priorités"), icon: "sliders" },
             { value: "calendar", label: tr("Calendar", "Calendrier"), icon: "calendar" },
             { value: "table", label: tr("Table", "Liste"), icon: "list" },
             { value: "notes", label: tr("Notes", "Notes"), icon: "edit" },
@@ -109,24 +113,33 @@ function Planner() {
         <div className="flex flex-wrap items-center gap-2 px-4 pb-4 md:px-6">
           <span className="mr-1"><AvatarGroup size={28} people={s.travellers.map((t, i) => ({ name: t.name, tone: i === 0 ? "clay" : "sage" }))} /></span>
           <FilterButton board={board} filter={filter} setFilter={setFilter} dark={dark} />
+          <BoardPulse board={board} filter={filter} setFilter={setFilter} dark={dark} />
           {active ? (
             <button className={cx("btn btn-sm", dark ? "bg-white/15 text-white hover:bg-white/25" : "btn-ghost")} onClick={() => setFilter(NO_FILTER)}>
               {tr("Clear filters", "Effacer les filtres")}
             </button>
           ) : null}
           <div className="flex-1" />
+          {(view === "board" || view === "focus") && (
+            <button className={cx("btn btn-sm hidden md:inline-flex", dark ? "bg-white/15 text-white hover:bg-white/25" : "btn-secondary")} onClick={() => setHelp(true)} aria-label={tr("Shortcuts and tips", "Raccourcis et astuces")}>
+              <span className="font-mono text-[14px]">⌘</span> <span className="hidden sm:inline">{tr("Shortcuts", "Raccourcis")}</span>
+            </button>
+          )}
           {view === "board" && <BoardMenu board={board} dark={dark} onOpen={(c) => setOpen({ board: board.id, card: c.id })} />}
         </div>
       )}
 
       <div key={view + board.id} style={{ animation: "fade 220ms both" }}>
+        {view === "board" && !active && <TopThree boards={[board]} dark={dark} onOpen={(b, c) => setOpen({ board: b.id, card: c.id })} />}
         {view === "board" && <Kanban board={board} filter={filter} onOpen={(c) => setOpen({ board: board.id, card: c.id })} />}
+        {view === "focus" && <FocusView boards={boards} board={board} filter={filter} onOpen={(b, c) => { if (b.id !== board.id) go({ b: b.id }); setOpen({ board: b.id, card: c.id }); }} />}
         {view === "calendar" && <CalendarView boards={boards} filter={filter} onOpen={(b, c) => setOpen({ board: b.id, card: c.id })} />}
         {view === "table" && <TableView board={board} filter={filter} onOpen={(c) => setOpen({ board: board.id, card: c.id })} />}
         {view === "notes" && <NotesWall />}
       </div>
 
       {openBoard && <CardSheet board={openBoard} cardId={open && open.board === openBoard.id ? open.card : null} onClose={() => setOpen(null)} />}
+      <Shortcuts open={help} onClose={() => setHelp(false)} />
       <NewBoard
         open={newBoard}
         onClose={() => setNewBoard(false)}
@@ -195,8 +208,8 @@ function BoardSwitcher({ boards, current, onPick, onNew, dark }: { boards: Board
 
 function FilterButton({ board, filter, setFilter, dark }: { board: Board; filter: CardFilter; setFilter: (f: CardFilter) => void; dark: boolean }) {
   const { s } = useStore();
-  const { tr } = useT();
-  const n = filter.labels.length + filter.members.length + (filter.due !== "any" ? 1 : 0) + (filter.q ? 1 : 0);
+  const { tr, lang } = useT();
+  const n = filter.labels.length + filter.members.length + (filter.due !== "any" ? 1 : 0) + (filter.q ? 1 : 0) + filter.prio.length + (filter.waiting ? 1 : 0);
   const late = liveCards(board).filter((c) => dueState(c) === "late").length;
   return (
     <Popover
@@ -211,6 +224,26 @@ function FilterButton({ board, filter, setFilter, dark }: { board: Board; filter
     >
       <div className="p-2.5">
         <SearchInput value={filter.q} onChange={(q) => setFilter({ ...filter, q })} placeholder={tr("Search cards", "Chercher une carte")} />
+        <p className="eyebrow mt-4 mb-2">{tr("Priority", "Priorité")}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {PRIOS.map((p) => {
+            const on = filter.prio.includes(p);
+            return (
+              <button
+                key={p}
+                aria-pressed={on}
+                onClick={() => setFilter({ ...filter, prio: on ? filter.prio.filter((x) => x !== p) : [...filter.prio, p] })}
+                className={cx("chip h-7 gap-1 px-2.5 text-[14px]", on && "ring-2 ring-ink")}
+                style={{ background: PRIO[p].bg, color: PRIO[p].fg, boxShadow: "none" }}
+              >
+                <FlagGlyph p={p} /> {lang === "fr" ? PRIO[p].fr : PRIO[p].en}
+              </button>
+            );
+          })}
+          <button aria-pressed={!!filter.waiting} onClick={() => setFilter({ ...filter, waiting: !filter.waiting })} className={cx("chip h-7 gap-1 px-2.5 text-[14px]", filter.waiting && "ring-2 ring-ink")}>
+            <Icon name="lock" size={14} /> {tr("Waiting on something", "En attente")}
+          </button>
+        </div>
         <p className="eyebrow mt-4 mb-2">{tr("Labels", "Étiquettes")}</p>
         <div className="flex flex-wrap gap-1.5">
           {board.labels.map((l) => {
@@ -359,6 +392,85 @@ function NewBoard({ open, onClose, onCreate }: { open: boolean; onClose: () => v
             </div>
           </button>
         ))}
+      </div>
+    </Modal>
+  );
+}
+
+/** One glance: how far along, what's urgent, what's late, what's stuck. Each chip filters. */
+function BoardPulse({ board, filter, setFilter, dark }: { board: Board; filter: CardFilter; setFilter: (f: CardFilter) => void; dark: boolean }) {
+  const { tr } = useT();
+  const prio = boardPriorities(board);
+  const doneLists = new Set(board.lists.filter((l) => l.done).map((l) => l.id));
+  const cards = liveCards(board);
+  const done = cards.filter((c) => c.complete || doneLists.has(c.listId)).length;
+  const open = cards.filter((c) => !c.complete && !doneLists.has(c.listId));
+  const urgent = open.filter((c) => prio.get(c.id)?.p === 4).length;
+  const late = open.filter((c) => dueState(c) === "late").length;
+  const waiting = open.filter((c) => openBlockers(board, c).length).length;
+  const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
+  const chip = cx("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold backdrop-blur-md transition-colors", dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-white/80 shadow-[var(--shadow-1)] hover:bg-white");
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className={chip} title={tr(`${done} of ${cards.length} done`, `${done} sur ${cards.length} faites`)}>
+        <span className="relative h-2 w-14 overflow-hidden rounded-full bg-black/15">
+          <span className="absolute inset-y-0 left-0 rounded-full bg-sage-500 transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="num">{pct}%</span>
+      </span>
+      {urgent > 0 && (
+        <button className={cx(chip, filter.prio.includes(4) && "ring-2 ring-current")} onClick={() => setFilter({ ...filter, prio: filter.prio.includes(4) ? [] : [4] })}>
+          <FlagGlyph p={4} white={dark} /> <span className="num">{urgent}</span> {tr("urgent", "urgent")}
+        </button>
+      )}
+      {late > 0 && (
+        <button className={cx(chip, filter.due === "late" && "ring-2 ring-current")} onClick={() => setFilter({ ...filter, due: filter.due === "late" ? "any" : "late" })}>
+          <Icon name="clock" size={15} /> <span className="num">{late}</span> {tr("late", "en retard")}
+        </button>
+      )}
+      {waiting > 0 && (
+        <button className={cx(chip, filter.waiting && "ring-2 ring-current")} onClick={() => setFilter({ ...filter, waiting: !filter.waiting })}>
+          <Icon name="lock" size={15} /> <span className="num">{waiting}</span> {tr("waiting", "en attente")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Shortcuts({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { tr, lang } = useT();
+  const Key = ({ k }: { k: string }) => <kbd className="inline-grid h-7 min-w-7 place-items-center rounded-[6px] border border-line bg-white px-1.5 font-mono text-[13.5px] font-semibold shadow-[0_1px_0_var(--color-line)]">{k}</kbd>;
+  return (
+    <Modal open={open} onClose={onClose} title={tr("Shortcuts and tricks", "Raccourcis et astuces")} size="md">
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <p className="eyebrow mb-2">{tr("Point at a card, then press", "Survolez une carte, puis tapez")}</p>
+          <ul className="flex flex-col gap-1.5">
+            {SHORTCUTS.map((x) => (
+              <li key={x.keys} className="flex items-center gap-2.5 text-[15px]"><Key k={x.keys} /> {lang === "fr" ? x.fr : x.en}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="eyebrow mb-2">{tr("Type a whole card in one line", "Une carte entière en une ligne")}</p>
+          <p className="mb-2 rounded-[var(--radius-sm)] bg-linen px-3 py-2 font-mono text-[14px]">{tr("Book the riad !! @sarah #stay 12/03 400€", "Réserver le riad !! @sarah #héb 12/03 400€")}</p>
+          <ul className="flex flex-col gap-1.5 text-[14.5px] text-ink-2">
+            <li><Key k="!" /> <Key k="!!" /> <Key k="!!!" /> {tr("medium, high, urgent (or !urgent, !low)", "moyenne, haute, urgente (ou !urgent, !basse)")}</li>
+            <li><Key k="@" /> {tr("who does it", "qui s'en occupe")}</li>
+            <li><Key k="#" /> {tr("a label", "une étiquette")}</li>
+            <li><Key k="12/03" /> <Key k={tr("tomorrow", "demain")} /> <Key k="+2w" /> {tr("due date", "échéance")}</li>
+            <li><Key k="400€" /> {tr("cost", "coût")}</li>
+          </ul>
+        </div>
+      </div>
+      <div className="mt-6 rounded-[var(--radius-md)] bg-sage-50 p-4 text-[15px] text-ink-2">
+        <p className="mb-1 font-semibold text-ink">{tr("How priority moves here", "Comment la priorité bouge ici")}</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{tr("Lists sort themselves: urgent on top, then by date.", "Les listes se trient seules : l'urgent en haut, puis par date.")}</li>
+          <li>{tr("Drag a card up or down and its priority follows where you drop it.", "Glissez une carte plus haut ou plus bas : sa priorité suit.")}</li>
+          <li>{tr("As a date gets close, the card climbs on its own (3 weeks → medium, 1 week → high, 2 days → urgent).", "Quand une date approche, la carte monte seule (3 semaines → moyenne, 1 semaine → haute, 2 jours → urgente).")}</li>
+          <li>{tr("If an important card is waiting on another, that one climbs too.", "Si une carte importante en attend une autre, celle-ci monte aussi.")}</li>
+        </ul>
       </div>
     </Modal>
   );

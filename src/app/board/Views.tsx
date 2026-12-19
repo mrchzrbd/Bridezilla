@@ -6,7 +6,8 @@ import { MONTHS_LONG, fmtDate, useT } from "@/lib/i18n";
 import { Icon } from "@/components/Icon";
 import { AvatarGroup, Empty, Pagination, cx } from "@/components/ui";
 import { LABEL_HEX, MEMO_COLORS, MEMO_HEX, dueState, liveCards, liveLists, type Board, type BoardCard, type Memo } from "@/lib/boards";
-import { matches, type CardFilter } from "./Kanban";
+import { FlagGlyph, matches, type CardFilter } from "./Kanban";
+import { PRIO, boardPriorities, eff } from "@/lib/priority";
 import { usePlanner } from "./usePlanner";
 
 /* ------------------------------------------------------------------ */
@@ -73,7 +74,7 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
                       key={c.id}
                       onClick={() => onOpen(b, c)}
                       className={cx("truncate rounded-[4px] px-1.5 py-0.5 text-left text-[13.5px] font-medium", st === "done" && "line-through opacity-60")}
-                      style={{ background: l ? LABEL_HEX[l.color].bg : "var(--color-linen)", color: l ? LABEL_HEX[l.color].fg : undefined }}
+                      style={{ background: l ? LABEL_HEX[l.color].bg : "var(--color-linen)", color: l ? LABEL_HEX[l.color].fg : undefined, borderLeft: (c.priority ?? 0) >= 3 && !c.complete ? `3px solid ${PRIO[c.priority as 3 | 4].solid}` : undefined }}
                       title={`${b.emoji} ${b.name} · ${c.title}`}
                     >
                       {c.title}
@@ -93,17 +94,20 @@ export function CalendarView({ boards, filter, onOpen }: { boards: Board[]; filt
 /* ------------------------------------------------------------------ */
 /*  Table: everything in one sortable list                             */
 /* ------------------------------------------------------------------ */
-type Sort = "due" | "title" | "list";
+type Sort = "prio" | "due" | "title" | "list";
 export function TableView({ board, filter, onOpen }: { board: Board; filter: CardFilter; onOpen: (c: BoardCard) => void }) {
   const { s } = useStore();
   const { tr, lang } = useT();
-  const [sort, setSort] = useState<Sort>("due");
+  const [sort, setSort] = useState<Sort>("prio");
+  const prio = useMemo(() => boardPriorities(board), [board]);
   const [page, setPage] = useState(1);
   const lists = liveLists(board);
   const rows = liveCards(board)
-    .filter((c) => matches(c, filter))
+    .filter((c) => matches(c, filter, prio, board))
     .sort((a, b) =>
-      sort === "title" ? a.title.localeCompare(b.title) : sort === "list" ? lists.findIndex((l) => l.id === a.listId) - lists.findIndex((l) => l.id === b.listId) : (a.due ?? "9").localeCompare(b.due ?? "9"),
+      sort === "prio"
+        ? Number(!!a.complete) - Number(!!b.complete) || eff(prio, b.id).p - eff(prio, a.id).p || (a.due ?? "9").localeCompare(b.due ?? "9")
+        : sort === "title" ? a.title.localeCompare(b.title) : sort === "list" ? lists.findIndex((l) => l.id === a.listId) - lists.findIndex((l) => l.id === b.listId) : (a.due ?? "9").localeCompare(b.due ?? "9"),
     );
   const per = 12;
   const pages = Math.max(1, Math.ceil(rows.length / per));
@@ -119,9 +123,10 @@ export function TableView({ board, filter, onOpen }: { board: Board; filter: Car
   return (
     <div className="mx-4 mb-8 overflow-hidden rounded-[var(--radius-lg)] bg-ivory text-ink md:mx-6">
       <div className="scroll-x">
-        <table className="w-full min-w-[680px] text-[15.5px]">
+        <table className="w-full min-w-[800px] text-[15.5px]">
           <thead className="border-b border-line bg-linen/60">
             <tr>
+              <H k="prio">{tr("Priority", "Priorité")}</H>
               <H k="title">{tr("Card", "Carte")}</H>
               <H k="list">{tr("List", "Liste")}</H>
               <th className="px-3 py-2 text-left text-[13.5px] font-semibold tracking-wide text-ink-3 uppercase">{tr("Labels", "Étiquettes")}</th>
@@ -135,6 +140,19 @@ export function TableView({ board, filter, onOpen }: { board: Board; filter: Car
               const people = c.members.map((id) => s.travellers.find((t) => t.id === id)).filter(Boolean);
               return (
                 <tr key={c.id} onClick={() => onOpen(c)} className="cursor-pointer border-b border-line/70 last:border-0 hover:bg-white">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    {(() => {
+                      const e = eff(prio, c.id);
+                      return e.p > 0 && !c.complete ? (
+                        <span className="inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[13.5px] font-semibold" style={{ background: PRIO[e.p].bg, color: PRIO[e.p].fg }}>
+                          <FlagGlyph p={e.p} /> {lang === "fr" ? PRIO[e.p].fr : PRIO[e.p].en}
+                          {e.why && <span aria-label={tr("rose on its own", "montée toute seule")}>↑</span>}
+                        </span>
+                      ) : (
+                        <span className="text-ink-3">—</span>
+                      );
+                    })()}
+                  </td>
                   <td className="px-3 py-2.5">
                     <span className={cx("font-medium", c.complete && "text-ink-3 line-through")}>{c.title}</span>
                     {c.checklist.length > 0 && <span className="num ml-2 text-[13.5px] text-ink-3">{c.checklist.filter((x) => x.done).length}/{c.checklist.length}</span>}
