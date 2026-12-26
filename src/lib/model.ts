@@ -204,6 +204,34 @@ export function initialShared(): SharedState {
   return { v: 2, giftOpenedAt: null, reviewedAt: null, ...giftSetup(), ...emptyPlanning() };
 }
 
+export const GUEST_ID = "guest";
+
+/** Someone who only wants to look around: one traveller, never the couple's names or papers. */
+export function guestSetup(lang: Lang = "fr"): Pick<SharedState, "wedding" | "travellers" | "trip"> {
+  const base = giftSetup();
+  return {
+    ...base,
+    travellers: [
+      {
+        ...base.travellers[0],
+        id: GUEST_ID,
+        name: lang === "fr" ? "Invité" : "Guest",
+        nickname: { en: "Just looking around", fr: "En visite" },
+        role: "partner",
+        language: lang,
+        nationalities: ["FR"],
+        titre: { has: false, kind: "", expiry: "" },
+      },
+    ],
+  };
+}
+
+/** A guest's own space: no gift reveal, no setup review, nothing from the couple's planning. */
+export function guestShared(lang: Lang = "fr"): SharedState {
+  const now = new Date().toISOString();
+  return { ...initialShared(), ...guestSetup(lang), giftOpenedAt: now, reviewedAt: now };
+}
+
 export const INITIAL_LOCAL: LocalState = { me: null, lastSeen: null, ui: {} };
 
 export function uid() {

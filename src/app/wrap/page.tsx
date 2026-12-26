@@ -9,9 +9,19 @@ import { Icon } from "@/components/Icon";
  * gets the full reveal on Christmas Day, with his setup and nothing else.
  */
 export default function Wrap() {
-  const { rewrap } = useStore();
+  const { rewrap, guest, leaveGuest } = useStore();
   const [sure, setSure] = useState(false);
   const [done, setDone] = useState(false);
+  if (guest) {
+    // a guest's store isn't the couple's: re-wrapping from here would do nothing for the gift
+    return (
+      <div className="mx-auto max-w-md py-16">
+        <p className="display text-[28px]">You're in guest mode</p>
+        <p className="mt-2 text-[16px] text-ink-3">Leave it first, then open this page again.</p>
+        <button className="btn btn-secondary mt-5" onClick={leaveGuest}>Leave guest mode</button>
+      </div>
+    );
+  }
   if (done) {
     return (
       <div className="mx-auto max-w-md py-16 text-center">

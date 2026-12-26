@@ -4,9 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { registerTrips } from "./tripRegistry";
 import { BY_ID } from "@/data/destinations";
 import {
+  GUEST_ID,
   INITIAL_LOCAL,
   emptyPlanning,
   giftSetup,
+  guestSetup,
+  guestShared,
   initialShared,
   type ActivityEntry,
   type Lang,
@@ -20,6 +23,10 @@ import { mergeBoards, mergeMemos } from "./boards";
 const SHARED_KEY = "hq-shared-v2";
 const LOCAL_KEY = "hq-local-v2";
 const SNAPSHOT_KEY = "hq-snapshots-v2";
+/** Set while this device is in guest mode. A guest has separate keys, so nothing mixes with the couple's copy. */
+const GUEST_FLAG = "hq-guest";
+const COUPLE_KEYS = { shared: SHARED_KEY, local: LOCAL_KEY, snapshots: SNAPSHOT_KEY };
+const GUEST_KEYS = { shared: "hq-guest-shared-v1", local: "hq-guest-local-v1", snapshots: "hq-guest-snapshots-v1" };
 
 export type SyncStatus = "local" | "loading" | "synced" | "saving" | "offline" | "error";
 
@@ -53,6 +60,10 @@ interface Store {
   rewrap: () => void;
   clearPlanning: () => void;
   restoreSnapshot: (at: string) => void;
+  /** Guest mode: a private space on this device that never reads or writes the couple's. */
+  guest: boolean;
+  enterGuest: () => Promise<void>;
+  leaveGuest: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -67,8 +78,7 @@ function read<T>(key: string, fallback: T): T {
 }
 
 /** Fill in fields added in later versions so older saves never crash. */
-function normalise(s: Partial<SharedState>): SharedState {
-  const base = initialShared();
+function normalise(s: Partial<SharedState>, base: SharedState = initialShared()): SharedState {
   return {
     ...base,
     ...s,
@@ -89,10 +99,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [local, setLocalState] = useState<LocalState>(INITIAL_LOCAL);
   const [sync, setSync] = useState<SyncStatus>("loading");
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [guest, setGuest] = useState(false);
 
   const rev = useRef<number | null>(null);
   const remoteEnabled = useRef(false);
   const preview = useRef(false);
+  const keys = useRef(COUPLE_KEYS);
+  const inflight = useRef<Promise<void> | null>(null);
   const dirty = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(s);
@@ -109,6 +122,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const now = new Date().toISOString();
       setS({ ...initialShared(), giftOpenedAt: now, reviewedAt: now });
       setLocalState({ ...INITIAL_LOCAL, me: initialShared().travellers[1]?.id ?? null });
+      setReady(true);
+      setSync("local");
+      return;
+    }
+    // guest mode (picked in the app, or opened with ?guest=1): returns before anything talks to /api/space
+    const url = new URL(location.href);
+    if (url.searchParams.has("guest")) {
+      localStorage.setItem(GUEST_FLAG, "1");
+      url.searchParams.delete("guest");
+      history.replaceState(history.state, "", url);
+    }
+    if (localStorage.getItem(GUEST_FLAG)) {
+      keys.current = GUEST_KEYS;
+      const l = read(GUEST_KEYS.local, { ...INITIAL_LOCAL, ui: { lang: read(LOCAL_KEY, INITIAL_LOCAL).ui.lang ?? "fr" } });
+      const base = guestShared(l.ui.lang as Lang);
+      setS(normalise(read<Partial<SharedState>>(GUEST_KEYS.shared, base), base));
+      setLocalState({ ...l, me: GUEST_ID });
+      setGuest(true);
       setReady(true);
       setSync("local");
       return;
@@ -144,7 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* ---------- save ---------- */
-  const push = useCallback(async () => {
+  const save = useCallback(async () => {
     if (!remoteEnabled.current || !dirty.current) return;
     dirty.current = false;
     setSync("saving");
@@ -175,6 +206,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const push = useCallback(async () => {
+    if (inflight.current) await inflight.current;
+    const run = save();
+    inflight.current = run;
+    await run;
+    if (inflight.current === run) inflight.current = null;
+  }, [save]);
 
   const scheduleSave = useCallback(
     (ms = 900) => {
@@ -216,7 +254,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setLocal = useCallback((patch: Partial<LocalState>) => {
     setLocalState((prev) => {
       const next = { ...prev, ...patch };
-      if (!preview.current) localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
+      if (!preview.current) localStorage.setItem(keys.current.local, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -230,7 +268,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const entry: ActivityEntry = { at: new Date().toISOString(), who: meId ?? "", text: log };
           next = { ...next, activity: [entry, ...next.activity].slice(0, 60) };
         }
-        if (!preview.current) localStorage.setItem(SHARED_KEY, JSON.stringify(next));
+        if (!preview.current) localStorage.setItem(keys.current.shared, JSON.stringify(next));
         return next;
       });
       dirty.current = true;
@@ -252,7 +290,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const snapshots = useCallback((): { at: string; label: string; data: SharedState }[] => {
     try {
-      return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) ?? "[]");
+      return JSON.parse(localStorage.getItem(keys.current.snapshots) ?? "[]");
     } catch {
       return [];
     }
@@ -260,7 +298,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const snapshot = useCallback(
     (label: string) => {
       const list = [{ at: new Date().toISOString(), label, data: latest.current }, ...snapshots()].slice(0, 8);
-      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(list));
+      localStorage.setItem(keys.current.snapshots, JSON.stringify(list));
     },
     [snapshots],
   );
@@ -273,17 +311,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const restoreGift = useCallback(() => {
     snapshot("Before restoring Marc's setup");
-    update((p) => ({ ...p, ...giftSetup(), reviewedAt: null }));
-  }, [snapshot, update]);
+    if (guest) update((p) => ({ ...p, ...guestSetup(p.travellers[0]?.language) }));
+    else update((p) => ({ ...p, ...giftSetup(), reviewedAt: null }));
+  }, [snapshot, update, guest]);
   const rewrap = useCallback(() => {
     update(() => initialShared());
     setLocal({ me: null, lastSeen: null, ui: {} });
-    localStorage.removeItem(SNAPSHOT_KEY);
+    localStorage.removeItem(keys.current.snapshots);
   }, [update, setLocal]);
   const clearPlanning = useCallback(() => {
     snapshot("Before clearing our planning");
     update((p) => ({ ...p, ...emptyPlanning() }));
   }, [snapshot, update]);
+
+  /** Both ways reload the page, so a guest's state and the couple's never live in memory together. */
+  const enterGuest = useCallback(async () => {
+    // send the couple's last edits first; the pause lets a merge after a conflict reach `latest`
+    for (let i = 0; i < 4 && remoteEnabled.current && (dirty.current || inflight.current); i++) {
+      if (i) await new Promise((r) => setTimeout(r, 300));
+      await push();
+    }
+    if (remoteEnabled.current && dirty.current) {
+      const fr = document.documentElement.lang === "fr";
+      toast({ text: fr ? "Vos derniers changements ne sont pas encore enregistrés. Réessayez dans un instant." : "Your last changes aren't saved yet. Try again in a moment.", tone: "error" });
+      return;
+    }
+    localStorage.setItem(GUEST_FLAG, "1");
+    location.assign("/");
+  }, [push, toast]);
+  const leaveGuest = useCallback(() => {
+    localStorage.removeItem(GUEST_FLAG);
+    location.assign("/");
+  }, []);
 
   const me = s.travellers.find((t) => t.id === meId) ?? null;
   const partner = me ? s.travellers.find((t) => t.id !== me.id) ?? null : null;
@@ -307,8 +366,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ready, s: view, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast,
       snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot,
+      guest, enterGuest, leaveGuest,
     }),
-    [ready, view, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot],
+    [ready, view, local, me, partner, lang, sync, update, setLocal, setLang, toast, toasts, dismissToast, snapshot, snapshots, restoreGift, rewrap, clearPlanning, restoreSnapshot, guest, enterGuest, leaveGuest],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

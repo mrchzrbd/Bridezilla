@@ -121,8 +121,9 @@ function GiftReveal() {
 }
 
 function WhoIsHere() {
-  const { s, setLocal } = useStore();
+  const { s, setLocal, enterGuest } = useStore();
   const { tr, L } = useT();
+  const names = s.travellers.map((t) => t.name).join(tr(" and ", " et "));
   return (
     <div className="bg-paper grid min-h-svh place-items-center px-5">
       <div className="w-full max-w-md text-center" style={{ animation: "fade-up 400ms both" }}>
@@ -140,6 +141,13 @@ function WhoIsHere() {
             </button>
           ))}
         </div>
+        <button onClick={enterGuest} className="card card-hover press mt-4 flex w-full items-center gap-4 p-4 text-left" style={{ animation: "fade-up 400ms 350ms both" }}>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-linen text-ink-2"><Icon name="compass" /></span>
+          <span>
+            <span className="block text-[16px] font-semibold">{tr("Look around as a guest", "Visiter en invité")}</span>
+            <span className="block text-[14px] leading-snug text-ink-3">{tr(`${names}'s plans stay untouched.`, `Sans toucher aux projets de ${names}.`)}</span>
+          </span>
+        </button>
       </div>
     </div>
   );

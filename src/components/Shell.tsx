@@ -28,7 +28,7 @@ function active(path: string, href: string) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { ready, s, local, sync, me } = useStore();
+  const { ready, s, local, sync, me, guest } = useStore();
   const { createBoard } = usePlanner();
   // Seed the honeymoon board once the shared space has loaded (fixed id, so two phones never make two).
   useEffect(() => {
@@ -64,6 +64,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-ivory">
         Skip to content
       </a>
+      {guest && <GuestStrip />}
       <TopBar path={path} onSearch={() => setSearch(true)} />
       <main id="main" className={path.startsWith("/board") ? "w-full pb-20 md:pb-0" : path === "/discover" ? "mx-auto w-full max-w-[1720px] px-4 pt-0 pb-28 md:px-6 md:pb-20" : "mx-auto w-full max-w-[1240px] px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-20"}>
         {children}
@@ -71,6 +72,18 @@ export function Shell({ children }: { children: ReactNode }) {
       <BottomTabs path={path} />
       <SearchPalette open={search} onClose={() => setSearch(false)} />
       <Toasts />
+    </div>
+  );
+}
+
+/** Always visible to a guest, so nobody plans in the wrong space by mistake. */
+function GuestStrip() {
+  const { leaveGuest } = useStore();
+  const { tr } = useT();
+  return (
+    <div role="status" className="flex items-center justify-center gap-x-3 bg-sage-100 px-4 py-2 text-[14px] text-sage-800">
+      <span>{tr("Guest visit: what you do here stays on this device.", "Mode invité : ce que vous faites ici reste sur cet appareil.")}</span>
+      <button className="shrink-0 font-semibold underline underline-offset-2" onClick={leaveGuest}>{tr("Leave", "Quitter")}</button>
     </div>
   );
 }
@@ -141,7 +154,7 @@ function MatchCount() {
 }
 
 function AccountMenu() {
-  const { s, me, partner, setLocal, sync, lang, setLang } = useStore();
+  const { s, me, partner, setLocal, sync, lang, setLang, guest, enterGuest, leaveGuest } = useStore();
   const { tr, L } = useT();
   const [who, setWho] = useState(false);
   if (!me) return null;
@@ -203,6 +216,9 @@ function AccountMenu() {
                   {tr(`Switch to ${partner.name}`, `Passer à ${partner.name}`)}
                 </MenuItem>
               )}
+              {guest && (
+                <MenuItem icon="undo" onClick={leaveGuest}>{tr("Leave guest mode", "Quitter le mode invité")}</MenuItem>
+              )}
             </div>
             <p className="flex items-center gap-2 border-t border-line px-2.5 pt-2.5 pb-1.5 text-[13.5px] text-ink-3">
               <span className={cx("h-1.5 w-1.5 rounded-full", sync === "synced" ? "bg-sage-500" : sync === "local" ? "bg-ink-3" : "bg-ochre")} />
@@ -227,6 +243,9 @@ function AccountMenu() {
             </button>
           ))}
         </div>
+        <button onClick={enterGuest} className="btn btn-secondary mt-3 w-full">
+          <Icon name="compass" size={16} /> {tr("Look around as a guest", "Visiter en invité")}
+        </button>
       </Modal>
     </>
   );
