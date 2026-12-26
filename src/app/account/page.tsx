@@ -19,7 +19,7 @@ const SECTIONS: { id: string; icon: IconName; en: string; fr: string }[] = [
 ];
 
 export default function Account() {
-  const { s, update, me, setLocal, lang, setLang, sync, restoreGift, clearPlanning, snapshots, restoreSnapshot, toast } = useStore();
+  const { s, update, me, setLocal, lang, setLang, sync, restoreGift, clearPlanning, snapshots, restoreSnapshot, toast, guest, leaveGuest } = useStore();
   const { tr, L } = useT();
   const tripEnd = useTripEnd();
   const [confirm, setConfirm] = useState<"gift" | "clear" | null>(null);
@@ -109,7 +109,11 @@ export default function Account() {
             </div>
             <div>
               <span className="label">{tr("Who's using this device", "Qui utilise cet appareil")}</span>
-              <Segmented label="Who" value={me?.id ?? ""} onChange={(id) => setLocal({ me: id })} options={s.travellers.map((t) => ({ value: t.id, label: t.name }))} />
+              {guest ? (
+                <button className="btn btn-secondary btn-sm" onClick={leaveGuest}><Icon name="undo" size={15} /> {tr("Leave guest mode", "Quitter le mode invité")}</button>
+              ) : (
+                <Segmented label="Who" value={me?.id ?? ""} onChange={(id) => setLocal({ me: id })} options={s.travellers.map((t) => ({ value: t.id, label: t.name }))} />
+              )}
             </div>
           </div>
         </section>
@@ -122,7 +126,9 @@ export default function Account() {
               {sync === "local" ? tr("Saved on this device only", "Enregistré sur cet appareil seulement") : sync === "synced" ? tr("Shared between you two", "Partagé entre vous deux") : tr("Syncing…", "Synchronisation…")}
             </p>
             <p className="mt-2 text-[15.5px] text-ink-3">
-              {sync === "local"
+              {guest
+                ? tr("You're visiting as a guest. Your hearts and plans stay on this device and never reach the couple's space.", "Vous visitez en invité. Vos cœurs et vos projets restent sur cet appareil et n'arrivent jamais dans l'espace du couple.")
+                : sync === "local"
                 ? tr("Shared syncing isn't switched on yet, so each device keeps its own copy.", "La synchro partagée n'est pas encore activée : chaque appareil garde sa copie.")
                 : tr("Open this same link on any phone or computer: hearts, rankings and the board update for both of you within seconds. No email or password needed.", "Ouvrez ce même lien sur n'importe quel téléphone ou ordinateur : cœurs, classements et tableau se mettent à jour pour vous deux en quelques secondes. Ni e-mail ni mot de passe.")}
             </p>
@@ -143,11 +149,11 @@ export default function Account() {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="card flex flex-col p-5">
               <Icon name="gift" className="mb-3 text-clay-500" size={22} />
-              <p className="font-semibold">{tr(`Restore ${GIFT.from}'s setup`, `Restaurer la config de ${GIFT.from}`)}</p>
+              <p className="font-semibold">{guest ? tr("Restore the starting setup", "Restaurer la configuration de départ") : tr(`Restore ${GIFT.from}'s setup`, `Restaurer la config de ${GIFT.from}`)}</p>
               <p className="mt-1 flex-1 text-[15px] text-ink-3">{tr("Names, nicknames, wedding, airports and trip settings go back to how they were gifted. Your planning stays.", "Noms, surnoms, mariage, aéroports et réglages du voyage reviennent comme au premier jour. Votre organisation reste.")}</p>
               <div className="mt-4 flex gap-2">
                 <button className="btn btn-secondary btn-sm" onClick={() => setConfirm("gift")}>{tr("Restore", "Restaurer")}</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => setNote(true)}>{tr("Read the note again", "Relire le mot")}</button>
+                {!guest && <button className="btn btn-ghost btn-sm" onClick={() => setNote(true)}>{tr("Read the note again", "Relire le mot")}</button>}
               </div>
             </div>
             <div className="card flex flex-col p-5">
@@ -194,8 +200,8 @@ export default function Account() {
         open={confirm === "gift"}
         onClose={() => setConfirm(null)}
         onConfirm={() => { restoreGift(); toast({ text: tr("Setup restored", "Configuration restaurée"), tone: "success" }); }}
-        title={tr(`Restore ${GIFT.from}'s setup?`, `Restaurer la config de ${GIFT.from} ?`)}
-        body={tr("Your profiles and trip settings go back to the gifted version, and you'll see the short setup review again. A copy of the current version is kept on this device.", "Vos profils et réglages reviennent à la version offerte, et vous reverrez la courte vérification. Une copie de la version actuelle est gardée sur cet appareil.")}
+        title={guest ? tr("Restore the starting setup?", "Restaurer la configuration de départ ?") : tr(`Restore ${GIFT.from}'s setup?`, `Restaurer la config de ${GIFT.from} ?`)}
+        body={guest ? tr("Your profile and trip settings go back to the start. A copy of the current version is kept on this device.", "Votre profil et vos réglages reviennent au départ. Une copie de la version actuelle est gardée sur cet appareil.") : tr("Your profiles and trip settings go back to the gifted version, and you'll see the short setup review again. A copy of the current version is kept on this device.", "Vos profils et réglages reviennent à la version offerte, et vous reverrez la courte vérification. Une copie de la version actuelle est gardée sur cet appareil.")}
         confirmLabel={tr("Restore", "Restaurer")}
         cancelLabel={tr("Cancel", "Annuler")}
       />

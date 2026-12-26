@@ -252,7 +252,7 @@ function BoardingPass({ stage, stageIdx, chosen, trip, wedding }: { stage: Stage
           </div>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-dashed border-ink/15 pt-5 sm:grid-cols-4">
-          <Cell k={tr("Passengers", "Passagers")} v={`${a?.name ?? ""} & ${b?.name ?? ""}`} />
+          <Cell k={tr("Passengers", "Passagers")} v={[a?.name, b?.name].filter(Boolean).join(" & ")} />
           <Cell k={tr("Wedding", "Mariage")} v={fmtDate(s.wedding.date, lang, { day: "numeric", month: "short", year: "numeric" })} sub={wedding != null && wedding >= 0 ? tr(`in ${wedding} days`, `dans ${wedding} jours`) : undefined} />
           <Cell k={tr("Departure", "Départ")} v={s.trip.start ? fmtDate(s.trip.start, lang, { day: "numeric", month: "short", year: "numeric" }) : "—"} sub={tr(`${s.trip.nights} nights`, `${s.trip.nights} nuits`)} />
           <Cell k={tr("Budget", "Budget")} v={fmtMoney(s.trip.budget, lang)} sub={tr("for two", "pour deux")} />
